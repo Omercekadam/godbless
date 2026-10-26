@@ -1,0 +1,77 @@
+{
+  "aciklama": "2026-10-26 olcumunde yakalanan gercek WhatsApp/Discord bildirimlerinin anonimlestirilmis yapi ornekleri. Isimler ve mesajlar sahte; yapi, yerelletirilmis WhatsApp ifadeleri ve gorunmez karakterler (U+200E, U+2068, U+2069) gercek. Gorunmez karakterler aynen korunmali, cozumleyiciler onlara dayaniyor.",
+  "ornekler": [
+    {
+      "ad": "whatsapp-ozel",
+      "aumid": "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App",
+      "uygulama": "WhatsApp",
+      "sablon": "ToastGeneric",
+      "metinler": ["Kişi A", "mesaj metni"],
+      "beklenen": { "sohbet": "Kişi A", "gonderen": "Kişi A", "metin": "mesaj metni", "grup": false }
+    },
+    {
+      "ad": "whatsapp-grup",
+      "aumid": "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App",
+      "uygulama": "WhatsApp",
+      "sablon": "ToastGeneric",
+      "metinler": ["Grup X", "Kişi B‎: mesaj metni"],
+      "beklenen": { "sohbet": "Grup X", "gonderen": "Kişi B", "metin": "mesaj metni", "grup": true }
+    },
+    {
+      "ad": "whatsapp-grup-yanit",
+      "aumid": "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App",
+      "uygulama": "WhatsApp",
+      "sablon": "ToastGeneric",
+      "metinler": ["Grup X", "Size yanıt verdi: Kişi B‎: mesaj metni‎"],
+      "beklenen": { "sohbet": "Grup X", "gonderen": "Kişi B", "metin": "mesaj metni", "grup": true, "yanit": true }
+    },
+    {
+      "ad": "whatsapp-grup-cikartma",
+      "aumid": "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App",
+      "uygulama": "WhatsApp",
+      "sablon": "ToastGeneric",
+      "metinler": ["Grup X", "Kişi B‎:  Çıkartma‎"],
+      "beklenen": { "sohbet": "Grup X", "gonderen": "Kişi B", "metin": "Çıkartma", "grup": true }
+    },
+    {
+      "ad": "discord-ozel",
+      "aumid": "com.squirrel.Discord.Discord",
+      "uygulama": "Discord",
+      "sablon": "ToastGeneric",
+      "metinler": ["kullanici1", "mesaj metni"],
+      "beklenen": { "sohbet": "kullanici1", "gonderen": "kullanici1", "metin": "mesaj metni", "grup": false }
+    },
+    {
+      "ad": "discord-sunucu-etiket",
+      "aumid": "com.squirrel.Discord.Discord",
+      "uygulama": "Discord",
+      "sablon": "ToastGeneric",
+      "metinler": ["⁨kullanici2⁩ (⁨#kanal-adi⁩, ⁨Sunucu Adı⁩)", "⁨@Görünen Ad⁩ mesaj metni"],
+      "beklenen": { "sohbet": "Sunucu Adı #kanal-adi", "gonderen": "kullanici2", "metin": "@Görünen Ad mesaj metni", "grup": true, "etiket": "@Görünen Ad" }
+    }
+  ],
+  "olay_dizileri": [
+    {
+      "ad": "whatsapp-ayni-sohbet-yer-degistirme",
+      "aciklama": "WhatsApp ayni sohbetten yeni mesaj gelince oncekinin bildirimini ayni anda siler (merkezde sohbet basina tek bildirim kalir). Ayni yoklama turunda ekle+sil = yer degistirme, okunma degil. Tek basina sil = okundu.",
+      "turlar": [
+        { "t": 0, "eklendi": [{ "id": 1, "ornek": "whatsapp-ozel" }], "silindi": [] },
+        { "t": 6, "eklendi": [{ "id": 2, "ornek": "whatsapp-ozel" }], "silindi": [1] },
+        { "t": 20, "eklendi": [], "silindi": [2] }
+      ],
+      "beklenen": "t=6'da kart sayaci 2 olur; t=20'de kart duser"
+    },
+    {
+      "ad": "discord-birikme-ve-okuma",
+      "aciklama": "Discord ayni sohbetin bildirimlerini biriktirir, okununca hepsini ayni turda siler. Sunucu kanali ayri sohbet sayilir.",
+      "turlar": [
+        { "t": 0, "eklendi": [{ "id": 10, "ornek": "discord-ozel" }], "silindi": [] },
+        { "t": 15, "eklendi": [{ "id": 11, "ornek": "discord-sunucu-etiket" }], "silindi": [] },
+        { "t": 20, "eklendi": [{ "id": 12, "ornek": "discord-ozel" }], "silindi": [] },
+        { "t": 30, "eklendi": [], "silindi": [10, 12] },
+        { "t": 39, "eklendi": [], "silindi": [11] }
+      ],
+      "beklenen": "t=20'de ozel kart sayaci 2; t=30'da ozel kart duser, sunucu karti kalir; t=39'da o da duser"
+    }
+  ]
+}
