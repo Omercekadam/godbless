@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #121417;
+  color: #e9ebee;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  user-select: none;
+}

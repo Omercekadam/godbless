@@ -1,0 +1,27 @@
+/// <reference types="vitest/config" />
+import { svelte } from '@sveltejs/vite-plugin-svelte'
+import tailwindcss from '@tailwindcss/vite'
+import { defineConfig, type Plugin } from 'vite'
+
+// Spec 9: surum derlemesinde birebir uygulanan icerik guvenlik politikasi.
+export const CSP =
+  "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'"
+
+function cspPlugin(): Plugin {
+  return {
+    name: 'godbless-csp',
+    apply: 'build',
+    transformIndexHtml: (html) =>
+      html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`),
+  }
+}
+
+export default defineConfig({
+  base: './',
+  plugins: [svelte(), tailwindcss(), cspPlugin()],
+  build: { outDir: 'dist' },
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.ts'],
+  },
+})
