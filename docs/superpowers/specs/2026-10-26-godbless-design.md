@@ -200,35 +200,53 @@ flowchart TB
 
 Tüm mesajlar JSON'dur: `{ "type": "...", "data": { ... } }`.
 
+Alan adları camelCase. Faz 1 sözleşmesi aşağıdadır (uygulama planı Görev 2 ile genişletildi); C# karşılıkları `src/Godbless.Core/Bridge/`.
+
 **Çekirdekten arayüze (olaylar):**
 
-| Tür | İçerik |
+| Tür | Veri |
 |---|---|
-| `notifications.snapshot` | Açılışta ve arayüz yeniden yüklenince merkezdeki tüm bildirimler |
-| `notifications.tick` | Bir yoklama turundaki değişiklikler: `{ added: [...], removed: [ids] }` — **aynı turdaki ekleme ve silme birlikte gelir** (yer değiştirme kuralı bunu gerektirir) |
-| `media.state` | Oturum, uygulama, başlık, sanatçı, durum, süre/konum |
-| `media.art` | Parça değişince küçültülmüş kapak (data URL, ~128 px) |
+| `notifications.access` | `{ status: "allowed" \| "denied" \| "unspecified" }` |
+| `notifications.snapshot` | `{ items: RawNotification[] }` — açılışta ve arayüz yeniden yüklenince merkezdeki tüm bildirimler |
+| `notifications.tick` | `{ added: RawNotification[], removed: number[] }` — **aynı turdaki ekleme ve silme birlikte gelir** (yer değiştirme kuralı bunu gerektirir) |
+| `media.state` | `{ sessionId, app, title, artist, status: "playing" \| "paused" \| "stopped", positionMs, durationMs, isCurrent }` |
+| `media.removed` | `{ sessionId }` |
+| `media.art` | `{ sessionId, dataUrl }` — parça değişince küçültülmüş kapak (~128 px) |
 | `game.state` | `{ active, process }` |
-| `perf.mode` | Geçerli mod |
-| `display.changed` | Ekran listesi |
-| `hotkey.pressed` | Eylem adı |
+| `perf.mode` | `{ mode: "game" \| "normal" }` |
+| `auto.paused` | `{ paused }` |
+| `display.changed` | `{ screens: Screen[] }` — `Screen = { id, index, name, bounds, workArea, primary, scale }`, `index` soldan sağa 1'den |
+| `shell.status` | `{ visible, reason: "screen-missing" \| null }` |
+| `shell.dropped` | `{ screenId, edge }` |
+| `hotkey.pressed` | `{ action: "hidden" \| "nextProfile" }` |
+| `hotkeys.status` | `{ hidden, nextProfile, focusPanel }` — kayıt başarılı mı |
+| `tray.action` | `{ action: "profile" \| "hidden" \| "settings", id }` |
+| `store.data` | `{ key, json \| null, restoredFromBackup }` |
+| `power.resumed` | `{}` |
 | `system.sample` (F2) | CPU yükü, GPU yükü/sıcaklık/VRAM, RAM, açık kalma süresi |
 | `network.sample` (F2) | Ping'ler, hızlar |
 
-Bildirim öğesi: `{ id, aumid, app, template, texts: string[], createdAt }`.
+`RawNotification = { id, aumid, app, template, texts: string[], createdAt /* ISO 8601 */ }`.
 
 **Arayüzden çekirdeğe (komutlar, beyaz liste):**
 
-| Komut | İçerik |
+| Komut | Veri ve kurallar |
 |---|---|
-| `ui.ready` | Arayüz yüklendi; çekirdek `snapshot` gönderir |
-| `app.focus` | `{ aumid }` — uygulamayı öne getir |
-| `media.command` | `{ action: playPause \| next \| previous }` |
-| `shell.apply` | `{ screenId, layout: strip \| full, edge: left \| right, width }` |
-| `shell.keyboard` | `{ want: true \| false }` — klavye gereken alan odaklandı/bıraktı |
+| `ui.ready` | — ; çekirdek başlangıç olaylarını gönderir |
+| `app.focus` | `{ aumid }` — uygulamayı öne getir; yalnızca görülmüş AUMID'ler |
+| `media.command` | `{ action: playPause \| next \| previous, sessionId }` |
+| `shell.apply` | `{ screenId, layout: strip \| full, edge: left \| right, width: 320–560 }` |
+| `shell.keyboard` | `{ want }` — klavye gereken alan odaklandı/bıraktı |
+| `shell.identify` | — ; her ekranda numara gösterir |
+| `shell.dragStart` | — ; paneli sürüklemeyi başlatır |
 | `perf.setMode` | `{ mode: game \| normal }` (elle geçiş) |
-| `store.load` / `store.save` | `{ key, json }` — anahtarlar sabit liste: `settings`, `profiles`, `rules`, `snoozes`; F2'de `themes`, `cards` |
-| `hotkeys.set` | Kısayol eşlemeleri |
+| `store.load` / `store.save` | `{ key }` / `{ key, json ≤ 1 MB }` — anahtarlar sabit liste: `settings`, `profiles`, `rules`, `snoozes`; F2'de `themes`, `cards` |
+| `hotkeys.set` | `{ hidden, nextProfile, focusPanel }` — `Ctrl+Alt+H` biçimi |
+| `game.setExceptions` | `{ processes }` — ≤ 100, her biri `^[A-Za-z0-9._-]{1,64}$` |
+| `autostart.set` | `{ enabled }` |
+| `tray.setProfiles` | `{ items: { id, name }[], activeId }` |
+| `tray.setHidden` | `{ on }` |
+| `system.openNotificationSettings` | — ; sabit `ms-settings:privacy-notifications` |
 
 Bilinmeyen komut veya şemaya uymayan veri reddedilir ve kayda (içeriksiz) yazılır. Dosya yolu, komut satırı gibi serbest metin kabul eden bir komut **yoktur**.
 
