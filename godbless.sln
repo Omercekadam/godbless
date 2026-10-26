@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Godbless.Core", "src\Godble
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Godbless.Tests", "src\Godbless.Tests\Godbless.Tests.csproj", "{7DB0C187-6C8B-45AB-B24A-110CE0573CBA}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Godbless", "src\Godbless\Godbless.csproj", "{07DB3713-97E0-4527-AB13-9815290EBBF7}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -43,6 +45,18 @@ Global
 		{7DB0C187-6C8B-45AB-B24A-110CE0573CBA}.Release|x64.Build.0 = Release|Any CPU
 		{7DB0C187-6C8B-45AB-B24A-110CE0573CBA}.Release|x86.ActiveCfg = Release|Any CPU
 		{7DB0C187-6C8B-45AB-B24A-110CE0573CBA}.Release|x86.Build.0 = Release|Any CPU
+		{07DB3713-97E0-4527-AB13-9815290EBBF7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{07DB3713-97E0-4527-AB13-9815290EBBF7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{07DB3713-97E0-4527-AB13-9815290EBBF7}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{07DB3713-97E0-4527-AB13-9815290EBBF7}.Debug|x64.Build.0 = Debug|Any CPU
+		{07DB3713-97E0-4527-AB13-9815290EBBF7}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{07DB3713-97E0-4527-AB13-9815290EBBF7}.Debug|x86.Build.0 = Debug|Any CPU
+		{07DB3713-97E0-4527-AB13-9815290EBBF7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{07DB3713-97E0-4527-AB13-9815290EBBF7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{07DB3713-97E0-4527-AB13-9815290EBBF7}.Release|x64.ActiveCfg = Release|Any CPU
+		{07DB3713-97E0-4527-AB13-9815290EBBF7}.Release|x64.Build.0 = Release|Any CPU
+		{07DB3713-97E0-4527-AB13-9815290EBBF7}.Release|x86.ActiveCfg = Release|Any CPU
+		{07DB3713-97E0-4527-AB13-9815290EBBF7}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -50,5 +64,6 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{305A2942-4C27-4688-BEE5-4634B0383F47} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{7DB0C187-6C8B-45AB-B24A-110CE0573CBA} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{07DB3713-97E0-4527-AB13-9815290EBBF7} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal
