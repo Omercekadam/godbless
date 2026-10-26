@@ -39,7 +39,7 @@ Spec'in açıkça söylemediği ama kullanıcıyı en çok etkileyecek beş duru
 
 ---
 
-### Görev 0: Faz 1 öncesi doğrulamalar (kullanıcıyla)
+### Task 0 (Görev 0): Faz 1 öncesi doğrulamalar (kullanıcıyla)
 
 Spec 11.1. Bu görev kullanıcı olmadan yapılamaz; sonuç kabul kriterini geçmezse plan burada durur ve spec 3.3/5.7 kullanıcıyla gözden geçirilir.
 
@@ -79,7 +79,7 @@ git commit -m "Olcum denemesini tamamla: kare sureleri ve oyun ici tik"
 
 ---
 
-### Görev 1: Çözüm iskeleti, JSON deposu ve dönüşümlü kayıt
+### Task 1 (Görev 1): Çözüm iskeleti, JSON deposu ve dönüşümlü kayıt
 
 **Dosyalar:**
 - Oluştur: `godbless.sln`, `Directory.Build.props` (Nullable enable, ImplicitUsings enable, LangVersion latest, TreatWarningsAsErrors true)
@@ -137,7 +137,7 @@ git commit -m "Cozum iskeleti, JSON deposu ve donusumlu kayit ekle"
 
 ---
 
-### Görev 2: Köprü sözleşmesi ve komut yönlendirici
+### Task 2 (Görev 2): Köprü sözleşmesi ve komut yönlendirici
 
 Bu görev iki tarafın tek ortak dilidir. Spec 4.5'teki tablo aşağıdaki tam liste ile değiştirilir (spec'in genişletilmesi: ekran tanıma, sürükleme, tepsi, kısayol durumu, depo cevabı, erişim durumu ve uyanma olayları).
 
@@ -247,7 +247,7 @@ git commit -m "Kopru sozlesmesini ve komut yonlendiricisini ekle"
 
 ---
 
-### Görev 3: Arayüz iskeleti ve tipli köprü istemcisi
+### Task 3 (Görev 3): Arayüz iskeleti ve tipli köprü istemcisi
 
 **Dosyalar:**
 - Oluştur: `ui/` (`npm create vite@latest ui -- --template svelte-ts`), `ui/vite.config.ts`, `ui/eslint.config.js`, `ui/src/app.css`
@@ -298,7 +298,7 @@ git commit -m "Arayuz iskeleti ve tipli kopru istemcisini ekle"
 
 ---
 
-### Görev 4: Kabuk penceresi ve WebView2 barındırma
+### Task 4 (Görev 4): Kabuk penceresi ve WebView2 barındırma
 
 **Dosyalar:**
 - Oluştur: `src/Godbless/Godbless.csproj`, `src/Godbless/app.manifest` (PerMonitorV2, Windows 10/11 supportedOS), `src/Godbless/Program.cs`, `src/Godbless/AppHost.cs`, `src/Godbless/Shell/ShellForm.cs`, `src/Godbless/Shell/NativeMethods.cs`
@@ -360,7 +360,7 @@ git commit -m "Kabuk penceresini ve WebView2 barindirmayi ekle"
 
 ---
 
-### Görev 5: Yerleşim — şerit, tam ekran, ekranlar, sürükleme
+### Task 5 (Görev 5): Yerleşim — şerit, tam ekran, ekranlar, sürükleme
 
 **Dosyalar:**
 - Oluştur: `src/Godbless.Core/Shell/Placement.cs` (`Rect`, `ScreenInfo`, `ShellPlacement`, `PlacementResult`, `PlacementCalculator`)
@@ -437,7 +437,7 @@ git commit -m "Serit ve tam ekran yerlesimi, ekran izleme ve suruklemeyi ekle"
 
 ---
 
-### Görev 6: Bildirim kaynağı
+### Task 6 (Görev 6): Bildirim kaynağı
 
 **Dosyalar:**
 - Oluştur: `src/Godbless.Core/Notifications/RawNotification.cs`, `NotificationDiffer.cs`, `KnownAumids.cs`
@@ -484,7 +484,7 @@ git commit -m "Bildirim kaynagini ve fark almayi ekle"
 
 ---
 
-### Görev 7: Oyun algılama ve performans modu
+### Task 7 (Görev 7): Oyun algılama ve performans modu
 
 **Dosyalar:**
 - Oluştur: `src/Godbless.Core/Game/GameDetector.cs`, `src/Godbless.Core/Perf/PerfModePolicy.cs`
@@ -544,7 +544,7 @@ git commit -m "Oyun algilama ve performans modunu ekle"
 
 ---
 
-### Görev 8: Medya
+### Task 8 (Görev 8): Medya
 
 **Dosyalar:**
 - Oluştur: `src/Godbless.Core/Media/MediaStatusMapper.cs`
@@ -584,7 +584,7 @@ git commit -m "Medya oturumlarini ve komutlarini ekle"
 
 ---
 
-### Görev 9: Uygulamayı öne getirme, kısayollar, tepsi, Windows ile başlama
+### Task 9 (Görev 9): Uygulamayı öne getirme, kısayollar, tepsi, Windows ile başlama
 
 **Dosyalar:**
 - Oluştur: `src/Godbless.Core/Launch/AumidValidator.cs`
@@ -631,7 +631,7 @@ git commit -m "Uygulamayi one getirme, kisayollar, tepsi ve otomatik baslatmayi 
 
 ---
 
-### Görev 10: Bildirim çözümleyicileri
+### Task 10 (Görev 10): Bildirim çözümleyicileri
 
 **Dosyalar:**
 - Taşı: `spike/ornekler/bildirimler.json` → `ui/src/lib/notifications/fixtures/bildirimler.json` (`git mv`); `spike/BULGULAR.md` ve spec'teki bağlantıları güncelle
@@ -679,7 +679,7 @@ git commit -m "Bildirim cozumleyicilerini ekle"
 
 ---
 
-### Görev 11: Bekleyenler panosu (gruplama, sayaç, düşme)
+### Task 11 (Görev 11): Bekleyenler panosu (gruplama, sayaç, düşme)
 
 **Dosyalar:**
 - Oluştur: `ui/src/lib/notifications/board.ts`, `ui/src/lib/notifications/time.ts`
@@ -730,7 +730,7 @@ git commit -m "Bekleyenler panosunu ekle: gruplama, sayac ve dusme kurallari"
 
 ---
 
-### Görev 12: Öncelik kuralları, anahtar kelime ve sıralama
+### Task 12 (Görev 12): Öncelik kuralları, anahtar kelime ve sıralama
 
 **Dosyalar:**
 - Oluştur: `ui/src/lib/notifications/rules.ts`
@@ -772,7 +772,7 @@ git commit -m "Oncelik kurallari, anahtar kelime ve siralamayi ekle"
 
 ---
 
-### Görev 13: Hatırlatma motoru ve erteleme
+### Task 13 (Görev 13): Hatırlatma motoru ve erteleme
 
 **Dosyalar:**
 - Oluştur: `ui/src/lib/reminders/reminders.ts`
@@ -815,7 +815,7 @@ git commit -m "Hatirlatma motorunu ve ertelemeyi ekle"
 
 ---
 
-### Görev 14: Profiller, ayar modeli ve kalıcılık
+### Task 14 (Görev 14): Profiller, ayar modeli ve kalıcılık
 
 **Dosyalar:**
 - Oluştur: `ui/src/lib/profiles/profiles.ts`, `ui/src/lib/settings/settings.ts`, `ui/src/lib/settings/persist.ts`
@@ -860,7 +860,7 @@ git commit -m "Profiller, ayar modeli ve kaliciligi ekle"
 
 ---
 
-### Görev 15: Tema altyapısı ve fontlar
+### Task 15 (Görev 15): Tema altyapısı ve fontlar
 
 **Dosyalar:**
 - Oluştur: `ui/src/lib/theme/skeletons.ts`, `ui/src/lib/theme/contrast.ts`, `ui/src/lib/theme/fonts.ts`
@@ -900,7 +900,7 @@ git commit -m "Tema altyapisini, hazir iskeletleri ve fontlari ekle"
 
 ---
 
-### Görev 16: Panel ve modüller
+### Task 16 (Görev 16): Panel ve modüller
 
 **Dosyalar:**
 - Oluştur: `ui/src/lib/state/app.svelte.ts` (tüm durumu köprüye bağlayan rune deposu)
@@ -949,7 +949,7 @@ git commit -m "Panel, bildirim, medya ve saat modullerini ekle"
 
 ---
 
-### Görev 17: Ayarlar, ilk açılış ve düzenleme modu
+### Task 17 (Görev 17): Ayarlar, ilk açılış ve düzenleme modu
 
 **Dosyalar:**
 - Oluştur: `ui/src/components/Settings.svelte`, `ProfileEditor.svelte`, `FirstRun.svelte`, `EditMode.svelte`
@@ -998,25 +998,23 @@ git commit -m "Ayarlar, ilk acilis ve duzenleme modunu ekle"
 
 ---
 
-### Görev 18: Bütünleştirme, ölçüm ve teslim
+### Task 18 (Görev 18): Bütünleştirme, ölçüm ve teslim
 
 **Dosyalar:**
 - Oluştur: `build.ps1`, `README.md`, `tools/olcum.ps1`, `docs/olcumler.md`
-- Değiştir: `src/Godbless/AppHost.cs` (yalnızca Debug: `--measure-toggle-file <yol>`), `spike/BULGULAR.md` (yalnızca bağlantılar gerekiyorsa)
+- Değiştir: `spike/BULGULAR.md` (yalnızca bağlantılar gerekiyorsa)
 
 - [ ] **Adım 1: `build.ps1`**
 
 Sırayla: `npm --prefix ui ci`, `npm --prefix ui run lint`, `npm --prefix ui run test`, `npm --prefix ui run build`, `dotnet test`, `dotnet publish src/Godbless -c Release -r win-x64 --self-contained false -o publish`. Herhangi bir adım başarısızsa çıkış kodu ≠ 0.
 Run: `./build.ps1` · Expected: tüm adımlar geçer, `publish/godbless.exe` ve `publish/wwwroot/index.html` var.
 
-- [ ] **Adım 2: Debug ölçüm anahtarı**
-
-`--measure-toggle-file <yol>` (yalnız `#if DEBUG`): dosya varken pencere `SW_HIDE` + WebView2 `IsVisible = false`, yokken geri (spike'taki davranış).
+- [ ] **Adım 2: (kaldırıldı — kullanıcı 2026-10-26'da kare süresi ölçümünden vazgeçti; Debug ölçüm anahtarı yazılmaz)**
 
 - [ ] **Adım 3: `tools/olcum.ps1` ile performans ölçümü**
 
-Betik godbless ve onun WebView2 alt süreçlerinin CPU'sunu (12 iş parçacığı toplamı) ve özel belleğini 10 dk boyunca 10 sn aralıkla ölçer, ortalama/medyan/en yüksek değeri yazar; `-KareSuresi` anahtarıyla Görev 0'daki PresentMon akışını `--measure-toggle-file` ile çalıştırır (yönetici terminali, kullanıcıyla).
-Expected (kabul, Genel kısıtlar): oyun modu CPU < %0,5, bellek < 200 MB, 1% low farkı < %2; normal mod CPU < %2, bellek < 300 MB. Sonuçlar tarih ve sürümle `docs/olcumler.md`'ye.
+Betik godbless ve onun WebView2 alt süreçlerinin CPU'sunu (12 iş parçacığı toplamı) ve özel belleğini 10 dk boyunca 10 sn aralıkla ölçer, ortalama/medyan/en yüksek değeri yazar.
+Expected (kabul, Genel kısıtlar): oyun modu CPU < %0,5, bellek < 200 MB; normal mod CPU < %2, bellek < 300 MB. Sonuçlar tarih ve sürümle `docs/olcumler.md`'ye.
 
 - [ ] **Adım 4: İlk gösterim odak testi (spec 11.2)**
 

@@ -492,10 +492,10 @@ TN panelde göz kontrolü: **A en okunaklı** (ölçüldü).
 
 ## 11. Test ve doğrulama
 
-### 11.1 Faz 1 başlamadan önce kapatılacak açık ölçümler
+### 11.1 Faz 1 öncesi açık ölçümler
 
-1. **Kare süreleri (deneme #5):** CS2, tam ekran ve tam ekran pencereli; panel gizli/görünür; 30 sn × 2 tur. Kabul: 1% low farkı < %2. Kötü çıkarsa 5.7 ve 3.3 gözden geçirilir.
-2. **Oyun içi tık (deneme #6):** CS2 öndeyken panele tıklama; ön plan cs2 kalmalı.
+1. **Kare süreleri (deneme #5):** 2026-10-26'da kullanıcı kararıyla **ölçülmedi**. 3.3'teki 1% low hedefi bir kabul ölçütü değil, takip edilecek bir hedef olarak kalır; oyunda takılma fark edilirse 5.7 ve 3.3 gözden geçirilir.
+2. **Oyun içi tık (deneme #6):** Faz 1'in elle test listesinde gerçek panelle doğrulanır (CS2 öndeyken panele tıklama; ön plan cs2 kalmalı).
 
 ### 11.2 Faz 1 içinde doğrulanacak riskler
 

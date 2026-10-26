@@ -3,9 +3,5 @@ obj/
 .vs/
 *.user
 
-# Olcum denemesinin ham kayitlari mesaj icerigi icerebilir; asla commit edilmez
-spike/kayitlar/
-
-# Olcum denemesinin atilacak kodu; sadece bulgular ve ornekler depoda kalir
-spike/olcum/
-spike/olcum-kare.ps1
+# superpowers plan yurutme calisma alani
+.superpowers/
