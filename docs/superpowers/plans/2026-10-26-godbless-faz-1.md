@@ -569,6 +569,8 @@ Run: `dotnet test src/Godbless.Tests --filter "FullyQualifiedName~MediaStatusMap
 
 - [ ] **Adım 3: `MediaAdapter`'ı yaz ve bağla**
 
+Ek (2026-11-08, spec 7.1 — PhoneBox `MediaMonitor.cs`'ten uyarlanır, MIT notu `THIRD-PARTY-NOTICES.md`'ye): kapak gelmediyse parça başına en fazla 8 deneme (Spotify geç verir); çalma konumu `LastUpdatedTime`'dan geçen süre eklenerek hesaplanır, yıl ≤ 2000 ise hesaplanmaz; oturum yokken `playPause` medya tuşu (`VK_MEDIA_PLAY_PAUSE`) gönderir; `RequestAsync` sonucu hata verirse yönetici bir sonraki olayda yeniden istenir.
+
 `GlobalSystemMediaTransportControlsSessionManager.RequestAsync()`; `SessionsChanged`, `CurrentSessionChanged`, oturum başına `MediaPropertiesChanged`, `PlaybackInfoChanged`, `TimelinePropertiesChanged` (yalnızca `SendTimeline` true iken gönderilir). `sessionId` = `SourceAppUserModelId` (ayrıca `KnownAumids`'e eklenir); `app` = `AppInfo` görünen adı, okunamazsa `sessionId`. Parça değişince kapak `MediaArt.ToDataUrl(stream)`: en uzun kenar 128 px PNG, 200 KB'ı aşarsa gönderilmez. `media.command` → `TryTogglePlayPauseAsync` / `TrySkipNextAsync` / `TrySkipPreviousAsync` (eşleşen oturum yoksa kayıt + yok say). `ui.ready` → tüm oturumların `media.state`'i ve kapakları.
 
 - [ ] **Adım 4: Elle doğrula**

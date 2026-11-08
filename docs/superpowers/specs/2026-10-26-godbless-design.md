@@ -58,6 +58,9 @@ Windows bildirim merkezi **"ne oldu?"** sorusunu cevaplar (zamana göre sıralı
 - **Ağ:** modeme ve internete ping, indirme/yükleme hızı.
 - **Kartlar:** yapışkan not + mini kanban (Bugün / Sırada / Bitti), hızlı not kısayolu, bildirimden "göreve çevir".
 - **Zamanlayıcı / pomodoro.**
+- **Yayında göstergesi:** mikrofonu ve kamerayı şu an hangi uygulamanın kullandığı (ör. "Mikrofon açık · Discord"); sürücüsüz, kayıt defterinden (bkz. 7.1).
+- **Claude Code oturumları:** cevap bekleyen oturumlar "bekleyenler" mantığıyla gösterilir; yalnızca Claude Code'un kendi durum dosyaları okunur, konuşma içeriği okunmaz (bkz. 7.1).
+- **`godbless notify`:** betiklerin ve Claude Code hook'larının panele kart düşürebildiği komut satırı girişi; yerel adlandırılmış kanal, HTTP yok (bkz. 7.1).
 - **Tema editörü:** 8 renk rolü, canlı kontrast kontrolü, kayıtlı temalar, dosyayla dışa/içe aktarma, profil başına tema.
 
 ### Faz 3
@@ -70,6 +73,8 @@ Windows bildirim merkezi **"ne oldu?"** sorusunu cevaplar (zamana göre sıralı
 - Albüm kapağından otomatik vurgu rengi (sadece normal mod).
 - Bilgisayarda yüklü fontların seçilebilmesi.
 - Kartların telefonla senkronu.
+- **Otomasyon kuralları:** oyun → profil kuralının genelleşmiş hali (saat aralığı, mikrofon açık, CPU yüksek → profil değiştir / vurgula). Model olarak PhoneBox `RuleEngine`: koşulun sürme süresi, bırakma gecikmesi (titremeyi önler), tekrar bekleme süresi, "koşul sürdükçe" geri alma, toplu duraklatma.
+- **ICS takvim bağlantısı:** Google girişi gerektirmeden "sıradaki etkinlik / ders" (bir ICS adresinden okunur).
 
 ### Kapsam dışı (bilinçli)
 
@@ -85,6 +90,8 @@ Windows bildirim merkezi **"ne oldu?"** sorusunu cevaplar (zamana göre sıralı
 | Oyun FPS göstergesi | Şimdilik değil. |
 | Discord'un kendi sustur durumu | Discord onaylı uygulama izni gerektiriyor. |
 | Tıklayınca belirli sohbete gitmek | Mümkün değil; uygulama öne getirilir. |
+| Claude / Codex kullanım kotaları | Claude giriş anahtarını diskten okuyup belgelenmemiş bir adrese istek atmayı gerektiriyor; kimlik bilgisine dokunmaya değmez. |
+| Panelden Claude izin sorusuna "İzin ver" | Yerel HTTP sunucusu gerektirir; yanlış bir tık tehlikeli bir komutu onaylayabilir. Panel izin bekleyen oturumu yalnızca gösterir. |
 
 ---
 
@@ -432,6 +439,22 @@ Notlar:
 - **Zamanlayıcı:** bitince kart vurgulanır, isteğe bağlı kısa ses; Windows bildirimi yok.
 - **Ses:** varsayılan cihazı değiştirmek belgelenmemiş bir Windows arayüzü gerektirir (SoundSwitch/EarTrumpet de kullanıyor); Windows güncellemesiyle bozulabilir — Faz 3'te olmasının bir nedeni.
 
+### 7.1 PhoneBox'tan alınanlar (2026-11-08)
+
+[PhoneBox](https://github.com/ersinkoc/phonebox) (MIT) eski bir Android telefonu masaüstü paneline çeviren, .NET 10 ajanlı bir proje. Windows bildirimlerini okumaz; sistem, medya, ses, kısayol ve Claude Code tarafında kodu uyarlanabilir. Kod alındığında `THIRD-PARTY-NOTICES.md`'ye MIT telif notu eklenir. Onların barındırma yapısı (`BackgroundService`, HTTP + SSE) bize uymadığı için doğrudan kopya değil uyarlama yapılır.
+
+**Faz 1 (Görev 8, medya):** Spotify kapağı geç verdiği için kapak gelene kadar en fazla 8 deneme; çalma konumu `LastUpdatedTime`'dan geçen süre eklenerek hesaplanır (boş tarihe karşı yıl > 2000 koruması); oturum yokken oynat/duraklat medya tuşuna düşer (kayıtlı olmayan oynatıcıyı uyandırır); medya yöneticisi hata verirse yeniden istenir.
+
+**Faz 2 teknikleri:** CPU yükü `GetSystemTimes` farkıyla, RAM `GlobalMemoryStatusEx` ile; ağ hızında sanal bağdaştırıcılar (Hyper-V, vEthernet, WSL, VMware, TAP, Bluetooth) dışarıda, hız ölçülen gerçek süreyle; en çok kaynak kullanan işlemler yalnızca ekranda istenirken örneklenir; ping'te son 5 dk ortalaması ve kayıp yüzdesi.
+
+**Faz 3 teknikleri:** ses için NuGet'siz COM (`IMMDeviceEnumerator`, `IAudioEndpointVolume`), varsayılan cihazın 10 sn'de bir yeniden alınması; kısayol makroları (tuş, yazı, bekleme, başka kısayol; iç içe derinlik ≤ 3, bekleme ≤ 10 sn) ve yerleşik eylemler (kilitle, **ekranı kapat**, sessize al).
+
+**Yayında göstergesi (F2):** `HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone` ve `\webcam`; bir uygulama `LastUsedTimeStop == 0` ve `LastUsedTimeStart > 0` ise kullanıyordur. Masaüstü uygulamaları `NonPackaged` altında yol adıyla durur; yalnızca o isimde çalışan bir süreç varsa sayılır. Mağaza uygulamaları için son 12 saat sınırı (çöken uygulamanın kalıntısı). 2 sn yoklama; normal modda görünür, oyun modunda yalnızca durum değişince.
+
+**Claude Code oturumları (F2):** `%USERPROFILE%\.claude\sessions\*.json` — Claude Code'un oturum başına kendisinin yazdığı durum dosyaları (bu bilgisayarda var olduğu 2026-11-08'de doğrulandı; alanlar arasında `pid`, `cwd`, `name`, `status`, `statusUpdatedAt`). Yalnızca bu alanlar okunur, konuşma dökümleri açılmaz; `pid` yaşamıyorsa oturum yok sayılır. Bekleyen oturum bir "bekleyenler" kartı olur: "Claude Code · <proje> · cevap bekliyor" ve bekleme süresi; oturum yeniden çalışınca kart düşer. Bu dosyalar Claude Code'un iç biçimidir; değişirse modül sessizce "veri yok" der.
+
+**`godbless notify` (F2):** `godbless.exe notify --title "…" --text "…" [--app "…"]`. Uygulama zaten açıksa ikinci süreç mesajı yalnız geçerli kullanıcıya açık `\\.\pipe\godbless` kanalından gönderip çıkar; panel bunu "Yerel" uygulamalı bir kart olarak gösterir (düz metin, uzunluk sınırlı). Claude Code'un `Notification` / `Stop` hook'ları ve derleme betikleri bununla panele haber verebilir.
+
 ---
 
 ## 8. Görsel dil ve tema
@@ -541,7 +564,7 @@ Monitör kablosunu çıkarıp takma, Windows Gezgini'ni yeniden başlatma, uyku/
 - Tıklayınca belirli sohbete gidilemez; uygulama öne gelir.
 - Yeniden başlatmadan sonra WhatsApp kart sayacı 1'den başlar.
 - Uygulama Windows bildirimi üretmezse (sohbet açıkken, bildirimler kapalıyken) panel de görmez.
-- Discord'un kendi sustur durumu görünmez.
+- Discord'un kendi sustur durumu görünmez (F2'deki yayında göstergesi mikrofonu Discord'un kullanıp kullanmadığını gösterir).
 - Varsayılan ses cihazı değiştirme belgelenmemiş API'ye dayanır (F3).
 
 ---
@@ -561,3 +584,5 @@ Monitör kablosunu çıkarıp takma, Windows Gezgini'ni yeniden başlatma, uyku/
 | 2026-10-26 | Paketsiz uygulama + 1 sn yoklama (ölçüldü) |
 | 2026-10-26 | CPU sıcaklığı kapsam dışı (FACEIT/PawnIO riski); yönetici yetkili yardımcı kaldırıldı |
 | 2026-10-26 | Proje adı: godbless |
+| 2026-10-26 | Kare süresi ölçümü kullanıcı kararıyla yapılmadı |
+| 2026-11-08 | PhoneBox incelemesi: F2'ye yayında göstergesi, Claude Code oturumları, `godbless notify`; "ileride"ye otomasyon kuralları ve ICS takvim; kota ve panelden izin onayı kapsam dışı; PhoneBox kodu MIT notuyla uyarlanabilir |
