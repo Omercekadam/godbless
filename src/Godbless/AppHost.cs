@@ -1,6 +1,8 @@
 using Godbless.Core.Bridge;
 using Godbless.Core.Logging;
+using Godbless.Core.Notifications;
 using Godbless.Core.Shell;
+using Godbless.Notifications;
 using Godbless.Core.Store;
 using Godbless.Shell;
 
@@ -86,9 +88,17 @@ internal sealed class AppHost : ApplicationContext
             return Task.CompletedTask;
         });
 
+        Notifications = new NotificationSource(KnownAumids, Events, Log);
+        UiReady += Notifications.OnUiReady;
+        Notifications.Start();
+
         _ = Shell.InitializeAsync();
         Log.Info("godbless basladi");
     }
+
+    public KnownAumids KnownAumids { get; } = new();
+
+    public NotificationSource Notifications { get; }
 
     public event Action? UiReady;
 
@@ -107,6 +117,7 @@ internal sealed class AppHost : ApplicationContext
     protected override void ExitThreadCore()
     {
         Log.Info("godbless kapaniyor");
+        Notifications.Dispose();
         Placement.Dispose();
         Shell.Dispose(); // AppBar'i da birakir
         base.ExitThreadCore();
