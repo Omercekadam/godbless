@@ -1,5 +1,9 @@
 using Godbless.Core.Bridge;
+using Godbless.Core.Game;
 using Godbless.Core.Logging;
+using Godbless.Core.Perf;
+using Godbless.Game;
+using Godbless.Perf;
 using Godbless.Core.Notifications;
 using Godbless.Core.Shell;
 using Godbless.Notifications;
@@ -92,11 +96,94 @@ internal sealed class AppHost : ApplicationContext
         UiReady += Notifications.OnUiReady;
         Notifications.Start();
 
+        _perfApplier = new PerfModeApplier(Shell, Log);
+        Router.Register<PerfSetModeCommand>("perf.setMode", c =>
+        {
+            Perf.Requested = c.Mode == "game" ? PerfMode.Game : PerfMode.Normal;
+            ApplyPerfIfChanged();
+            return Task.CompletedTask;
+        });
+        Router.Register<GameSetExceptionsCommand>("game.setExceptions", c =>
+        {
+            _game.SetExceptions(c.Processes);
+            return Task.CompletedTask;
+        });
+        UiReady += () =>
+        {
+            Events.Send("game.state", new GameStateEvent(_lastGame.Active, _lastGame.Process));
+            Events.Send("perf.mode", new PerfModeEvent(ModeName(_appliedMode)));
+            Events.Send("auto.paused", new AutoPausedEvent(Perf.AutoPaused));
+        };
+        Shell.WebViewReady += () =>
+        {
+            _perfApplier.Apply(PerfModePolicy.For(_appliedMode));
+            if (Shell.WebViewEnvironment is { } env)
+                env.ProcessInfosChanged += (_, _) => _perfApplier.Apply(PerfModePolicy.For(_appliedMode));
+        };
+        _gameTimer.Tick += (_, _) => PollGame();
+        _gameTimer.Start();
+
         _ = Shell.InitializeAsync();
         Log.Info("godbless basladi");
     }
 
+    private readonly GameDetector _game = new(GameDetector.DefaultExceptions, TimeSpan.FromSeconds(5));
+    private readonly System.Windows.Forms.Timer _gameTimer = new() { Interval = 1000 };
+    private readonly PerfModeApplier _perfApplier;
+    private GameState _lastGame = new(false, null);
+    private PerfMode _appliedMode = PerfMode.Normal;
+
+    // Oyun modu degisince (Gorev 8: medya zaman cizelgesi) dinleyenler.
+    public event Action<PerfSettings>? PerfChanged;
+
+    public PerfModePolicy Perf { get; } = new();
+
+    public PerfSettings CurrentPerf => PerfModePolicy.For(_appliedMode);
+
     public KnownAumids KnownAumids { get; } = new();
+
+    // Tepsi "Otomatik gecisi duraklat" (Gorev 9).
+    public void SetAutoPaused(bool paused)
+    {
+        Perf.AutoPaused = paused;
+        Events.Send("auto.paused", new AutoPausedEvent(paused));
+        ApplyPerfIfChanged();
+    }
+
+    private void PollGame()
+    {
+        GameState state;
+        try
+        {
+            state = _game.Update(GameSignalSource.Read(), GameSignalSource.IsAlive);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Log.Error("Oyun durumu okunamadi", ex);
+            return;
+        }
+
+        if (state == _lastGame) return;
+        _lastGame = state;
+        Log.Info(state.Active ? $"Oyun basladi ({state.Process})" : "Oyun bitti");
+        Events.Send("game.state", new GameStateEvent(state.Active, state.Process));
+        Perf.GameActive = state.Active;
+        ApplyPerfIfChanged();
+    }
+
+    private void ApplyPerfIfChanged()
+    {
+        var mode = Perf.Effective;
+        if (mode == _appliedMode) return;
+        _appliedMode = mode;
+        var settings = PerfModePolicy.For(mode);
+        _perfApplier.Apply(settings);
+        Log.Info($"Performans modu: {ModeName(mode)}");
+        Events.Send("perf.mode", new PerfModeEvent(ModeName(mode)));
+        PerfChanged?.Invoke(settings);
+    }
+
+    private static string ModeName(PerfMode mode) => mode == PerfMode.Game ? "game" : "normal";
 
     public NotificationSource Notifications { get; }
 
@@ -117,6 +204,7 @@ internal sealed class AppHost : ApplicationContext
     protected override void ExitThreadCore()
     {
         Log.Info("godbless kapaniyor");
+        _gameTimer.Dispose();
         Notifications.Dispose();
         Placement.Dispose();
         Shell.Dispose(); // AppBar'i da birakir
