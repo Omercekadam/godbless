@@ -3,6 +3,7 @@ using Godbless.Core.Game;
 using Godbless.Core.Logging;
 using Godbless.Core.Perf;
 using Godbless.Game;
+using Godbless.Media;
 using Godbless.Perf;
 using Godbless.Core.Notifications;
 using Godbless.Core.Shell;
@@ -123,6 +124,11 @@ internal sealed class AppHost : ApplicationContext
         _gameTimer.Tick += (_, _) => PollGame();
         _gameTimer.Start();
 
+        Media = new MediaAdapter(Events, KnownAumids, Log, () => CurrentPerf).Start();
+        UiReady += Media.OnUiReady;
+        PerfChanged += Media.OnPerfChanged;
+        Router.Register<MediaCommandCommand>("media.command", Media.CommandAsync);
+
         _ = Shell.InitializeAsync();
         Log.Info("godbless basladi");
     }
@@ -141,6 +147,8 @@ internal sealed class AppHost : ApplicationContext
     public PerfSettings CurrentPerf => PerfModePolicy.For(_appliedMode);
 
     public KnownAumids KnownAumids { get; } = new();
+
+    public MediaAdapter Media { get; }
 
     // Tepsi "Otomatik gecisi duraklat" (Gorev 9).
     public void SetAutoPaused(bool paused)
@@ -205,6 +213,7 @@ internal sealed class AppHost : ApplicationContext
     {
         Log.Info("godbless kapaniyor");
         _gameTimer.Dispose();
+        Media.Dispose();
         Notifications.Dispose();
         Placement.Dispose();
         Shell.Dispose(); // AppBar'i da birakir
