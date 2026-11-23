@@ -14,7 +14,6 @@ namespace Godbless.Perf;
 internal sealed class PerfModeApplier(ShellForm shell, RollingLog log)
 {
     private const int ProcessPowerThrottling = 4;
-    private const uint PROCESS_POWER_THROTTLING_EXECUTION_SPEED = 0x1;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct PROCESS_POWER_THROTTLING_STATE
@@ -31,9 +30,18 @@ internal sealed class PerfModeApplier(ShellForm shell, RollingLog log)
     private static extern bool GetProcessInformation(IntPtr process, int infoClass, ref PROCESS_POWER_THROTTLING_STATE info, uint size);
 
     private readonly Dictionary<int, (ProcessPriorityClass Priority, PROCESS_POWER_THROTTLING_STATE Throttle)> _originals = [];
+    private PerfSettings? _current;
+
+    // Oyun modunda Chromium'un geri aldigi oncelik/EcoQoS ayarlarini yeniden dayatir (ProcessLowering).
+    public void Reassert()
+    {
+        if (_current is not { BelowNormalPriority: true }) return;
+        foreach (var pid in ProcessIds()) Lower(pid);
+    }
 
     public void Apply(PerfSettings settings)
     {
+        _current = settings;
         if (settings.BelowNormalPriority)
         {
             foreach (var pid in ProcessIds()) Lower(pid);
@@ -58,22 +66,18 @@ internal sealed class PerfModeApplier(ShellForm shell, RollingLog log)
 
     private void Lower(int pid)
     {
-        if (_originals.ContainsKey(pid)) return;
         try
         {
             using var p = Process.GetProcessById(pid);
             var throttle = new PROCESS_POWER_THROTTLING_STATE { Version = 1 };
             GetProcessInformation(p.Handle, ProcessPowerThrottling, ref throttle, (uint)Marshal.SizeOf<PROCESS_POWER_THROTTLING_STATE>());
-            _originals[pid] = (p.PriorityClass, throttle);
+            // Ozgun ayar yalnizca ilk goruste saklanir; normal moda donerken bu geri yuklenir.
+            _originals.TryAdd(pid, (p.PriorityClass, throttle));
 
-            if (p.PriorityClass is not (ProcessPriorityClass.Idle or ProcessPriorityClass.BelowNormal))
+            if (ProcessLowering.NeedsLowering(p.PriorityClass))
                 p.PriorityClass = ProcessPriorityClass.BelowNormal;
-            var eco = throttle with
-            {
-                ControlMask = throttle.ControlMask | PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
-                StateMask = throttle.StateMask | PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
-            };
-            SetThrottle(p, eco);
+            if (ProcessLowering.EcoQoS(throttle.ControlMask, throttle.StateMask) is var (control, state))
+                SetThrottle(p, throttle with { ControlMask = control, StateMask = state });
         }
         catch (Exception ex) when (ex is ArgumentException or Win32Exception or InvalidOperationException)
         {

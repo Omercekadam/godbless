@@ -187,6 +187,7 @@ internal sealed class AppHost : ApplicationContext
         });
         Placement.VisibilityChanged += visible => _tray.SetTip(visible ? null : "Panel gizli: ekran bağlı değil");
         Shell.UiStopped += () => _tray.SetTip("Arayüz durdu, yeniden başlatın");
+        Shell.CloseRequested += ExitThread;
 
         _ = Shell.InitializeAsync();
         Log.Info("godbless basladi");
@@ -199,6 +200,8 @@ internal sealed class AppHost : ApplicationContext
     private readonly HotkeyService _hotkeys = new();
     private readonly TrayMenu _tray;
     private GameState _lastGame = new(false, null);
+    private readonly ReassertSchedule _reassert = new();
+    private bool _topmostLogged;
     private PerfMode _appliedMode = PerfMode.Normal;
 
     // Oyun modu degisince (Gorev 8: medya zaman cizelgesi) dinleyenler.
@@ -222,6 +225,15 @@ internal sealed class AppHost : ApplicationContext
 
     private void PollGame()
     {
+        // Oyun modunda Chromium'un geri aldigi oncelikleri 5 sn'de bir yeniden dusur.
+        if (_reassert.Due(DateTimeOffset.Now, _appliedMode)) _perfApplier.Reassert();
+        // Serit en ustte kalmali (ZOrderPolicy); kayip sahada ne siklikla oluyor, oturumda bir kez kayda yazilir.
+        if (Shell.EnsureTopmost() && !_topmostLogged)
+        {
+            _topmostLogged = true;
+            Log.Info("Serit en ustte degildi; yeniden en uste alindi");
+        }
+
         GameState state;
         try
         {

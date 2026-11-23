@@ -11,6 +11,7 @@ namespace Godbless.Shell;
 internal sealed class ShellForm : Form, IEventSink
 {
     private const string Host = "godbless.local";
+    private const int WS_EX_APPWINDOW = 0x00040000;
 
     private readonly RollingLog _log;
     private readonly CommandRouter _router;
@@ -21,6 +22,7 @@ internal sealed class ShellForm : Form, IEventSink
     private WebView2 _web;
     private bool _uiReady;
     private bool _keyboardMode;
+    private ShellLayout? _layout;
     private System.Windows.Forms.Timer? _dragTimer;
 
     public ShellForm(RollingLog log, CommandRouter router)
@@ -29,7 +31,6 @@ internal sealed class ShellForm : Form, IEventSink
         _router = router;
         Text = "godbless";
         FormBorderStyle = FormBorderStyle.None;
-        ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
         BackColor = Color.FromArgb(0x12, 0x14, 0x17);
         _web = CreateWebView();
@@ -46,18 +47,39 @@ internal sealed class ShellForm : Form, IEventSink
     // WebView2 hazir ya da yeniden kuruldu; surec onceligi gibi ayarlar yeniden uygulanir.
     public event Action? WebViewReady;
 
+    // Kullanici pencereyi kapatmak istedi (Alt+F4, WM_CLOSE): uygulama butunuyle ve duzgunce kapanir.
+    public event Action? CloseRequested;
+
     public CoreWebView2Environment? WebViewEnvironment { get; private set; }
 
     public CoreWebView2? Core => _web.CoreWebView2;
 
     protected override bool ShowWithoutActivation => true;
 
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        // Yalnizca pencereyi kapatmak sureci tepside askida birakirdi; kapatmayi uygulama cikisina cevir.
+        // Alt+F4 (SC_CLOSE) UserClosing, Gorev Yoneticisi / dogrudan WM_CLOSE TaskManagerClosing olarak gelir.
+        // Windows kapanisi gibi diger nedenler engellenmez.
+        if (e.CloseReason is CloseReason.UserClosing or CloseReason.TaskManagerClosing && CloseRequested is { } close)
+        {
+            e.Cancel = true;
+            BeginInvoke(close);
+            return;
+        }
+        base.OnFormClosing(e);
+    }
+
     protected override CreateParams CreateParams
     {
         get
         {
             var cp = base.CreateParams;
+            // Gorev cubugu ve Alt+Tab'dan saklamak icin TOOLWINDOW (APPWINDOW olmadan) kullanilir; ShowInTaskbar=false
+            // kullanilmaz, cunku WinForms o zaman pencereyi gizli bir sahibe baglar ve sahipli pencere TOPMOST'ta
+            // tutunamiyordu (serit en ustte kalmiyordu, 2026-11-24).
             cp.ExStyle |= NativeMethods.WS_EX_NOACTIVATE | NativeMethods.WS_EX_TOOLWINDOW;
+            cp.ExStyle &= ~WS_EX_APPWINDOW;
             return cp;
         }
     }
@@ -68,7 +90,10 @@ internal sealed class ShellForm : Form, IEventSink
         try
         {
             var dataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "godbless", "WebView2");
-            WebViewEnvironment ??= await CoreWebView2Environment.CreateAsync(null, dataFolder);
+            // GPU'suz cizim (olcum 2026-11-24, docs/olcumler.md): ozel bellek ~250 -> ~145 MB, CPU +0,1 puan;
+            // panel oyunla ayni ekran kartini paylasmaz. WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS ortam degiskeni bunu ezer.
+            var options = new CoreWebView2EnvironmentOptions { AdditionalBrowserArguments = "--disable-gpu" };
+            WebViewEnvironment ??= await CoreWebView2Environment.CreateAsync(null, dataFolder, options);
             await _web.EnsureCoreWebView2Async(WebViewEnvironment);
             Configure(_web.CoreWebView2);
             _web.CoreWebView2.Navigate(StartUrl());
@@ -105,11 +130,13 @@ internal sealed class ShellForm : Form, IEventSink
     {
         if (!result.Visible || result.Window is null)
         {
+            _layout = null;
             _appBar.Remove();
             HideWindow();
             return;
         }
 
+        _layout = placement.Layout;
         if (placement.Layout == ShellLayout.Strip)
         {
             var rect = _appBar.SetPosition(placement.Edge, result.Window);
@@ -128,6 +155,17 @@ internal sealed class ShellForm : Form, IEventSink
             NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_BOTTOM, 0, 0, 0, 0,
                 NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
         }
+    }
+
+    // Serit en ustte degilse (ZOrderPolicy) odak almadan yeniden en uste alir; aldiysa true.
+    public bool EnsureTopmost()
+    {
+        if (_layout is not { } layout || _dragTimer is not null) return false;
+        var isTopmost = (NativeMethods.GetWindowLong(Handle, NativeMethods.GWL_EXSTYLE) & NativeMethods.WS_EX_TOPMOST) != 0;
+        if (!ZOrderPolicy.NeedsTopmost(layout, Visible, isTopmost)) return false;
+        NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0,
+            NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
+        return true;
     }
 
     // Tam modda arkada kalan paneli odak almadan diger pencerelerin ustune cikarir.
