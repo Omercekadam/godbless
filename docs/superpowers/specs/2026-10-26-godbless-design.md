@@ -3,7 +3,7 @@
 - **Tarih:** 2026-10-26
 - **Durum:** Kullanıcı incelemesinde
 - **Ölçüm bulguları:** [`spike/BULGULAR.md`](../../../spike/BULGULAR.md)
-- **Anonim bildirim örnekleri:** [`spike/ornekler/bildirimler.json`](../../../spike/ornekler/bildirimler.json)
+- **Anonim bildirim örnekleri:** [`ui/src/lib/notifications/fixtures/bildirimler.json`](../../../ui/src/lib/notifications/fixtures/bildirimler.json)
 
 ---
 
@@ -361,7 +361,7 @@ Girdi: `texts[]`. Çıktı: `{ conversation, sender, text, isGroup, isReply, men
 | Discord sunucu | `texts[0]` = `⁨gönderen⁩ (⁨#kanal⁩, ⁨Sunucu⁩)`; sohbet = `Sunucu #kanal`; `⁨@Ad⁩` etiketleri `mention` |
 | Genel (diğer) | `texts[0]` = sohbet, kalan satırlar birleşik = mesaj |
 
-Türkçe ve İngilizce kalıplar tanınır; tanınmayan kalıpta metin olduğu gibi gösterilir. Test girdileri: `spike/ornekler/bildirimler.json`.
+Türkçe ve İngilizce kalıplar tanınır; tanınmayan kalıpta metin olduğu gibi gösterilir. Test girdileri: `ui/src/lib/notifications/fixtures/bildirimler.json`.
 
 ### 6.3 Gruplama ve sayaç
 
@@ -545,7 +545,7 @@ TN panelde göz kontrolü: **A en okunaklı** (ölçüldü).
 
 ### 11.3 Otomatik testler
 
-- **Vitest (çoğunluk):** çözümleyiciler (girdi: `spike/ornekler/bildirimler.json`), gruplama, yer değiştirme/okundu kuralları (olay dizileri), bekleme eşikleri, 24 sa kuralı, erteleme (sahte zaman), öncelik/anahtar kelime, oyun algılama durum makinesi ve 5 sn bekleme, profil uygulama.
+- **Vitest (çoğunluk):** çözümleyiciler (girdi: `ui/src/lib/notifications/fixtures/bildirimler.json`), gruplama, yer değiştirme/okundu kuralları (olay dizileri), bekleme eşikleri, 24 sa kuralı, erteleme (sahte zaman), öncelik/anahtar kelime, oyun algılama durum makinesi ve 5 sn bekleme, profil uygulama.
 - **xUnit:** köprü şeması ve beyaz liste (bilinmeyen komut reddi), atomik yazma ve yedekten dönüş.
 - **Güvenlik:** `<img src=x onerror=…>` içeren mesaj düz metin görünmeli; köprü serbest yol çalıştırma isteğini reddetmeli.
 

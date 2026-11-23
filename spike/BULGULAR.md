@@ -1,6 +1,6 @@
 # godbless — Ölçüm denemesi bulguları
 
-Deneme kodu (`spike/olcum/`) atılacak; bu dosya ve `spike/ornekler/` kalır.
+Deneme kodu (`spike/olcum/`) atılacak; bu dosya kalır; anonim örnekler `ui/src/lib/notifications/fixtures/bildirimler.json`e taşındı.
 Ham kayıtlar (`spike/kayitlar/`) mesaj içeriği içerdiği için commit edilmez ve deneme bitince silinir.
 
 Makine: Ryzen 5 5500 (6C/12T), RTX 3060, 32 GB, Windows 11 (26200), .NET SDK 10.0.101, WebView2 155.
@@ -92,7 +92,7 @@ Kullanıcı üç temayı S22D300'de oturduğu yerden karşılaştırdı: **A (Sa
 
 ## 7. Bildirim formatları (2026-10-26)
 
-Anonim örnekler ve olay dizileri: `spike/ornekler/bildirimler.json` (çözümleyici testlerinin girdisi olacak).
+Anonim örnekler ve olay dizileri: `ui/src/lib/notifications/fixtures/bildirimler.json` (çözümleyici testlerinin girdisi).
 
 | Uygulama / tür | metin[0] | metin[1] |
 |---|---|---|
