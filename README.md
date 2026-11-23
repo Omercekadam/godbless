@@ -1,0 +1,89 @@
+# godbless
+
+Yan ekranda sürekli açık duran küçük bir pano. WhatsApp, Discord ve diğer uygulamaların Windows bildirimlerini bir akış olarak değil, **"cevap bekleyenler" listesi** olarak gösterir. Çalan medyayı gösterir ve kontrol eder. Oyun açılınca kendiliğinden ince bir şeride geçer ve kaynak kullanımını kısar.
+
+Faz 1 kapsamı: bildirim panosu (öncelik, erteleme, gizli mod), medya, saat, profiller (şerit / tam ekran, ekran seçimi), oyun algılama ve performans modu, tepsi menüsü, genel kısayollar, üç tema iskeleti. Ayrıntılı tasarım: [docs/superpowers/specs/2026-10-26-godbless-design.md](docs/superpowers/specs/2026-10-26-godbless-design.md).
+
+## Gereksinimler
+
+- Windows 10 2004 (19041) veya üstü; Windows 11 önerilir
+- [.NET 10 SDK](https://dotnet.microsoft.com/download) (yalnızca çalıştırmak için .NET 10 Desktop Runtime yeter)
+- Node.js 24 (arayüz derlemesi için)
+- WebView2 Runtime (Windows 11'de hazır gelir)
+
+Yönetici izni gerekmez; uygulama hiçbir yerde yönetici yetkisi istemez.
+
+## Derleme
+
+```powershell
+./build.ps1
+```
+
+Sırayla arayüz bağımlılıklarını kurar, lint ve testleri çalıştırır, arayüzü derler, C# testlerini çalıştırır ve `publish\` klasörüne yayın sürümünü çıkarır. Bir adım başarısız olursa durur. Sonuç: `publish\godbless.exe`.
+
+## Geliştirme
+
+Arayüzü Vite ile canlı geliştirmek için iki terminal:
+
+```powershell
+npm --prefix ui run dev
+```
+
+```powershell
+$env:GODBLESS_DEV_URL = 'http://localhost:5173'; dotnet run --project src/Godbless
+```
+
+`GODBLESS_DEV_URL` yalnızca Debug derlemede okunur; Release her zaman paketlenmiş arayüzü (`wwwroot`) yükler. Arayüzü tek başına tarayıcıda açarsanız (`http://localhost:5173`) sahte verilerle çalışır.
+
+WebView2 GPU'suz çalışır (`--disable-gpu`; ölçüm gerekçesi [docs/olcumler.md](docs/olcumler.md)'de). Uzaktan hata ayıklama için `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` ortam değişkenini kullanırsanız bu ayarı ezer; ölçüm yapacaksanız `--disable-gpu`'yu da ekleyin.
+
+Testler:
+
+```powershell
+npm --prefix ui run test
+```
+
+```powershell
+dotnet test godbless.sln
+```
+
+Performans ölçümü (uygulama açıkken): `./tools/olcum.ps1 -Label normal`. Sonuçlar [docs/olcumler.md](docs/olcumler.md)'de.
+
+## Kullanım
+
+- **İlk açılış:** anahtar kelimeler (adınız, takma adınız; bir mesajda geçerse o sohbet en üste çıkar), ekran kontrolü ve "Windows açılınca başlat" onayı sorulur.
+- **Bildirim erişimi:** Windows ilk açılışta izin ister. Kapalıysa Ayarlar → Kurulum → "Çöz".
+- **Kartlar:** tıklayınca uygulama öne gelir ve kart düşer. Sağ tık menüsünde öncelik (sabitle / normal / sessiz) ve erteleme var.
+- **Düzenleme modu:** üst çubuktaki kalem simgesi (yalnızca normal modda). Modülleri sürükleyerek sıralayın, S/M/L ile boyutlandırın, "Paneli taşı" ile paneli başka ekrana sürükleyin.
+- **Tepsi simgesi:** profil seçimi, gizli mod, otomatik (oyun) geçişini duraklatma, paneli öne getirme, Ayarlar, çıkış.
+
+Varsayılan kısayollar (Ayarlar'dan değişir):
+
+| Kısayol | İş |
+|---|---|
+| Ctrl+Alt+H | Gizli mod (mesaj metinleri gizlenir) |
+| Ctrl+Alt+P | Sıradaki profil |
+| Ctrl+Alt+G | Paneli öne getir |
+
+## Veri ve kayıtlar
+
+| Ne | Nerede |
+|---|---|
+| Ayarlar, profiller, kurallar, ertelemeler | `%APPDATA%\godbless\data\*.json` (her birinin `.bak` yedeği var) |
+| Uygulama günlüğü | `%APPDATA%\godbless\logs\godbless.log` (en fazla 3 × 5 MB) |
+| WebView2 verisi | `%LOCALAPPDATA%\godbless\WebView2` |
+| Windows ile başlama | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\godbless` (yalnızca onay verilirse) |
+
+**Mesaj içerikleri hiçbir zaman diske veya günlüğe yazılmaz.** Ertelemeler yalnızca sohbet adını ve zamanı saklar.
+
+## Bilinen sınırlar
+
+- Karta tıklayınca belirli sohbete gidilemez; yalnızca uygulama öne gelir.
+- Panel yeniden başlayınca WhatsApp kartlarının sayacı 1'den başlar (bildirim merkezinde yalnızca son mesaj durur).
+- Uygulama Windows bildirimi üretmezse (sohbet açıkken, bildirimleri kapalıyken) panel de görmez. WhatsApp'ta önizleme kapalıysa kartta yalnızca "Yeni mesaj" yazar.
+- Discord'un kendi sustur durumu görünmez.
+- Oyun içi kare süresi etkisi ölçülmedi (kullanıcı kararı, 2026-10-26); takılma fark edilirse performans modu gözden geçirilir.
+
+## Lisans ve teşekkür
+
+Bazı teknikler [PhoneBox](https://github.com/ersinkoc/phonebox)'tan (MIT) uyarlandı; ayrıntılar [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)'de.

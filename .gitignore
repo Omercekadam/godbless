@@ -5,3 +5,6 @@ obj/
 
 # superpowers plan yurutme calisma alani
 .superpowers/
+
+# yayin ciktisi (build.ps1)
+publish/

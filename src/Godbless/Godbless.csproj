@@ -24,6 +24,13 @@
     <ProjectReference Include="..\Godbless.Core\Godbless.Core.csproj" />
   </ItemGroup>
 
+  <!-- WebView2 paketi WPF denetimini de kosulsuz ekliyor; WinForms uygulamasinda gereksiz ve WindowsBase surum uyarisi (MSB3277) uretiyor. -->
+  <Target Name="DropWebView2Wpf" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+
   <!-- Arayuz derlemesi (ui klasorunde npm run build) cikti klasorune wwwroot olarak kopyalanir. -->
   <ItemGroup>
     <Content Include="..\..\ui\dist\**" LinkBase="wwwroot" CopyToOutputDirectory="PreserveNewest" />
