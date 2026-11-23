@@ -1,29 +1,18 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { bridge, type EventType } from './lib/bridge'
+  import Panel from './components/Panel.svelte'
+  import { bridge } from './lib/bridge'
+  import { createPersist } from './lib/settings/persist'
+  import { createAppState } from './lib/state/app.svelte'
 
-  // Gecici sayfa (Gorev 16'da panelle degisir): kopru durumunu gosterir, gelistirmede olaylari konsola yazar.
-  let received = $state(0)
-
-  const events: EventType[] = [
-    'notifications.access', 'notifications.snapshot', 'notifications.tick', 'media.state', 'media.removed', 'media.art',
-    'game.state', 'perf.mode', 'auto.paused', 'display.changed', 'shell.status', 'shell.dropped', 'hotkey.pressed',
-    'hotkeys.status', 'tray.action', 'store.data', 'power.resumed',
-  ]
+  const app = createAppState(bridge, createPersist(bridge))
 
   onMount(() => {
-    const offs = events.map((type) =>
-      bridge.on(type, (data) => {
-        received += 1
-        if (import.meta.env.DEV) console.debug('[kopru] olay', type, data)
-      }),
-    )
-    bridge.send('ui.ready', {})
-    return () => offs.forEach((off) => off())
+    void app.start()
+    return () => app.destroy()
   })
 </script>
 
-<main class="p-4">
-  <h1 class="text-2xl font-semibold">godbless</h1>
-  <p class="text-sm opacity-70">Köprüden gelen olay: {received}</p>
-</main>
+{#if app.state.ready && app.state.profiles}
+  <Panel {app} />
+{/if}

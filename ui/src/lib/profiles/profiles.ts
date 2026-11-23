@@ -39,10 +39,11 @@ export function defaultProfiles(screens: Screen[]): ProfilesState {
         screenId,
         edge: 'right',
         width: 400,
+        // Tam izgarada 8 + 4 sutun; bildirimler iki satir, medya ve saat sagda alt alta.
         modules: [
           { id: 'notifications', size: 'l' },
-          { id: 'media', size: 'm' },
-          { id: 'clock', size: 'm' },
+          { id: 'media', size: 's' },
+          { id: 'clock', size: 's' },
         ],
       },
       {

@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
+import { svelteTesting } from '@testing-library/svelte/vite'
 import { defineConfig, type Plugin } from 'vite'
 
 // Spec 9: surum derlemesinde birebir uygulanan icerik guvenlik politikasi.
@@ -18,7 +19,7 @@ function cspPlugin(): Plugin {
 
 export default defineConfig({
   base: './',
-  plugins: [svelte(), tailwindcss(), cspPlugin()],
+  plugins: [svelte(), svelteTesting(), tailwindcss(), cspPlugin()],
   build: { outDir: 'dist' },
   test: {
     environment: 'jsdom',
