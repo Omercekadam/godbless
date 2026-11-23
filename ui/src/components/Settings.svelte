@@ -1,0 +1,304 @@
+<script lang="ts">
+  import { untrack } from 'svelte'
+  import { keyboardFocus } from '../lib/actions/keyboard'
+  import { isValidHotkey, PROCESS_NAME } from '../lib/settings/hotkey'
+  import type { Settings } from '../lib/settings/settings'
+  import type { AppState } from '../lib/state/app.svelte'
+  import { SKELETONS } from '../lib/theme/skeletons'
+  import type { SkeletonId } from '../lib/theme/types'
+  import ProfileEditor from './ProfileEditor.svelte'
+
+  // Ayarlar (spec 5–8): profiller, tema, bildirimler, oyun istisnalari, kisayollar, Windows ile baslama, kurulum.
+  let { app }: { app: AppState } = $props()
+
+  const MIN = 60_000
+  const HOUR = 3_600_000
+  const THEMES: { id: SkeletonId; name: string }[] = [
+    { id: 'sakin', name: 'Sakin' },
+    { id: 'kokpit', name: 'Kokpit' },
+    { id: 'sicak', name: 'Sıcak' },
+  ]
+  const HOTKEYS: { key: keyof Settings['hotkeys']; label: string }[] = [
+    { key: 'hidden', label: 'Gizli mod kısayolu' },
+    { key: 'nextProfile', label: 'Sıradaki profil kısayolu' },
+    { key: 'focusPanel', label: 'Paneli öne getir kısayolu' },
+  ]
+
+  const s = $derived(app.state.settings)
+
+  // Taslaklar acilistaki degerle baslar; kullanici yazarken disaridan ezilmez.
+  let exceptionsText = $state(untrack(() => app.state.settings.gameExceptions.join('\n')))
+  let invalidLines = $state<string[]>([])
+  let hotkeyDraft = $state(untrack(() => ({ ...app.state.settings.hotkeys })))
+  let hotkeyInvalid = $state<Record<string, boolean>>({})
+
+  // WhatsApp yalnizca "Yeni mesaj" gonderiyorsa onizleme kapali demektir (spec 10).
+  const whatsappPreviewOff = $derived(
+    [...app.state.board.cards.values()].some(
+      (c) => c.aumid.startsWith('5319275A.WhatsAppDesktop') && /^(Yeni mesaj|New message)$/i.test(c.lastText),
+    ),
+  )
+
+  function saveExceptions() {
+    const lines = exceptionsText
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)
+    invalidLines = lines.filter((l) => !PROCESS_NAME.test(l))
+    app.setExceptions(lines.filter((l) => PROCESS_NAME.test(l)).slice(0, 100))
+  }
+
+  function saveHotkey(key: keyof Settings['hotkeys']) {
+    const valid = isValidHotkey(hotkeyDraft[key])
+    hotkeyInvalid = { ...hotkeyInvalid, [key]: !valid }
+    if (valid && Object.values(hotkeyDraft).every(isValidHotkey)) app.setHotkeys({ ...hotkeyDraft })
+  }
+
+  function saveKeywords(text: string) {
+    app.updateSettings({
+      keywords: text
+        .split(',')
+        .map((k) => k.trim())
+        .filter(Boolean),
+    })
+  }
+
+  function saveThreshold(field: 'warnMs' | 'oldMs' | 'ttlMs', value: number, unit: number) {
+    if (!Number.isFinite(value) || value <= 0) return
+    app.updateSettings({ thresholds: { ...s.thresholds, [field]: Math.round(value * unit) } })
+  }
+</script>
+
+<div class="settings">
+  <header>
+    <h2>Ayarlar</h2>
+    <button type="button" class="link" onclick={() => (app.state.view = 'panel')}>Kapat</button>
+  </header>
+
+  {#if app.state.access !== 'allowed' || whatsappPreviewOff}
+    <section>
+      <h3>Kurulum</h3>
+      {#if app.state.access !== 'allowed'}
+        <p class="row">
+          <span class="muted">Bildirim erişimi kapalı</span>
+          <button type="button" class="link" onclick={app.openNotificationSettings}>Çöz</button>
+        </p>
+      {/if}
+      {#if whatsappPreviewOff}<p class="muted">WhatsApp'ta önizleme kapalı görünüyor.</p>{/if}
+    </section>
+  {/if}
+
+  <section>
+    <h3>Profiller</h3>
+    <ProfileEditor {app} />
+  </section>
+
+  <section>
+    <h3>Tema</h3>
+    <div class="themes">
+      {#each THEMES as t (t.id)}
+        <button
+          type="button"
+          class="theme"
+          class:selected={s.skeleton === t.id}
+          style:background={SKELETONS[t.id]['--card']}
+          style:color={SKELETONS[t.id]['--text']}
+          style:border-radius={SKELETONS[t.id]['--radius']}
+          style:font-family={SKELETONS[t.id]['--font-text']}
+          onclick={() => app.setSkeleton(t.id)}>{t.name}</button
+        >
+      {/each}
+    </div>
+  </section>
+
+  <section>
+    <h3>Bildirimler</h3>
+    <label class="field">
+      <span>Anahtar kelimeler</span>
+      <input
+        type="text"
+        aria-label="Anahtar kelimeler"
+        value={s.keywords.join(', ')}
+        placeholder="Ömer, @Ömer"
+        use:keyboardFocus={app.keyboard}
+        onchange={(e) => saveKeywords(e.currentTarget.value)}
+      />
+    </label>
+    <div class="inline">
+      <label class="field">
+        <span>Uyarı (dk)</span>
+        <input type="number" min="1" value={s.thresholds.warnMs / MIN} use:keyboardFocus={app.keyboard} onchange={(e) => saveThreshold('warnMs', Number(e.currentTarget.value), MIN)} />
+      </label>
+      <label class="field">
+        <span>Eski (sa)</span>
+        <input type="number" min="1" value={s.thresholds.oldMs / HOUR} use:keyboardFocus={app.keyboard} onchange={(e) => saveThreshold('oldMs', Number(e.currentTarget.value), HOUR)} />
+      </label>
+      <label class="field">
+        <span>Düşme (sa)</span>
+        <input type="number" min="1" value={s.thresholds.ttlMs / HOUR} use:keyboardFocus={app.keyboard} onchange={(e) => saveThreshold('ttlMs', Number(e.currentTarget.value), HOUR)} />
+      </label>
+      <label class="field">
+        <span>Akşam saati</span>
+        <input
+          type="number"
+          min="0"
+          max="23"
+          value={s.eveningHour}
+          use:keyboardFocus={app.keyboard}
+          onchange={(e) => {
+            const h = Number(e.currentTarget.value)
+            if (Number.isInteger(h) && h >= 0 && h <= 23) app.updateSettings({ eveningHour: h })
+          }}
+        />
+      </label>
+    </div>
+  </section>
+
+  <section>
+    <h3>Oyun algılama</h3>
+    <label class="field">
+      <span>Oyun sayılmayacak uygulamalar (satır başına bir süreç)</span>
+      <textarea
+        rows="5"
+        aria-label="Oyun sayılmayacak uygulamalar"
+        bind:value={exceptionsText}
+        use:keyboardFocus={app.keyboard}
+        onchange={saveExceptions}
+      ></textarea>
+    </label>
+    {#if invalidLines.length > 0}<p class="warn">Geçersiz: {invalidLines.join(', ')}</p>{/if}
+  </section>
+
+  <section>
+    <h3>Kısayollar</h3>
+    {#each HOTKEYS as h (h.key)}
+      <label class="field">
+        <span>{h.label.replace(' kısayolu', '')}</span>
+        <input
+          type="text"
+          aria-label={h.label}
+          bind:value={hotkeyDraft[h.key]}
+          use:keyboardFocus={app.keyboard}
+          onchange={() => saveHotkey(h.key)}
+        />
+        {#if hotkeyInvalid[h.key]}
+          <small class="warn">Geçersiz kısayol</small>
+        {:else if !app.state.hotkeyStatus[h.key]}
+          <small class="warn">Bu kısayolu başka bir program kullanıyor</small>
+        {/if}
+      </label>
+    {/each}
+  </section>
+
+  <section>
+    <h3>Başlangıç</h3>
+    <label class="check">
+      <input type="checkbox" checked={s.autostart} onchange={(e) => app.setAutostart(e.currentTarget.checked)} />
+      <span>Windows açılınca başlat</span>
+    </label>
+  </section>
+</div>
+
+<style>
+  .settings {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 12px max(12px, calc((100% - 640px) / 2));
+    overflow-y: auto;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  h3 {
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: var(--label-spacing);
+  }
+  section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .field > span {
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .inline {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+    gap: 8px;
+  }
+  input[type='text'],
+  input[type='number'],
+  textarea {
+    min-width: 0;
+    padding: 6px 8px;
+    border: 1px solid color-mix(in srgb, var(--text) 20%, transparent);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+  }
+  textarea {
+    resize: vertical;
+    font-family: var(--font-num);
+  }
+  .row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin: 0;
+  }
+  .muted {
+    margin: 0;
+    color: var(--muted);
+  }
+  .warn {
+    margin: 0;
+    color: var(--warn);
+  }
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    cursor: pointer;
+  }
+  .themes {
+    display: flex;
+    gap: 8px;
+  }
+  .theme {
+    flex: 1;
+    padding: 12px 8px;
+    border: 2px solid transparent;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .theme.selected {
+    border-color: var(--accent);
+  }
+</style>

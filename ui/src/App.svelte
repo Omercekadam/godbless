@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import FirstRun from './components/FirstRun.svelte'
   import Panel from './components/Panel.svelte'
+  import Settings from './components/Settings.svelte'
   import { bridge } from './lib/bridge'
   import { createPersist } from './lib/settings/persist'
   import { createAppState } from './lib/state/app.svelte'
@@ -14,5 +16,12 @@
 </script>
 
 {#if app.state.ready && app.state.profiles}
-  <Panel {app} />
+  {#if app.state.view === 'settings'}
+    <Settings {app} />
+  {:else}
+    <Panel {app} />
+  {/if}
+  {#if !app.state.settings.firstRunDone}
+    <FirstRun {app} />
+  {/if}
 {/if}

@@ -26,6 +26,9 @@ import {
   onGameState,
   selectProfile as selectProfileIn,
   toShellApply,
+  type ModuleId,
+  type ModuleSize,
+  type Profile,
   type ProfilesState,
 } from '../profiles/profiles'
 import {
@@ -45,6 +48,7 @@ import {
 import type { Persist } from '../settings/persist'
 import { withDefaults, type Settings } from '../settings/settings'
 import { applySkeleton } from '../theme/skeletons'
+import type { SkeletonId } from '../theme/types'
 
 // Panelin tek durum deposu: kopru olaylarini isler, eylemleri komutlara cevirir, ayarlari kalici tutar (spec 5–7).
 
@@ -59,6 +63,7 @@ export function createAppState(
   const state = $state({
     ready: false,
     view: 'panel' as 'panel' | 'settings',
+    editing: false,
     board: createBoard(),
     rules: DEFAULT_RULES as Rules,
     reminders: EMPTY_REMINDERS as Reminders,
@@ -327,6 +332,90 @@ export function createAppState(
     applyProfile()
   }
 
+  // --- ayarlar (Gorev 17) ---
+  function setSkeleton(id: SkeletonId) {
+    updateSettings({ skeleton: id })
+    applySkeleton(root, id)
+  }
+
+  function setExceptions(processes: string[]) {
+    updateSettings({ gameExceptions: processes })
+    bridge.send('game.setExceptions', { processes: [...processes] })
+  }
+
+  function setHotkeys(hotkeys: Settings['hotkeys']) {
+    updateSettings({ hotkeys })
+    bridge.send('hotkeys.set', { ...hotkeys })
+  }
+
+  function setAutostart(enabled: boolean) {
+    updateSettings({ autostart: enabled })
+    bridge.send('autostart.set', { enabled })
+  }
+
+  // Windows ile baslama kayit defterine ancak kullanici ilk acilisi bitirince yazilir.
+  function finishFirstRun(keywords: string[], autostart: boolean) {
+    updateSettings({ keywords, autostart, firstRunDone: true })
+    bridge.send('autostart.set', { enabled: autostart })
+  }
+
+  const keyboard = (want: boolean) => bridge.send('shell.keyboard', { want })
+  const identify = () => bridge.send('shell.identify', {})
+  const startDrag = () => bridge.send('shell.dragStart', {})
+  const openNotificationSettings = () => bridge.send('system.openNotificationSettings', {})
+
+  // --- profil ve modul duzenleme (Gorev 17) ---
+  function updateProfile(id: string, patch: Partial<Profile>) {
+    if (!state.profiles) return
+    updateProfiles({ ...state.profiles, items: state.profiles.items.map((p) => (p.id === id ? { ...p, ...patch } : p)) })
+  }
+
+  function addProfile() {
+    if (!state.profiles) return
+    const base = activeProfile(state.profiles)
+    let n = state.profiles.items.length + 1
+    while (state.profiles.items.some((p) => p.id === `profil-${n}`)) n++
+    const copy: Profile = { ...base, id: `profil-${n}`, name: `${base.name} kopya`.slice(0, 40), modules: [...base.modules] }
+    updateProfiles({ ...state.profiles, items: [...state.profiles.items, copy] })
+  }
+
+  // Son profil silinemez; silinen profil aktif ya da oyun profiliyse ilk kalan profile gecilir.
+  function deleteProfile(id: string) {
+    if (!state.profiles || state.profiles.items.length <= 1) return
+    const items = state.profiles.items.filter((p) => p.id !== id)
+    if (items.length === state.profiles.items.length) return
+    updateProfiles({
+      ...state.profiles,
+      items,
+      activeId: state.profiles.activeId === id ? items[0].id : state.profiles.activeId,
+      gameProfileId: state.profiles.gameProfileId === id ? items[0].id : state.profiles.gameProfileId,
+      previousId: null,
+    })
+  }
+
+  function setGameProfile(id: string) {
+    if (state.profiles) updateProfiles({ ...state.profiles, gameProfileId: id })
+  }
+
+  function reorderModules(from: number, to: number) {
+    if (!state.profiles) return
+    const profile = activeProfile(state.profiles)
+    const modules = [...profile.modules]
+    const [moved] = modules.splice(from, 1)
+    if (!moved) return
+    modules.splice(to, 0, moved)
+    updateProfile(profile.id, { modules })
+  }
+
+  function cycleModuleSize(moduleId: ModuleId) {
+    if (!state.profiles) return
+    const profile = activeProfile(state.profiles)
+    const order: ModuleSize[] = ['s', 'm', 'l']
+    updateProfile(profile.id, {
+      modules: profile.modules.map((m) => (m.id === moduleId ? { ...m, size: order[(order.indexOf(m.size) + 1) % 3] } : m)),
+    })
+  }
+
   function mediaCommand(action: 'playPause' | 'next' | 'previous', sessionId: string) {
     bridge.send('media.command', { action, sessionId })
   }
@@ -363,6 +452,21 @@ export function createAppState(
     updateProfiles,
     mediaCommand,
     focusApp,
+    setSkeleton,
+    setExceptions,
+    setHotkeys,
+    setAutostart,
+    finishFirstRun,
+    keyboard,
+    identify,
+    startDrag,
+    openNotificationSettings,
+    updateProfile,
+    addProfile,
+    deleteProfile,
+    setGameProfile,
+    reorderModules,
+    cycleModuleSize,
     visibleCards,
     boardView,
     reminderItems,
