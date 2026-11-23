@@ -1,5 +1,6 @@
 using Godbless.Core.Bridge;
 using Godbless.Core.Logging;
+using Godbless.Core.Shell;
 using Godbless.Core.Store;
 using Godbless.Shell;
 
@@ -14,12 +15,46 @@ internal sealed class AppHost : ApplicationContext
         Log = new RollingLog(Path.Combine(root, "logs"));
         Store = new JsonStore(Path.Combine(root, "data"));
         Shell = new ShellForm(Log, Router);
+        Placement = new PlacementController(Shell, Shell, Log);
 
+        // Pencere ui.ready'de degil, ilk shell.apply'da gorunur: yerlesim bilinmeden ekranda belirmez.
         Router.Register<UiReadyCommand>("ui.ready", _ =>
         {
             Shell.MarkUiReady();
+            Placement.SendScreens();
             UiReady?.Invoke();
-            Shell.ShowNoActivate(); // gecici: Gorev 5'te ilk shell.apply'a tasinir
+            return Task.CompletedTask;
+        });
+        Router.Register<ShellApplyCommand>("shell.apply", c =>
+        {
+            Placement.Apply(new ShellPlacement(
+                c.ScreenId,
+                c.Layout == "full" ? ShellLayout.Full : ShellLayout.Strip,
+                c.Edge == "left" ? ShellEdge.Left : ShellEdge.Right,
+                c.Width));
+            return Task.CompletedTask;
+        });
+        Router.Register<ShellIdentifyCommand>("shell.identify", _ =>
+        {
+            IdentifyOverlay.ShowAll(Placement.Screens);
+            return Task.CompletedTask;
+        });
+        Router.Register<ShellKeyboardCommand>("shell.keyboard", c =>
+        {
+            Shell.SetKeyboardMode(c.Want);
+            return Task.CompletedTask;
+        });
+        Router.Register<ShellDragStartCommand>("shell.dragStart", _ =>
+        {
+            Shell.StartDrag(rect =>
+            {
+                var drop = PlacementCalculator.ResolveDrop(rect, Placement.Screens);
+                if (drop is null || Placement.Current is null) return;
+                var (screenId, edge) = drop.Value;
+                // Arayuz profili guncelleyip shell.apply gonderecek; panel beklemeden yerine oturur.
+                Placement.Apply(Placement.Current with { ScreenId = screenId, Edge = edge });
+                Events.Send("shell.dropped", new ShellDroppedEvent(screenId, edge == ShellEdge.Left ? "left" : "right"));
+            });
             return Task.CompletedTask;
         });
         Router.Register<StoreLoadCommand>("store.load", c =>
@@ -65,12 +100,15 @@ internal sealed class AppHost : ApplicationContext
 
     public ShellForm Shell { get; }
 
+    public PlacementController Placement { get; }
+
     public IEventSink Events => Shell;
 
     protected override void ExitThreadCore()
     {
         Log.Info("godbless kapaniyor");
-        Shell.Dispose();
+        Placement.Dispose();
+        Shell.Dispose(); // AppBar'i da birakir
         base.ExitThreadCore();
     }
 }

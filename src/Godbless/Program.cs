@@ -46,6 +46,14 @@ internal static class Program
     private static void OnFatal(Exception? ex)
     {
         _host?.Log.Error("Cekirdek coktu", ex);
+        try
+        {
+            _host?.Shell.ReleaseAppBar(); // ayrilan ekran alani bos kalmasin
+        }
+        catch (Exception)
+        {
+            // cokme sirasinda en iyi caba
+        }
         if (!_restarted && Environment.ProcessPath is { } exe)
         {
             try

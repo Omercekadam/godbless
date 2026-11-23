@@ -15,8 +15,13 @@ internal sealed class ShellForm : Form, IEventSink
     private readonly RollingLog _log;
     private readonly CommandRouter _router;
     private readonly CrashReloadPolicy _crashes = new();
+    private readonly int _appBarCallback = NativeMethods.RegisterWindowMessage("godbless.appbar");
+    private readonly int _taskbarCreated = NativeMethods.RegisterWindowMessage("TaskbarCreated");
+    private readonly AppBar _appBar;
     private WebView2 _web;
     private bool _uiReady;
+    private bool _keyboardMode;
+    private System.Windows.Forms.Timer? _dragTimer;
 
     public ShellForm(RollingLog log, CommandRouter router)
     {
@@ -29,8 +34,11 @@ internal sealed class ShellForm : Form, IEventSink
         BackColor = Color.FromArgb(0x12, 0x14, 0x17);
         _web = CreateWebView();
         Controls.Add(_web);
-        ApplyTemporaryPlacement();
+        _appBar = new AppBar(Handle, _appBarCallback);
     }
+
+    // Windows yerlesimi degistirdi (AppBar konumu, Gezgin yeniden basladi, DPI): son yerlesim yeniden uygulanmali.
+    public event Action? PlacementInvalidated;
 
     // Arayuz durdu (cokme siniri asildi); tepsi ipucu bunu dinler.
     public event Action? UiStopped;
@@ -92,14 +100,114 @@ internal sealed class ShellForm : Form, IEventSink
         if (Visible) Visible = false;
     }
 
+    // Seritte AppBar + en ustte; tamda AppBar yok + en altta (arka katman); gorunmezse AppBar birakilir ve gizlenir.
+    public void ApplyPlacement(PlacementResult result, ShellPlacement placement)
+    {
+        if (!result.Visible || result.Window is null)
+        {
+            _appBar.Remove();
+            HideWindow();
+            return;
+        }
+
+        if (placement.Layout == ShellLayout.Strip)
+        {
+            var rect = _appBar.SetPosition(placement.Edge, result.Window);
+            ShowNoActivate();
+            NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_TOPMOST, rect.X, rect.Y, rect.Width, rect.Height, NativeMethods.SWP_NOACTIVATE);
+            // Gosterim sirasindaki gecikmeli mesajlar z-sirasini bozabilir; kuyruktan sonra en ustte oldugu bir kez daha saglanir.
+            BeginInvoke(() => NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0,
+                NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE));
+        }
+        else
+        {
+            _appBar.Remove();
+            var rect = result.Window;
+            ShowNoActivate();
+            NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_NOTOPMOST, rect.X, rect.Y, rect.Width, rect.Height, NativeMethods.SWP_NOACTIVATE);
+            NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_BOTTOM, 0, 0, 0, 0,
+                NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
+        }
+    }
+
+    // Tam modda arkada kalan paneli odak almadan diger pencerelerin ustune cikarir.
+    public void BringToFrontNoActivate() =>
+        NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_TOP, 0, 0, 0, 0,
+            NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
+
+    // Yerlesim degismeden once (ozellikle tam moda gecerken) AppBar birakilir ki calisma alani dogru okunsun.
+    public void ReleaseAppBar() => _appBar.Remove();
+
+    // Klavye gereken alan odaklandi: pencere gecici olarak etkinlesebilir hale gelir.
+    public void SetKeyboardMode(bool want)
+    {
+        if (_keyboardMode == want) return;
+        _keyboardMode = want;
+        var style = NativeMethods.GetWindowLong(Handle, NativeMethods.GWL_EXSTYLE);
+        style = want ? style & ~NativeMethods.WS_EX_NOACTIVATE : style | NativeMethods.WS_EX_NOACTIVATE;
+        NativeMethods.SetWindowLong(Handle, NativeMethods.GWL_EXSTYLE, style);
+        if (!want) return;
+        if (!NativeMethods.SetForegroundWindow(Handle)) _log.Warn("Klavye: pencere one alinamadi");
+        _web.Focus();
+    }
+
+    // Paneli fare imlecini izleyerek tasir; sol tus birakilinca son konumu bildirir.
+    // (WebView2 icerigi baska bir surecte oldugu icin sistemin tasima dongusu yerine imleci kendimiz izliyoruz.)
+    public void StartDrag(Action<Rect> onDrop)
+    {
+        if (_dragTimer is not null) return;
+        _appBar.Remove();
+        NativeMethods.GetCursorPos(out var start);
+        var offsetX = start.X - Bounds.X;
+        var offsetY = start.Y - Bounds.Y;
+        NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0,
+            NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
+
+        _dragTimer = new System.Windows.Forms.Timer { Interval = 15 };
+        _dragTimer.Tick += (_, _) =>
+        {
+            NativeMethods.GetCursorPos(out var p);
+            NativeMethods.SetWindowPos(Handle, IntPtr.Zero, p.X - offsetX, p.Y - offsetY, 0, 0,
+                NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE | 0x0004 /* SWP_NOZORDER */);
+            if ((NativeMethods.GetAsyncKeyState(NativeMethods.VK_LBUTTON) & 0x8000) != 0) return;
+
+            _dragTimer!.Dispose();
+            _dragTimer = null;
+            onDrop(new Rect(Bounds.X, Bounds.Y, Bounds.Width, Bounds.Height));
+        };
+        _dragTimer.Start();
+    }
+
+    protected override void OnDpiChanged(DpiChangedEventArgs e)
+    {
+        base.OnDpiChanged(e);
+        PlacementInvalidated?.Invoke();
+    }
+
     protected override void WndProc(ref Message m)
     {
         if (m.Msg == NativeMethods.WM_MOUSEACTIVATE)
         {
-            m.Result = NativeMethods.MA_NOACTIVATE;
+            m.Result = _keyboardMode ? NativeMethods.MA_ACTIVATE : NativeMethods.MA_NOACTIVATE;
             return;
         }
+        if (m.Msg == _appBarCallback && m.WParam == NativeMethods.ABN_POSCHANGED)
+        {
+            PlacementInvalidated?.Invoke();
+            return;
+        }
+        if (m.Msg == _taskbarCreated)
+        {
+            _appBar.Forget();
+            PlacementInvalidated?.Invoke();
+        }
         base.WndProc(ref m);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _appBar.Remove();
+        base.Dispose(disposing);
     }
 
     private void Post(string json)
@@ -211,14 +319,5 @@ internal sealed class ShellForm : Form, IEventSink
             return parsed.GetLeftPart(UriPartial.Authority) == devUri.GetLeftPart(UriPartial.Authority);
 #endif
         return false;
-    }
-
-    // Gecici yerlesim (Gorev 5 degistirir): ilk birincil olmayan ekranin calisma alaninin saginda 400 px.
-    private void ApplyTemporaryPlacement()
-    {
-        var screen = Screen.AllScreens.FirstOrDefault(s => !s.Primary) ?? Screen.PrimaryScreen!;
-        var area = screen.WorkingArea;
-        const int width = 400;
-        Bounds = new Rectangle(area.Right - width, area.Top, width, area.Height);
     }
 }
