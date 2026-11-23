@@ -33,6 +33,9 @@ internal sealed class PlacementController : IDisposable
 
     public IReadOnlyList<ScreenInfo> Screens { get; private set; }
 
+    // Panel gorundu / gizlendi (tepsi ipucu dinler).
+    public event Action<bool>? VisibilityChanged;
+
     public ShellPlacement? Current => _last;
 
     public void Apply(ShellPlacement placement)
@@ -64,6 +67,7 @@ internal sealed class PlacementController : IDisposable
         _shell.ApplyPlacement(result, _last);
         if (!result.Visible) _log.Warn("Panel gizlendi: secili ekran bagli degil");
         _events.Send("shell.status", new ShellStatusEvent(result.Visible, result.HiddenReason));
+        VisibilityChanged?.Invoke(result.Visible);
     }
 
     private void OnDisplayChanged()

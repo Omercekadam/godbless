@@ -9,7 +9,12 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>godbless</AssemblyName>
     <RootNamespace>Godbless</RootNamespace>
+    <ApplicationIcon>Assets\godbless.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\godbless.ico" LogicalName="godbless.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />

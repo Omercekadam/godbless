@@ -3,8 +3,12 @@ using Godbless.Core.Game;
 using Godbless.Core.Logging;
 using Godbless.Core.Perf;
 using Godbless.Game;
+using Godbless.Hotkeys;
+using Godbless.Launch;
 using Godbless.Media;
 using Godbless.Perf;
+using Godbless.Startup;
+using Godbless.Tray;
 using Godbless.Core.Notifications;
 using Godbless.Core.Shell;
 using Godbless.Notifications;
@@ -129,6 +133,61 @@ internal sealed class AppHost : ApplicationContext
         PerfChanged += Media.OnPerfChanged;
         Router.Register<MediaCommandCommand>("media.command", Media.CommandAsync);
 
+        _launcher = new AppLauncher(KnownAumids, Log);
+        Router.Register<AppFocusCommand>("app.focus", c =>
+        {
+            _launcher.Focus(c.Aumid);
+            return Task.CompletedTask;
+        });
+        Router.Register<OpenNotificationSettingsCommand>("system.openNotificationSettings", _ =>
+        {
+            _launcher.OpenNotificationSettings();
+            return Task.CompletedTask;
+        });
+
+        _hotkeys.Pressed += action =>
+        {
+            if (action == "focusPanel") Shell.BringToFrontNoActivate();
+            else Events.Send("hotkey.pressed", new HotkeyPressedEvent(action));
+        };
+        _hotkeys.Register(HotkeyService.DefaultHidden, HotkeyService.DefaultNextProfile, HotkeyService.DefaultFocusPanel);
+        Router.Register<HotkeysSetCommand>("hotkeys.set", c =>
+        {
+            Events.Send("hotkeys.status", _hotkeys.Register(c.Hidden, c.NextProfile, c.FocusPanel));
+            return Task.CompletedTask;
+        });
+
+        Router.Register<AutostartSetCommand>("autostart.set", c =>
+        {
+            try
+            {
+                AutoStart.Set(c.Enabled);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
+            {
+                Log.Error("Windows ile baslama ayarlanamadi", ex);
+            }
+            return Task.CompletedTask;
+        });
+
+        _tray = new TrayMenu(
+            onAction: (action, id) => Events.Send("tray.action", new TrayActionEvent(action, id)),
+            onPause: SetAutoPaused,
+            onBringToFront: Shell.BringToFrontNoActivate,
+            onExit: ExitThread);
+        Router.Register<TraySetProfilesCommand>("tray.setProfiles", c =>
+        {
+            _tray.SetProfiles(c.Items, c.ActiveId);
+            return Task.CompletedTask;
+        });
+        Router.Register<TraySetHiddenCommand>("tray.setHidden", c =>
+        {
+            _tray.SetHidden(c.On);
+            return Task.CompletedTask;
+        });
+        Placement.VisibilityChanged += visible => _tray.SetTip(visible ? null : "Panel gizli: ekran bağlı değil");
+        Shell.UiStopped += () => _tray.SetTip("Arayüz durdu, yeniden başlatın");
+
         _ = Shell.InitializeAsync();
         Log.Info("godbless basladi");
     }
@@ -136,6 +195,9 @@ internal sealed class AppHost : ApplicationContext
     private readonly GameDetector _game = new(GameDetector.DefaultExceptions, TimeSpan.FromSeconds(5));
     private readonly System.Windows.Forms.Timer _gameTimer = new() { Interval = 1000 };
     private readonly PerfModeApplier _perfApplier;
+    private readonly AppLauncher _launcher;
+    private readonly HotkeyService _hotkeys = new();
+    private readonly TrayMenu _tray;
     private GameState _lastGame = new(false, null);
     private PerfMode _appliedMode = PerfMode.Normal;
 
@@ -213,6 +275,8 @@ internal sealed class AppHost : ApplicationContext
     {
         Log.Info("godbless kapaniyor");
         _gameTimer.Dispose();
+        _tray.Dispose();
+        _hotkeys.Dispose();
         Media.Dispose();
         Notifications.Dispose();
         Placement.Dispose();
