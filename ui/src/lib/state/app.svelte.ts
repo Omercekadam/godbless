@@ -73,7 +73,8 @@ export function createAppState(
     media: {} as Record<string, MediaState>,
     arts: {} as Record<string, string>,
     perfMode: 'normal' as PerfModeName,
-    hidden: false,
+    hidden: readHidden(),
+    rescue: false,
     autoPaused: false,
     access: 'unspecified' as EventMap['notifications.access']['status'],
     shellVisible: true,
@@ -104,7 +105,13 @@ export function createAppState(
   function applyProfile() {
     if (!state.profiles) return
     const profile = activeProfile(state.profiles)
-    const placement = toShellApply(profile)
+    let placement = toShellApply(profile)
+    // Kurtarma (inceleme I2): ekrani kaybolan panel tepsiden "Ayarlar" ile istenince ana ekranda gecici acilir;
+    // kullanici var olan bir ekran secene ya da ayarlari kapatana kadar. Kendiliginden ekran degistirmez (spec 5.3).
+    if (state.rescue && !state.screens.some((s) => s.id === profile.screenId)) {
+      const primary = state.screens.find((s) => s.primary) ?? state.screens[0]
+      if (primary) placement = { screenId: primary.id, layout: 'full', edge: profile.edge, width: profile.width }
+    }
     if (placement) bridge.send('shell.apply', placement)
     bridge.send('perf.setMode', { mode: profile.perfMode })
     bridge.send('tray.setProfiles', {
@@ -185,14 +192,23 @@ export function createAppState(
       bridge.on('game.state', (d) =>
         whenLoaded(() => {
           state.gameActive = d.active
-          if (state.profiles) setProfiles(onGameState(state.profiles, d.active))
+          // "Otomatik gecisi duraklat" aciksa oyun algilama profili degistirmez (inceleme I1, spec 5.6).
+          if (state.profiles && !state.autoPaused) setProfiles(onGameState(state.profiles, d.active))
         }),
       ),
       bridge.on('perf.mode', (d) => {
         state.perfMode = d.mode
         root.classList.toggle('game-mode', d.mode === 'game')
       }),
-      bridge.on('auto.paused', (d) => (state.autoPaused = d.paused)),
+      bridge.on('auto.paused', (d) => {
+        state.autoPaused = d.paused
+        whenLoaded(() => {
+          if (!state.profiles) return
+          // Duraklatinca otomatik gecis geri alinir; devam edince oyun suruyorsa yeniden uygulanir.
+          if (d.paused) setProfiles(onGameState(state.profiles, false))
+          else if (state.gameActive) setProfiles(onGameState(state.profiles, true))
+        })
+      }),
       bridge.on('shell.status', (d) => (state.shellVisible = d.visible)),
       bridge.on('shell.dropped', (d) =>
         whenLoaded(() => {
@@ -216,7 +232,13 @@ export function createAppState(
       bridge.on('tray.action', (d) =>
         whenLoaded(() => {
           if (d.action === 'hidden') toggleHidden()
-          else if (d.action === 'settings') state.view = 'settings'
+          else if (d.action === 'settings') {
+            state.view = 'settings'
+            if (!state.shellVisible) {
+              state.rescue = true
+              applyProfile()
+            }
+          }
           else if (d.id) selectProfile(d.id)
         }),
       ),
@@ -314,7 +336,16 @@ export function createAppState(
 
   function toggleHidden() {
     state.hidden = !state.hidden
+    writeHidden(state.hidden)
     bridge.send('tray.setHidden', { on: state.hidden })
+  }
+
+  // Ayarlardan cikis: ekran bulunamadigi icin acilan kurtarma gorunumu biter, profil yeniden uygulanir.
+  function closeSettings() {
+    state.view = 'panel'
+    if (!state.rescue) return
+    state.rescue = false
+    applyProfile()
   }
 
   function selectProfile(id: string) {
@@ -447,6 +478,7 @@ export function createAppState(
     setPriority,
     snooze,
     toggleHidden,
+    closeSettings,
     selectProfile,
     updateSettings,
     updateProfiles,
@@ -475,6 +507,26 @@ export function createAppState(
 }
 
 export type AppState = ReturnType<typeof createAppState>
+
+// Gizli mod yalnizca bu acilis boyunca korunur (sessionStorage): arayuz yeniden yuklenince (WebView2 cokmesi)
+// kendiliginden kapanmaz; uygulama yeniden acilinca yine kapali baslar (spec 6.8, inceleme I4).
+const HIDDEN_KEY = 'godbless.hidden'
+
+function readHidden(): boolean {
+  try {
+    return sessionStorage.getItem(HIDDEN_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function writeHidden(on: boolean) {
+  try {
+    sessionStorage.setItem(HIDDEN_KEY, on ? '1' : '0')
+  } catch {
+    // depolama yoksa gizli mod yalnizca bellekte kalir
+  }
+}
 
 function isProfiles(value: unknown): value is ProfilesState {
   const v = value as ProfilesState | null

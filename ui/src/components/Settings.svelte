@@ -72,7 +72,7 @@
 <div class="settings">
   <header>
     <h2>Ayarlar</h2>
-    <button type="button" class="link" onclick={() => (app.state.view = 'panel')}>Kapat</button>
+    <button type="button" class="link" onclick={app.closeSettings}>Kapat</button>
   </header>
 
   {#if app.state.access !== 'allowed' || whatsappPreviewOff}

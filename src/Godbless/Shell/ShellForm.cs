@@ -15,7 +15,7 @@ internal sealed class ShellForm : Form, IEventSink
 
     private readonly RollingLog _log;
     private readonly CommandRouter _router;
-    private readonly CrashReloadPolicy _crashes = new();
+    private readonly ProcessFailurePolicy _failures = new();
     private readonly int _appBarCallback = NativeMethods.RegisterWindowMessage("godbless.appbar");
     private readonly int _taskbarCreated = NativeMethods.RegisterWindowMessage("TaskbarCreated");
     private readonly AppBar _appBar;
@@ -289,6 +289,7 @@ internal sealed class ShellForm : Form, IEventSink
 
     private async void OnWebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
+        _failures.NoteAlive(); // arayuz mesaj gonderebiliyor: suren bir takilma varsa bitti
         string json;
         try
         {
@@ -313,16 +314,26 @@ internal sealed class ShellForm : Form, IEventSink
 
     private async void OnProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs e)
     {
-        _log.Error($"WebView2 sureci coktu ({e.ProcessFailedKind})");
+        var kind = e.ProcessFailedKind switch
+        {
+            CoreWebView2ProcessFailedKind.BrowserProcessExited => FailureKind.BrowserExited,
+            CoreWebView2ProcessFailedKind.RenderProcessExited => FailureKind.RenderExited,
+            CoreWebView2ProcessFailedKind.RenderProcessUnresponsive => FailureKind.RenderUnresponsive,
+            _ => FailureKind.Other,
+        };
+        var action = _failures.Decide(kind, DateTimeOffset.Now);
+        _log.Error($"WebView2 sureci hatasi ({e.ProcessFailedKind}) -> {action}");
+        if (action == FailureAction.LogOnly) return;
+
         _uiReady = false;
-        if (!_crashes.ShouldReload(DateTimeOffset.Now))
+        if (action == FailureAction.Stop)
         {
             _log.Error("WebView2 cokme siniri asildi; arayuz durduruldu");
             UiStopped?.Invoke();
             return;
         }
 
-        if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
+        if (action == FailureAction.Recreate)
         {
             // Tarayici sureci gitti: denetim ve ortam yeniden kurulur.
             Controls.Remove(_web);
