@@ -23,6 +23,7 @@ internal sealed class ShellForm : Form, IEventSink
     private bool _uiReady;
     private bool _keyboardMode;
     private ShellLayout? _layout;
+    private DateTime _lastForegroundWarn = DateTime.MinValue;
     private System.Windows.Forms.Timer? _dragTimer;
 
     public ShellForm(RollingLog log, CommandRouter router)
@@ -185,8 +186,29 @@ internal sealed class ShellForm : Form, IEventSink
         style = want ? style & ~NativeMethods.WS_EX_NOACTIVATE : style | NativeMethods.WS_EX_NOACTIVATE;
         NativeMethods.SetWindowLong(Handle, NativeMethods.GWL_EXSTYLE, style);
         if (!want) return;
-        if (!NativeMethods.SetForegroundWindow(Handle)) _log.Warn("Klavye: pencere one alinamadi");
+        if (!BringToForeground())
+        {
+            // Odak zorlanmaz: zorlamak odak/blur dongusu kuruyordu (saniyede ~70 kez, 2026-11-25).
+            // Pencere artik etkinlesebilir; kullanicinin bir sonraki tiklamasi onu one alir (MA_ACTIVATE).
+            if (DateTime.UtcNow - _lastForegroundWarn > TimeSpan.FromSeconds(30))
+            {
+                _lastForegroundWarn = DateTime.UtcNow;
+                _log.Warn("Klavye: pencere one alinamadi");
+            }
+            return;
+        }
         _web.Focus();
+    }
+
+    // Windows on plan kilidi yalnizca son girdiyi alan surece izin verir; metin alanina yapilan tiklama WebView2
+    // surecine gittigi icin godbless sayilmaz. Sifir hareketli sahte bir fare girdisi gonderip sonra one aliriz
+    // (PowerToys'un da kullandigi yol; imlec kipirdamaz, oyuna etkisi yok).
+    private bool BringToForeground()
+    {
+        if (NativeMethods.GetForegroundWindow() == Handle) return true;
+        NativeMethods.INPUT[] dummy = [new NativeMethods.INPUT { Type = 0 }];
+        NativeMethods.SendInput(1, dummy, Marshal.SizeOf<NativeMethods.INPUT>());
+        return NativeMethods.SetForegroundWindow(Handle);
     }
 
     // Paneli fare imlecini izleyerek tasir; sol tus birakilinca son konumu bildirir.

@@ -88,6 +88,31 @@ internal static class NativeMethods
     public static extern bool SetForegroundWindow(IntPtr hWnd);
 
     [DllImport("user32.dll")]
+    public static extern IntPtr GetForegroundWindow();
+
+    // Yalnizca fare girdisi kullanilir; MOUSEINPUT birlesimin en buyuk uyesi oldugu icin INPUT boyutu dogru kalir.
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MOUSEINPUT
+    {
+        public int Dx;
+        public int Dy;
+        public uint MouseData;
+        public uint Flags;
+        public uint Time;
+        public IntPtr ExtraInfo;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct INPUT
+    {
+        public uint Type; // 0 = INPUT_MOUSE
+        public MOUSEINPUT Mouse;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern uint SendInput(uint count, INPUT[] inputs, int size);
+
+    [DllImport("user32.dll")]
     public static extern bool GetCursorPos(out POINT point);
 
     [DllImport("user32.dll")]
