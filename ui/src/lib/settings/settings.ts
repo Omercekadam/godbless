@@ -26,13 +26,41 @@ export const DEFAULT_SETTINGS: Settings = {
   firstRunDone: false,
 }
 
-// Diskten gelen (eski surum ya da eksik) ayarlari varsayilanlarla tamamlar; bilinmeyen alanlari atar.
+const SKELETON_IDS: readonly SkeletonId[] = ['sakin', 'kokpit', 'sicak']
+
+type Source = Record<string, unknown>
+const asObject = (v: unknown): Source => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Source) : {})
+const positive = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : fallback)
+const text = (v: unknown, fallback: string) => (typeof v === 'string' && v.length > 0 ? v : fallback)
+const texts = (v: unknown, fallback: string[]) =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : fallback
+const flag = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback)
+
+// Diskten gelen (eski surum ya da eksik) ayarlari alan alan varsayilanlarla tamamlar; yanlis tipler varsayilana
+// duser, bilinmeyen alanlar atilir (inceleme M3: eksik bir esik alani NaN uretiyordu).
 export function withDefaults(loaded: unknown): Settings {
-  const source = typeof loaded === 'object' && loaded !== null ? (loaded as Record<string, unknown>) : {}
-  const result = { ...DEFAULT_SETTINGS } as Record<string, unknown>
-  for (const key of Object.keys(DEFAULT_SETTINGS)) {
-    if (key in source && source[key] !== undefined && source[key] !== null) result[key] = source[key]
+  const s = asObject(loaded)
+  const d = DEFAULT_SETTINGS
+  const th = asObject(s.thresholds)
+  const hk = asObject(s.hotkeys)
+  const hour = s.eveningHour
+  return {
+    version: 1,
+    skeleton: SKELETON_IDS.includes(s.skeleton as SkeletonId) ? (s.skeleton as SkeletonId) : d.skeleton,
+    keywords: texts(s.keywords, d.keywords),
+    thresholds: {
+      warnMs: positive(th.warnMs, d.thresholds.warnMs),
+      oldMs: positive(th.oldMs, d.thresholds.oldMs),
+      ttlMs: positive(th.ttlMs, d.thresholds.ttlMs),
+    },
+    eveningHour: typeof hour === 'number' && Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : d.eveningHour,
+    gameExceptions: texts(s.gameExceptions, d.gameExceptions),
+    hotkeys: {
+      hidden: text(hk.hidden, d.hotkeys.hidden),
+      nextProfile: text(hk.nextProfile, d.hotkeys.nextProfile),
+      focusPanel: text(hk.focusPanel, d.hotkeys.focusPanel),
+    },
+    autostart: flag(s.autostart, d.autostart),
+    firstRunDone: flag(s.firstRunDone, d.firstRunDone),
   }
-  result.version = 1
-  return result as Settings
 }

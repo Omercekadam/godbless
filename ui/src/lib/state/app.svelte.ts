@@ -48,6 +48,7 @@ import {
 import type { Persist } from '../settings/persist'
 import { withDefaults, type Settings } from '../settings/settings'
 import { applySkeleton } from '../theme/skeletons'
+import { sanitizeProfiles, sanitizeReminders } from './sanitize'
 import type { SkeletonId } from '../theme/types'
 
 // Panelin tek durum deposu: kopru olaylarini isler, eylemleri komutlara cevirir, ayarlari kalici tutar (spec 5–7).
@@ -172,7 +173,9 @@ export function createAppState(
       bridge.on('notifications.access', (d) => (state.access = d.status)),
       bridge.on('notifications.snapshot', (d) =>
         whenLoaded(() => {
-          state.board = applySnapshot(state.board, d.items, matcher())
+          // 24 sa'ten eski bildirimler acilista bir dakikaligina bile gorunmesin (inceleme M5).
+          state.now = clock()
+          state.board = sweep(applySnapshot(state.board, d.items, matcher()), state.now, state.settings.thresholds)
         }),
       ),
       bridge.on('notifications.tick', (d) =>
@@ -273,11 +276,12 @@ export function createAppState(
     await screensReady
 
     state.settings = withDefaults(settings.value)
-    state.profiles = isProfiles(profiles.value) ? profiles.value : defaultProfiles(state.screens)
+    const cleanProfiles = sanitizeProfiles(profiles.value)
+    state.profiles = cleanProfiles ?? defaultProfiles(state.screens)
     state.rules = isRules(rules.value) ? rules.value : DEFAULT_RULES
-    state.reminders = isReminders(snoozes.value) ? snoozes.value : EMPTY_REMINDERS
+    state.reminders = sanitizeReminders(snoozes.value) ?? EMPTY_REMINDERS
     state.restoredFromBackup = [settings, profiles, rules, snoozes].some((r) => r.restoredFromBackup)
-    if (!isProfiles(profiles.value)) saveProfiles()
+    if (!cleanProfiles) saveProfiles()
 
     applySkeleton(root, state.settings.skeleton)
     applyProfile()
@@ -528,17 +532,8 @@ function writeHidden(on: boolean) {
   }
 }
 
-function isProfiles(value: unknown): value is ProfilesState {
-  const v = value as ProfilesState | null
-  return !!v && typeof v.activeId === 'string' && Array.isArray(v.items) && v.items.length > 0
-}
-
 function isRules(value: unknown): value is Rules {
   const v = value as Rules | null
   return !!v && typeof v.byKey === 'object' && v.byKey !== null && Array.isArray(v.keywords)
 }
 
-function isReminders(value: unknown): value is Reminders {
-  const v = value as Reminders | null
-  return !!v && Array.isArray(v.pending) && Array.isArray(v.due)
-}

@@ -16,6 +16,7 @@ internal sealed class NotificationSource(KnownAumids known, IEventSink events, R
     private readonly NotificationDiffer _differ = new(OwnAumid);
     private readonly CancellationTokenSource _cts = new();
     private readonly Lock _lock = new();
+    private readonly LogThrottle _throttle = new(TimeSpan.FromMinutes(1));
     private string _access = "unspecified";
     private bool _primed;
     private bool _uiReady;
@@ -62,7 +63,16 @@ internal sealed class NotificationSource(KnownAumids known, IEventSink events, R
                     }
 
                     var list = await listener.GetNotificationsAsync(NotificationKinds.Toast);
-                    var raws = list.Select(Map).ToList();
+                    // Okunamayan tek bildirim tum yoklamayi bozmasin (inceleme M10): atlanir, digerleri gelir.
+                    var raws = new List<RawNotification>(list.Count);
+                    var skipped = 0;
+                    foreach (var n in list)
+                    {
+                        try { raws.Add(Map(n)); }
+                        catch (Exception ex) when (ex is not OperationCanceledException) { skipped++; }
+                    }
+                    if (skipped > 0 && _throttle.Allow("atlandi", DateTimeOffset.Now))
+                        log.Warn($"Okunamayan {skipped} bildirim atlandi");
                     foreach (var raw in raws) known.Add(raw.Aumid);
 
                     lock (_lock)
@@ -81,7 +91,7 @@ internal sealed class NotificationSource(KnownAumids known, IEventSink events, R
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    log.Error("Bildirimler okunamadi", ex);
+                    if (_throttle.Allow("okuma", DateTimeOffset.Now)) log.Error("Bildirimler okunamadi", ex);
                 }
             }
         }

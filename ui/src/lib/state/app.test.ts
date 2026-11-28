@@ -36,6 +36,16 @@ describe('app state', () => {
     expect(host.sent('autostart.set')).toHaveLength(0)
   })
 
+  test('notifications older than 24 h in the startup snapshot never show (review M5)', async () => {
+    const { host, app } = await started({ now: T0 })
+
+    host.emit('notifications.snapshot', {
+      items: [notification(1, 'Eski', 'dun', T0 - 25 * HOUR), notification(2, 'Yeni', 'simdi', T0 - 60_000)],
+    })
+
+    expect(app.visibleCards().map((c) => c.conversation)).toEqual(['Yeni'])
+  })
+
   test('new message cancels snooze and card returns', async () => {
     const clock = { now: T0 }
     const { host, app } = await started(clock)
