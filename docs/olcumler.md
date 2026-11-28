@@ -80,11 +80,11 @@ Football Manager öndeyken her yoldan bir açılış yapıldı. Açılıştan so
 | Uyku/uyanma (bekleyen erteleme varken) | bekliyor | |
 | Ekran ölçeğini değiştir | bekliyor | |
 | CS2 içinden panele tık | bekliyor | |
-| Tam ekran YouTube (oyun sayılmamalı) | bekliyor | |
+| Tam ekran YouTube (oyun sayılmamalı) | kısmen | Kullanıcı testinde şerit yan ekrandaki tam ekran videonun üstünde kalıyordu; düzeltildi (aşağıda), test penceresiyle doğrulandı. Oyun sayılıp sayılmadığı bekliyor |
 | Gerçek WhatsApp / Discord mesajı | bekliyor | Yalnızca test bildirimiyle doğrulandı |
 | Tepsi simgesi ve menüsü | bekliyor | |
 | Medya komutları (oynat/duraklat, ileri, geri) | bekliyor | Çalan müziği değiştirmemek için denenmedi |
-| Gerçek fareyle sürükle-bırak, klavye modu | bekliyor | |
+| Gerçek fareyle sürükle-bırak, klavye modu | klavye yapıldı | Kullanıcı testinde metin alanına yazılamıyordu; düzeltildi (aşağıda). Gerçek tıklama + gerçek tuşla doğrulandı. Sürükle-bırak bekliyor |
 | İlk açılış ve "Windows açılınca başlat" | bekliyor | Aşağıdaki nota bakın |
 | Oturum açılışında `Run` kaydından başlama (odak) | bekliyor | |
 
@@ -93,3 +93,10 @@ Football Manager öndeyken her yoldan bir açılış yapıldı. Açılıştan so
 Bu ölçümler Claude masaüstü uygulamasının içinden başlatıldı. Uygulama bir MSIX paketi olduğu için oradan başlayan godbless örneklerinin yazmaları paket sanallaştırmasına girdi: `%APPDATA%`, `%LOCALAPPDATA%` ve büyük olasılıkla HKCU kayıt defteri, `…\Packages\Claude_…\LocalCache` altına yönlendirildi.
 - Bu testler gerçek godbless verisine dokunmadı; gerçek veride ilk açılış hâlâ bekliyor.
 - Aynı nedenle "Windows açılınca başlat" (HKCU `Run`) doğrulaması gerçek ortamda, godbless'i Gezgin'den açarak tekrarlanmalı.
+
+## Kullanıcı testi düzeltmeleri (2026-11-25)
+
+1. **Metin alanına yazılamıyordu.** Panel tıklamada etkinleşmediği için Chromium alanın `focus` olayını göndermiyordu. İstek artık alana basıldığı an (`pointerdown`) gidiyor; çekirdek, imleci kıpırdatmayan sahte bir fare girdisiyle paneli öne alıyor.
+2. **Öne alınınca odak "Kapat" düğmesine kayıyordu.** WebView2 etkinleşmede odağı sayfanın ilk öğesine taşıyor. Kullanıcı başka yere ya da Tab'a basmadıysa alan 80 ms içinde geri odaklanıyor.
+3. **Şerit tam ekran videonun üstünde kalıyordu.** Şeridin ekranını tamamen kaplayan görünür bir pencere varken şerit onun arkasına geçiyor, bitince en üste dönüyor. Büyütülmüş pencereler, araç pencereleri ve saydam kaplamalar sayılmıyor.
+4. **Tama geçince panel kaybolmuş gibi görünüyordu.** Panel tama geçtiği anda bir kez öne geliyor, en üstte sabit kalmıyor (kullanıcı isteği).

@@ -104,3 +104,10 @@ Faz 1 plan yurutmesi (2026-10-26 - 2026-11-25) sirasinda yurutucunun kullanici a
 - M15 surukleme fiziksel sol tusu okuyor (tuslari degistirilmis farede hemen birakir)
 - M16 20'den fazla profilde tepsi sessizce guncellenmez (UI sinirlamiyor)
 - notlar — Web varsayilanlari sayi-dizgi ve buyuk/kucuk harf duyarsiz eslestirme kabul ediyor; dizilerde null eleman NRE olarak kayda dusuyor; OnFatal hayalet tepsi simgesi; VisibilityChanged "Arayuz durdu" ipucunu eziyor; README "sabitle" / menu "Onemli yap"; yalnizca sifir genislikli bosluktan baslik gorunmez sayilmiyor
+
+## Faz 1 sonrasi kullanici testi (2026-11-25)
+
+- **Kullanici karari:** Tam mod "arka katman" yerine: tama gecildigi anda bir kez one gelir, en ustte sabit kalmaz.
+- **Karar:** Serit, kendi ekranini tamamen kaplayan gorunur bir pencere varken arkaya gecer (inceleme M2) — yanlissa maliyeti: bir kaplama yanlis pozitif verirse serit arkada kalir; gunlukte gecis satiri gorulur.
+- **Karar:** Klavye istegi pointerdown'da gider; etkinlesme artigi odak kaymasi 80 ms sonra alana geri verilir — yanlissa maliyeti: bos alana tiklayinca odak alana geri donebilir.
+- **Karar:** Paneli one almak icin sifir hareketli sahte fare girdisi (SendInput) — yanlissa maliyeti: Windows bu yolu kapatirsa ikinci tiklama gerekir.
