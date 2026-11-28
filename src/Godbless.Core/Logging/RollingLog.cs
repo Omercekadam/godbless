@@ -28,9 +28,9 @@ public sealed class RollingLog(string directory, long maxBytesPerFile = 5_242_88
                     Rotate();
                 File.AppendAllText(current, line, new UTF8Encoding(false));
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                // Kayit yazilamazsa uygulama durmamali.
+                // Kayit yazilamazsa uygulama durmamali (salt okunur dosya, yetki; inceleme M14).
             }
         }
     }

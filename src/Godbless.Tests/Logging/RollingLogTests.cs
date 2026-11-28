@@ -9,6 +9,24 @@ public sealed class RollingLogTests : IDisposable
     public void Dispose() => _dir.Dispose();
 
     [Fact]
+    public void Unwritable_log_file_never_throws()
+    {
+        // Inceleme M14: OnFatal icindeki kayit hatasi yeniden baslatmayi bozuyordu.
+        var log = new RollingLog(_dir.Path);
+        log.Info("ilk");
+        var file = _dir.File("godbless.log");
+        File.SetAttributes(file, FileAttributes.ReadOnly);
+        try
+        {
+            log.Error("ikinci", new InvalidOperationException());
+        }
+        finally
+        {
+            File.SetAttributes(file, FileAttributes.Normal);
+        }
+    }
+
+    [Fact]
     public void Rotates_when_file_exceeds_max()
     {
         var log = new RollingLog(_dir.Path, maxBytesPerFile: 200);

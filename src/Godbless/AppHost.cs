@@ -75,8 +75,9 @@ internal sealed class AppHost : ApplicationContext
             {
                 result = Store.Read(c.Key);
             }
-            catch (IOException ex)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
+                // Arayuz her anahtar icin cevap bekliyor; cevap gelmezse panel hic acilmaz (inceleme M4).
                 Log.Error($"Depo okunamadi ({c.Key})", ex);
                 result = new StoreReadResult(null, false);
             }
@@ -189,7 +190,9 @@ internal sealed class AppHost : ApplicationContext
         Shell.UiStopped += () => _tray.SetTip("Arayüz durdu, yeniden başlatın");
         Shell.CloseRequested += ExitThread;
 
-        _ = Shell.InitializeAsync();
+        _ = Shell.InitializeAsync().ContinueWith(
+            t => Log.Error("Arayuz baslatilamadi", t.Exception?.GetBaseException()),
+            TaskContinuationOptions.OnlyOnFaulted); // beklenmeyen hata da kayda dussun (inceleme M4)
         Log.Info("godbless basladi");
     }
 
