@@ -88,19 +88,19 @@ Faz 1 plan yurutmesi (2026-10-26 - 2026-11-25) sirasinda yurutucunun kullanici a
 
 - I4b kapatilan kartlar yeniden baslatmada (bildirim merkezinde duruyorsa) 24 sa'e kadar geri doner — spec 12'deki "kartlar merkezden yeniden kurulur" siniriyla tutarli
 - M1 normal moda donuste eski PID ozgun ayarlari geri yazilir (Chromium'un sonradan Idle'a aldigi surec yukselebilir; olu PID'ler tutulur, PID yeniden kullanimi riski)
-- M2 serit ABN_FULLSCREENAPP kuralini uygulamiyor; ayni ekranda tam ekran uygulamanin ustunde kalir
-- M3 kayitli JSON yuzeysel dogrulaniyor (NaN until → 0 ms dongusu, gecersiz genislik/screenId, sig withDefaults); profiles/rules/snoozes'a version alani yok
-- M4 store.load yalnizca IOException yakaliyor; InitializeAsync disindaki hatalar kayda dusmuyor (panel bos/gorunmez kalabilir)
-- M5 24 sa'ten eski kartlar acilista 60 sn'ye kadar gorunur (snapshot sonrasi sweep yok)
+- ~~M2~~ **(duzeltildi 2026-11-25/28)** M2 serit ABN_FULLSCREENAPP kuralini uygulamiyor; ayni ekranda tam ekran uygulamanin ustunde kalir
+- ~~M3~~ **(duzeltildi 2026-11-25/28)** M3 kayitli JSON yuzeysel dogrulaniyor (NaN until → 0 ms dongusu, gecersiz genislik/screenId, sig withDefaults); profiles/rules/snoozes'a version alani yok
+- ~~M4~~ **(duzeltildi 2026-11-25/28)** M4 store.load yalnizca IOException yakaliyor; InitializeAsync disindaki hatalar kayda dusmuyor (panel bos/gorunmez kalabilir)
+- ~~M5~~ **(duzeltildi 2026-11-25/28)** M5 24 sa'ten eski kartlar acilista 60 sn'ye kadar gorunur (snapshot sonrasi sweep yok)
 - M6 500 ms kayit gecikmesi cikis/cokmede son degisikligi kaybettirebilir
 - M7 kart menusu ekran sinirina kistirilmiyor
-- M8 odakli alan blur olmadan kaldirilirsa klavye modu acik kalabilir
+- ~~M8~~ **(duzeltildi 2026-11-25/28)** M8 odakli alan blur olmadan kaldirilirsa klavye modu acik kalabilir
 - M9 bildirim modulu yalnizca denied'da uyariyor, "Coz" dugmesi yok; unspecified'da yaniltici bos mesaj
-- M10 tek okunamayan bildirim tum yoklamayi bozar; hata saniyede bir, geri cekilmesiz kayda yazilir
+- ~~M10~~ **(duzeltildi 2026-11-25/28)** M10 tek okunamayan bildirim tum yoklamayi bozar; hata saniyede bir, geri cekilmesiz kayda yazilir
 - M11 medya adaptorunde kucuk yarislar (EnsureManagerAsync serilestirilmemis, eski oturumlar, kapak cozumleme UI is parcaciginda)
 - M12 tek satirli bildirimde o satir sohbet adi olur; erteleme/oncelikte rules/snoozes'a yazilabilir (plan sorunu)
 - M13 kartlarda gorunur × yok (sag tik "Kapat"; spec 6.6)
-- M14 RollingLog yalnizca IOException yakaliyor; OnFatal icinde yetki hatasi yeniden baslatmayi bozar
+- ~~M14~~ **(duzeltildi 2026-11-25/28)** M14 RollingLog yalnizca IOException yakaliyor; OnFatal icinde yetki hatasi yeniden baslatmayi bozar
 - M15 surukleme fiziksel sol tusu okuyor (tuslari degistirilmis farede hemen birakir)
 - M16 20'den fazla profilde tepsi sessizce guncellenmez (UI sinirlamiyor)
 - notlar — Web varsayilanlari sayi-dizgi ve buyuk/kucuk harf duyarsiz eslestirme kabul ediyor; dizilerde null eleman NRE olarak kayda dusuyor; OnFatal hayalet tepsi simgesi; VisibilityChanged "Arayuz durdu" ipucunu eziyor; README "sabitle" / menu "Onemli yap"; yalnizca sifir genislikli bosluktan baslik gorunmez sayilmiyor
