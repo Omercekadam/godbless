@@ -42,6 +42,8 @@ describe('settings', () => {
 
     await fireEvent.focus(input)
     await fireEvent.blur(input)
+    // Birakma, etkinlesme artigi blur'lari ayiklamak icin kisa bir sure sonra karar verir.
+    await new Promise((resolve) => setTimeout(resolve, 200))
 
     expect(host.sent('shell.keyboard').map((m) => m.data.want)).toEqual([true, false])
   })

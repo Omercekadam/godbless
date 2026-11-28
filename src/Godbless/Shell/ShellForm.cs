@@ -126,7 +126,8 @@ internal sealed class ShellForm : Form, IEventSink
         if (Visible) Visible = false;
     }
 
-    // Seritte AppBar + en ustte; tamda AppBar yok + en altta (arka katman); gorunmezse AppBar birakilir ve gizlenir.
+    // Seritte AppBar + en ustte (ekrani kaplayan tam ekran pencere varsa onun arkasinda); tamda AppBar yok ve en
+    // ustte sabit degil; gorunmezse AppBar birakilir ve gizlenir.
     public void ApplyPlacement(PlacementResult result, ShellPlacement placement)
     {
         if (!result.Visible || result.Window is null)
@@ -137,36 +138,60 @@ internal sealed class ShellForm : Form, IEventSink
             return;
         }
 
+        var previous = _layout;
         _layout = placement.Layout;
+        const uint keep = NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE;
         if (placement.Layout == ShellLayout.Strip)
         {
             var rect = _appBar.SetPosition(placement.Edge, result.Window);
             ShowNoActivate();
             NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_TOPMOST, rect.X, rect.Y, rect.Width, rect.Height, NativeMethods.SWP_NOACTIVATE);
-            // Gosterim sirasindaki gecikmeli mesajlar z-sirasini bozabilir; kuyruktan sonra en ustte oldugu bir kez daha saglanir.
-            BeginInvoke(() => NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0,
-                NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE));
+            // Gosterim sirasindaki gecikmeli mesajlar z-sirasini bozabilir; kuyruktan sonra sira bir kez daha
+            // degerlendirilir (en ustte mi, tam ekran pencere varsa arkasinda mi).
+            BeginInvoke(() => ApplyZOrderPolicy());
         }
         else
         {
             _appBar.Remove();
             var rect = result.Window;
             ShowNoActivate();
+            // HWND_NOTOPMOST zaten en ustte olmayan pencerenin sirasini degistirmez; seritten gelindiyse en ustten indirir.
             NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_NOTOPMOST, rect.X, rect.Y, rect.Width, rect.Height, NativeMethods.SWP_NOACTIVATE);
-            NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_BOTTOM, 0, 0, 0, 0,
-                NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
+            if (previous != ShellLayout.Full)
+            {
+                // Tama gecildigi anda panel bir kez one gelir, yoksa diger pencerelerin arkasinda kaybolmus gibi
+                // gorunuyordu (kullanici istegi 2026-11-25). Ekrani kaplayan tam ekran pencere varsa onun arkasinda kalir.
+                var cover = FullscreenDetector.Find(ScreenBounds(), Handle);
+                NativeMethods.SetWindowPos(Handle, cover != IntPtr.Zero ? cover : NativeMethods.HWND_TOP, 0, 0, 0, 0, keep);
+            }
         }
     }
 
-    // Serit en ustte degilse (ZOrderPolicy) odak almadan yeniden en uste alir; aldiysa true.
-    public bool EnsureTopmost()
+    // Seridin pencere sirasini ZOrderPolicy'ye gore duzeltir: en ustte degilse en uste alir; ekrani kaplayan tam
+    // ekran pencere varsa onun arkasina gecer. Uygulanan eylemi dondurur (kayit icin).
+    public ZOrderAction ApplyZOrderPolicy()
     {
-        if (_layout is not { } layout || _dragTimer is not null) return false;
+        if (_layout is not { } layout || _dragTimer is not null) return ZOrderAction.None;
         var isTopmost = (NativeMethods.GetWindowLong(Handle, NativeMethods.GWL_EXSTYLE) & NativeMethods.WS_EX_TOPMOST) != 0;
-        if (!ZOrderPolicy.NeedsTopmost(layout, Visible, isTopmost)) return false;
-        NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0,
-            NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
-        return true;
+        var cover = layout == ShellLayout.Strip && Visible ? FullscreenDetector.Find(ScreenBounds(), Handle) : IntPtr.Zero;
+        var action = ZOrderPolicy.Decide(layout, Visible, isTopmost, cover != IntPtr.Zero);
+        const uint keep = NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE;
+        if (action == ZOrderAction.Raise)
+        {
+            NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0, keep);
+        }
+        else if (action == ZOrderAction.Lower)
+        {
+            NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_NOTOPMOST, 0, 0, 0, 0, keep);
+            NativeMethods.SetWindowPos(Handle, cover, 0, 0, 0, 0, keep); // tam ekran pencerenin hemen altina
+        }
+        return action;
+    }
+
+    private Rect ScreenBounds()
+    {
+        var b = Screen.FromHandle(Handle).Bounds;
+        return new Rect(b.X, b.Y, b.Width, b.Height);
     }
 
     // Tam modda arkada kalan paneli odak almadan diger pencerelerin ustune cikarir.
@@ -197,7 +222,8 @@ internal sealed class ShellForm : Form, IEventSink
             }
             return;
         }
-        _web.Focus();
+        // _web.Focus() cagrilmaz: pencere etkinlesince odak zaten WebView2'ye gecer; ayrica cagirmak odagi kap
+        // pencereye cekip sayfadaki metin alanina blur gonderiyordu (klavye modu hemen kapaniyordu, 2026-11-25).
     }
 
     // Windows on plan kilidi yalnizca son girdiyi alan surece izin verir; metin alanina yapilan tiklama WebView2
@@ -206,6 +232,8 @@ internal sealed class ShellForm : Form, IEventSink
     private bool BringToForeground()
     {
         if (NativeMethods.GetForegroundWindow() == Handle) return true;
+        // Not: etkinlesmede WebView2 odagi sayfanin ilk ogesine tasiyabiliyor; alan arayuzde geri odaklanir
+        // (ui/src/lib/actions/keyboard.ts).
         NativeMethods.INPUT[] dummy = [new NativeMethods.INPUT { Type = 0 }];
         NativeMethods.SendInput(1, dummy, Marshal.SizeOf<NativeMethods.INPUT>());
         return NativeMethods.SetForegroundWindow(Handle);

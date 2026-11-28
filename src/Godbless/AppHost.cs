@@ -202,6 +202,7 @@ internal sealed class AppHost : ApplicationContext
     private GameState _lastGame = new(false, null);
     private readonly ReassertSchedule _reassert = new();
     private bool _topmostLogged;
+    private bool _stripLowered;
     private PerfMode _appliedMode = PerfMode.Normal;
 
     // Oyun modu degisince (Gorev 8: medya zaman cizelgesi) dinleyenler.
@@ -227,11 +228,21 @@ internal sealed class AppHost : ApplicationContext
     {
         // Oyun modunda Chromium'un geri aldigi oncelikleri 5 sn'de bir yeniden dusur.
         if (_reassert.Due(DateTimeOffset.Now, _appliedMode)) _perfApplier.Reassert();
-        // Serit en ustte kalmali (ZOrderPolicy); kayip sahada ne siklikla oluyor, oturumda bir kez kayda yazilir.
-        if (Shell.EnsureTopmost() && !_topmostLogged)
+        // Serit en ustte kalmali, ekrani kaplayan tam ekran pencere varken de arkasina gecmeli (ZOrderPolicy).
+        switch (Shell.ApplyZOrderPolicy())
         {
-            _topmostLogged = true;
-            Log.Info("Serit en ustte degildi; yeniden en uste alindi");
+            case ZOrderAction.Lower:
+                _stripLowered = true;
+                Log.Info("Serit: ekrani tam ekran bir pencere kapliyor; arkaya alindi");
+                break;
+            case ZOrderAction.Raise when _stripLowered:
+                _stripLowered = false;
+                Log.Info("Serit: tam ekran bitti; yeniden en ustte");
+                break;
+            case ZOrderAction.Raise when !_topmostLogged:
+                _topmostLogged = true; // kayip sahada ne siklikla oluyor, oturumda bir kez yazilir
+                Log.Info("Serit en ustte degildi; yeniden en uste alindi");
+                break;
         }
 
         GameState state;
