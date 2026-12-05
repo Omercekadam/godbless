@@ -24,14 +24,19 @@ internal sealed class MediaAdapter(IEventSink events, KnownAumids known, Rolling
     private static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
 
     private readonly SemaphoreSlim _gate = new(1, 1);
+    // Yonetici istegi tek seferde: baslangic, saglik zamanlayicisi ve komut ayni anda isterse iki yonetici
+    // alinip olaylara iki kez abone olunmasin (inceleme M11).
+    private readonly SemaphoreSlim _managerGate = new(1, 1);
+    private int _generation;
     private readonly Dictionary<string, Tracked> _sessions = new(StringComparer.Ordinal);
     private System.Threading.Timer? _health;
     private SessionManager? _manager;
     private string? _currentId;
 
-    private sealed class Tracked(Session session)
+    private sealed class Tracked(Session session, int generation)
     {
         public Session Session { get; } = session;
+        public int Generation { get; } = generation;
         public ArtRetryPolicy Art { get; } = new();
         public MediaStateEvent? LastState { get; set; }
         public string? LastArt { get; set; }
@@ -98,6 +103,7 @@ internal sealed class MediaAdapter(IEventSink events, KnownAumids known, Rolling
     {
         _health?.Dispose();
         _gate.Dispose();
+        _managerGate.Dispose();
     }
 
     private async Task<bool> EnsureManagerAsync()
@@ -105,9 +111,20 @@ internal sealed class MediaAdapter(IEventSink events, KnownAumids known, Rolling
         if (_manager is not null) return true;
         try
         {
+            await _managerGate.WaitAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            return false; // kapanirken
+        }
+        try
+        {
+            if (_manager is not null) return true;
             var manager = await SessionManager.RequestAsync();
-            manager.SessionsChanged += (_, _) => _ = RunGatedAsync(SyncAsync);
-            manager.CurrentSessionChanged += (_, _) => _ = RunGatedAsync(SyncAsync);
+            // Eski yoneticinin olaylari yeni nesli tetiklemesin.
+            var generation = Interlocked.Increment(ref _generation);
+            manager.SessionsChanged += (_, _) => { if (generation == _generation) _ = RunGatedAsync(SyncAsync); };
+            manager.CurrentSessionChanged += (_, _) => { if (generation == _generation) _ = RunGatedAsync(SyncAsync); };
             _manager = manager;
             await RunGatedAsync(SyncAsync);
             return true;
@@ -117,6 +134,10 @@ internal sealed class MediaAdapter(IEventSink events, KnownAumids known, Rolling
             log.Error("Medya yoneticisi alinamadi", ex);
             _manager = null;
             return false;
+        }
+        finally
+        {
+            _managerGate.Release();
         }
     }
 
@@ -143,17 +164,22 @@ internal sealed class MediaAdapter(IEventSink events, KnownAumids known, Rolling
             events.Send("media.removed", new MediaRemovedEvent(gone));
         }
 
+        var generation = _generation;
         foreach (var session in sessions)
         {
             var id = session.SourceAppUserModelId;
-            if (_sessions.ContainsKey(id)) continue;
+            // Yonetici yeniden alindiysa eski nesildeki oturum nesnesi bayat olabilir; yenisiyle degistirilir (inceleme M11).
+            if (_sessions.TryGetValue(id, out var existing) && existing.Generation == generation) continue;
             known.Add(id);
-            _sessions[id] = new Tracked(session);
-            session.MediaPropertiesChanged += (_, _) => _ = RunGatedAsync(() => SendAsync(id));
-            session.PlaybackInfoChanged += (_, _) => _ = RunGatedAsync(() => SendAsync(id));
+            _sessions[id] = new Tracked(session, generation);
+            var tracked = _sessions[id];
+            // Bayat nesneye bagli eski abonelikler sessizce yok sayilir.
+            bool Live() => _sessions.TryGetValue(id, out var t) && ReferenceEquals(t, tracked);
+            session.MediaPropertiesChanged += (_, _) => { if (Live()) _ = RunGatedAsync(() => SendAsync(id)); };
+            session.PlaybackInfoChanged += (_, _) => { if (Live()) _ = RunGatedAsync(() => SendAsync(id)); };
             session.TimelinePropertiesChanged += (_, _) =>
             {
-                if (perf().SendTimeline) _ = RunGatedAsync(() => SendAsync(id));
+                if (Live() && perf().SendTimeline) _ = RunGatedAsync(() => SendAsync(id));
             };
         }
 
@@ -216,6 +242,12 @@ internal sealed class MediaAdapter(IEventSink events, KnownAumids known, Rolling
         using var buffer = new MemoryStream();
         await using (var stream = winStream.AsStreamForRead()) await stream.CopyToAsync(buffer);
         buffer.Position = 0;
+        // Cozumleme ve kucultme UI is parcaciginda yapilmasin (inceleme M11).
+        return await Task.Run(() => EncodeArt(buffer));
+    }
+
+    private static string? EncodeArt(MemoryStream buffer)
+    {
         using var source = Image.FromStream(buffer);
         var scale = Math.Min(1.0, 128.0 / Math.Max(source.Width, source.Height));
         using var resized = new Bitmap(source, Math.Max(1, (int)(source.Width * scale)), Math.Max(1, (int)(source.Height * scale)));

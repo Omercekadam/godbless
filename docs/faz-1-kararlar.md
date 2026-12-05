@@ -97,7 +97,7 @@ Faz 1 plan yurutmesi (2026-10-26 - 2026-11-25) sirasinda yurutucunun kullanici a
 - ~~M8~~ **(duzeltildi 2026-11-25/28)** M8 odakli alan blur olmadan kaldirilirsa klavye modu acik kalabilir
 - ~~M9~~ **(duzeltildi 2026-12-05: modulde uyari + "Coz"; unspecified "henuz verilmedi"; cekirdek bildirmeden uyari yok)** M9 bildirim modulu yalnizca denied'da uyariyor, "Coz" dugmesi yok; unspecified'da yaniltici bos mesaj
 - ~~M10~~ **(duzeltildi 2026-11-25/28)** M10 tek okunamayan bildirim tum yoklamayi bozar; hata saniyede bir, geri cekilmesiz kayda yazilir
-- M11 medya adaptorunde kucuk yarislar (EnsureManagerAsync serilestirilmemis, eski oturumlar, kapak cozumleme UI is parcaciginda)
+- ~~M11~~ **(duzeltildi 2026-12-05: yonetici istegi tek seferde, yeni yoneticide oturumlar yenilenir, kapak cozumleme arka planda; yalitilmis calistirmada baslik ve kapak geldi)** M11 medya adaptorunde kucuk yarislar (EnsureManagerAsync serilestirilmemis, eski oturumlar, kapak cozumleme UI is parcaciginda)
 - ~~M12~~ **(duzeltildi 2026-12-05: tek satir metin sayilir, sohbet adi uygulama adi)** M12 tek satirli bildirimde o satir sohbet adi olur; erteleme/oncelikte rules/snoozes'a yazilabilir (plan sorunu)
 - ~~M13~~ **(duzeltildi 2026-12-05: uzerine gelince bekleme suresinin yerinde ×)** M13 kartlarda gorunur × yok (sag tik "Kapat"; spec 6.6)
 - ~~M14~~ **(duzeltildi 2026-11-25/28)** M14 RollingLog yalnizca IOException yakaliyor; OnFatal icinde yetki hatasi yeniden baslatmayi bozar
