@@ -187,3 +187,17 @@ public sealed record ShortcutsMoveCommand(string Id, int Index) : ICommand
 {
     public bool IsValid() => ShortcutIdCommand.IdPattern().IsMatch(Id) && Index is >= 0 and < Shortcuts.ShortcutRules.MaxItems;
 }
+
+// --- Faz 4 ---
+
+// Bildirim kartindaki uygulama logosu; AUMID cekirdekte bilinen listeyle de dogrulanir.
+public sealed record AppIconCommand(string Aumid) : ICommand
+{
+    public bool IsValid() => Aumid.Length is >= 1 and <= 256;
+}
+
+// Sistem kartina tiklaninca Gorev Yoneticisi (sabit program, parametre yok).
+public sealed record OpenTaskManagerCommand() : ICommand
+{
+    public bool IsValid() => true;
+}

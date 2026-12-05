@@ -5,6 +5,7 @@ using Godbless.Core.Logging;
 using Godbless.Core.Perf;
 using Godbless.Game;
 using Godbless.Hotkeys;
+using Godbless.Icons;
 using Godbless.Launch;
 using Godbless.Media;
 using Godbless.Monitoring;
@@ -166,6 +167,18 @@ internal sealed class AppHost : ApplicationContext
             return Task.CompletedTask;
         });
         _notify = new NotifyServer(Events, Log);
+        // Faz 4: Claude kullanim limiti (statusLine), uygulama logolari, Gorev Yoneticisi.
+        _notify.UsageReceived += u =>
+        {
+            _usage = new ClaudeUsageEvent(u.FiveHour, u.SevenDay, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            Events.Send("claude.usage", _usage);
+        };
+        UiReady += () =>
+        {
+            if (_usage is { } u) Events.Send("claude.usage", u);
+        };
+        _icons = new AppIconService(KnownAumids, Events, Log);
+        Router.Register<AppIconCommand>("app.icon", c => Done(() => _icons.Request(c.Aumid)));
 
         // Faz 3: ses paneli ve kisayol paneli.
         _audio = new AudioService(Events, Log, () => _appliedMode == PerfMode.Game);
@@ -185,6 +198,7 @@ internal sealed class AppHost : ApplicationContext
         Router.Register<ShortcutsMoveCommand>("shortcuts.move", c => Done(() => _shortcuts.Move(c.Id, c.Index)));
 
         _launcher = new AppLauncher(KnownAumids, Log);
+        Router.Register<OpenTaskManagerCommand>("system.openTaskManager", _ => Done(() => _launcher.OpenTaskManager()));
         Router.Register<AppFocusCommand>("app.focus", c =>
         {
             _launcher.Focus(c.Aumid);
@@ -265,6 +279,8 @@ internal sealed class AppHost : ApplicationContext
     private readonly NotifyServer _notify;
     private readonly AudioService _audio;
     private readonly ShortcutService _shortcuts;
+    private readonly AppIconService _icons;
+    private ClaudeUsageEvent? _usage;
 
     private static Task Done(Action action)
     {

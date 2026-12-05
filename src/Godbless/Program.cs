@@ -14,6 +14,8 @@ internal static class Program
     {
         // `godbless notify ...`: calisan panele kart birakip cikar; kilit alinmaz, pencere acilmaz (spec 7.1).
         if (args.Length > 0 && args[0] == "notify") return Notify.NotifyClient.Run(args[1..]);
+        // `godbless usage`: Claude Code statusLine komutu (Faz 4, Claude kullanim limiti).
+        if (args.Length > 0 && args[0] == "usage") return Notify.NotifyClient.Usage();
 
         _restarted = args.Contains(RestartedFlag);
         using var mutex = new Mutex(initiallyOwned: true, @"Local\godbless", out var created);

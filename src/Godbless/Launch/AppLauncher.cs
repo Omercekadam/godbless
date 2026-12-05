@@ -39,4 +39,17 @@ internal sealed class AppLauncher(KnownAumids known, RollingLog log)
             log.Error("Bildirim ayarlari acilamadi", ex);
         }
     }
+
+    // Sistem kartina tiklaninca (Faz 4). Sabit program; Windows gerekirse kendisi yetki ister.
+    public void OpenTaskManager()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true })?.Dispose();
+        }
+        catch (Win32Exception ex)
+        {
+            log.Error("Gorev Yoneticisi acilamadi", ex);
+        }
+    }
 }
