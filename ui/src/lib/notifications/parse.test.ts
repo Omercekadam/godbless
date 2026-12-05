@@ -49,11 +49,13 @@ describe('parseNotification', () => {
     expect(p.text).toBe('')
   })
 
-  test('single text line becomes the conversation', () => {
-    const p = parseNotification(raw('x.y!App', 'Uygulama', ['Ahmet']))
+  test('single text line is treated as message text, never as the conversation name (M12)', () => {
+    // Tek satir mesajin kendisi olabilir; sohbet adi olursa kurallara/ertelemelere diske yazilir ve gizli modda gorunur.
+    const p = parseNotification(raw('x.y!App', 'Uygulama', ['yarın 9da buluşalım']))
 
-    expect(p.conversation).toBe('Ahmet')
-    expect(p.text).toBe('')
+    expect(p.conversation).toBe('Uygulama')
+    expect(p.sender).toBe('Uygulama')
+    expect(p.text).toBe('yarın 9da buluşalım')
   })
 
   test('invisible-only line does not throw and falls back to app name', () => {

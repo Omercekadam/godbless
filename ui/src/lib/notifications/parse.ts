@@ -34,6 +34,12 @@ export function appKind(aumid: string): AppKind {
 const clean = (value: string) => stripBidi(value).trim()
 
 export function parseNotification(n: RawNotification): Parsed {
+  // Tek satirli bildirimde satir mesajin kendisi olabilir: sohbet adi uygulama adi olur, satir metindir.
+  // Sohbet adi kurallara ve ertelemelere diske yazildigi ve gizli modda gorundugu icin (inceleme M12).
+  if (n.texts.length < 2) {
+    const text = clean(n.texts[0] ?? '')
+    return { conversation: n.app, sender: n.app, text, isGroup: false, isReply: false, mentions: [] }
+  }
   const [first = '', ...rest] = n.texts
   const title = clean(first)
   // Basligi bos (ya da yalnizca gorunmez karakter) olan bildirimde sohbet adi uygulama adidir.
@@ -46,7 +52,6 @@ export function parseNotification(n: RawNotification): Parsed {
     isReply: false,
     mentions: [],
   }
-  if (n.texts.length < 2) return base
 
   const kind = appKind(n.aumid)
   if (kind === 'whatsapp') return parseWhatsApp(base, rest.join(' '))
