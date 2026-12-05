@@ -88,7 +88,7 @@ public sealed class CommandRouterTests
         var router = new CommandRouter();
         router.Register<StoreSaveCommand>("store.save", _ => Task.CompletedTask);
 
-        var result = await router.RouteAsync(Envelope("store.save", "{\"key\":\"themes\",\"json\":\"{}\"}"));
+        var result = await router.RouteAsync(Envelope("store.save", "{\"key\":\"layouts\",\"json\":\"{}\"}"));
 
         Assert.Equal(RouteResult.InvalidData, result);
     }

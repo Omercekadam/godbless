@@ -21,7 +21,7 @@ public sealed class JsonStoreTests : IDisposable
     }
 
     [Theory]
-    [InlineData("themes")]
+    [InlineData("layouts")]
     [InlineData("../settings")]
     [InlineData("")]
     public void Write_rejects_unknown_key(string key)

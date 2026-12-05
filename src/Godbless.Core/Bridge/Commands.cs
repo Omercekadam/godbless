@@ -69,12 +69,13 @@ public sealed record StoreSaveCommand(string Key, string Json) : ICommand
     public bool IsValid() => JsonStore.AllowedKeys.Contains(Key) && Encoding.UTF8.GetByteCount(Json) <= MaxBytes;
 }
 
-public sealed record HotkeysSetCommand(string Hidden, string NextProfile, string FocusPanel) : ICommand
+public sealed record HotkeysSetCommand(string Hidden, string NextProfile, string FocusPanel, string QuickNote) : ICommand
 {
     public bool IsValid() =>
         HotkeyParser.TryParse(Hidden, out _)
         && HotkeyParser.TryParse(NextProfile, out _)
-        && HotkeyParser.TryParse(FocusPanel, out _);
+        && HotkeyParser.TryParse(FocusPanel, out _)
+        && HotkeyParser.TryParse(QuickNote, out _);
 }
 
 public sealed partial record GameSetExceptionsCommand(string[] Processes) : ICommand
@@ -112,6 +113,12 @@ public sealed record TraySetHiddenCommand(bool On) : ICommand
 }
 
 public sealed record OpenNotificationSettingsCommand() : ICommand
+{
+    public bool IsValid() => true;
+}
+
+// Hangi izleyicilerin calisacagi: arayuz yalnizca gorunen modullerin verisini ister (performans butcesi, spec 3.3).
+public sealed record MonitorSetCommand(bool System, bool Top, bool Network, bool Privacy, bool Claude) : ICommand
 {
     public bool IsValid() => true;
 }
