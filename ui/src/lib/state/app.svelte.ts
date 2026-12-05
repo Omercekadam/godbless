@@ -1,5 +1,9 @@
 import type { Bridge } from '../bridge/client'
-import type { EventMap, MediaState, PerfModeName, Screen } from '../bridge/types'
+import type { ClaudeSession, EventMap, MediaState, NetworkStats, PerfModeName, RawNotification, Screen, SystemStats } from '../bridge/types'
+import { addCard, archiveOld, deleteCard, moveCard, sanitizeCards, updateCard, EMPTY_CARDS, type CardColor, type CardsState, type Column } from '../cards/cards'
+import { pushHistory, ramPct, sustained } from '../system/system'
+import * as timers_ from '../timer/timer'
+import { applyColors, sanitizeThemes, EMPTY_THEMES, type CustomTheme, type ThemesState } from '../theme/custom'
 import {
   applySnapshot,
   applyTick,
@@ -26,6 +30,8 @@ import {
   onGameState,
   selectProfile as selectProfileIn,
   toShellApply,
+  addFaz2Modules,
+  toggleModule as toggleModuleIn,
   type ModuleId,
   type ModuleSize,
   type Profile,
@@ -82,9 +88,22 @@ export function createAppState(
     access: 'unknown' as EventMap['notifications.access']['status'] | 'unknown',
     shellVisible: true,
     restoredFromBackup: false,
-    hotkeyStatus: { hidden: true, nextProfile: true, focusPanel: true },
+    hotkeyStatus: { hidden: true, nextProfile: true, focusPanel: true, quickNote: true },
     gameActive: false,
     now: clock(),
+    // --- Faz 2 ---
+    system: null as SystemStats | null,
+    history: { cpu: [] as number[], gpu: [] as number[], ram: [] as number[] },
+    cpuHigh: false,
+    network: null as NetworkStats | null,
+    privacy: { microphone: [] as string[], webcam: [] as string[] },
+    claude: [] as ClaudeSession[],
+    claudeDismissed: [] as string[],
+    cards: EMPTY_CARDS as CardsState,
+    timer: timers_.IDLE_TIMER as timers_.TimerState,
+    timerNow: clock(),
+    themes: EMPTY_THEMES as ThemesState,
+    quickNote: false,
   })
 
   let loaded = false
@@ -103,6 +122,9 @@ export function createAppState(
   const saveRules = () => persist.save('rules', state.rules)
   const saveReminders = () => persist.save('snoozes', state.reminders)
   const saveSettings = () => persist.save('settings', state.settings)
+  const saveCards = () => persist.save('cards', state.cards)
+  const saveTimer = () => persist.save('timer', state.timer)
+  const saveThemes = () => persist.save('themes', state.themes)
 
   // --- profil ---
   function applyProfile() {
@@ -117,6 +139,8 @@ export function createAppState(
     }
     if (placement) bridge.send('shell.apply', placement)
     bridge.send('perf.setMode', { mode: profile.perfMode })
+    sendMonitors()
+    applyTheme()
     bridge.send('tray.setProfiles', {
       items: state.profiles.items.map((p) => ({ id: p.id, name: p.name })),
       activeId: state.profiles.activeId,
@@ -128,6 +152,104 @@ export function createAppState(
     state.profiles = next
     saveProfiles()
     if (changed) applyProfile()
+  }
+
+  // --- izleyiciler (Faz 2): yalnizca gorunen modullerin verisi istenir ---
+  let lastMonitors = ''
+  function sendMonitors() {
+    if (!state.profiles) return
+    const profile = activeProfile(state.profiles)
+    const has = (id: ModuleId) => profile.modules.some((m) => m.id === id)
+    const thresholds = state.settings.systemThresholds
+    const sys = state.system
+    const over =
+      state.cpuHigh ||
+      (sys !== null && ramPct(sys.ramUsedMb, sys.ramTotalMb) >= thresholds.ramPct) ||
+      (sys?.gpu?.tempC != null && sys.gpu.tempC >= thresholds.gpuTempC)
+    const want = {
+      system: has('system'),
+      top: has('system') && profile.layout === 'full' && over,
+      network: has('network'),
+      privacy: true,
+      claude: has('notifications'),
+    }
+    const key = JSON.stringify(want)
+    if (key === lastMonitors) return
+    lastMonitors = key
+    bridge.send('monitor.set', want)
+  }
+
+  let cpuHold = sustained(state.settings.systemThresholds.cpuPct, state.settings.systemThresholds.cpuHoldSec * 1000)
+
+  function onSystem(d: SystemStats) {
+    state.system = d
+    state.cpuHigh = cpuHold(d.cpu, clock())
+    // Kucuk grafikler yalnizca normal modda (spec 7); oyun modunda bellek ve stil hesabi yok.
+    if (state.perfMode === 'normal') {
+      state.history = {
+        cpu: pushHistory(state.history.cpu, d.cpu ?? 0),
+        gpu: d.gpu ? pushHistory(state.history.gpu, d.gpu.load) : state.history.gpu,
+        ram: pushHistory(state.history.ram, ramPct(d.ramUsedMb, d.ramTotalMb)),
+      }
+    }
+    sendMonitors()
+  }
+
+  // --- tema (spec 8.4): iskelet fontlari/sekli + (varsa) ozel temanin renkleri ---
+  function currentTheme(): CustomTheme | null {
+    const profileTheme = state.profiles ? activeProfile(state.profiles).themeId : null
+    const id = profileTheme ?? state.settings.themeId
+    return id ? (state.themes.items.find((t) => t.id === id) ?? null) : null
+  }
+
+  function applyTheme() {
+    applySkeleton(root, state.settings.skeleton)
+    const theme = currentTheme()
+    if (theme) applyColors(root, theme.colors)
+  }
+
+  // --- yerel bildirim (godbless notify): pano kartina cevrilir; diske yazilmaz ---
+  let localId = -1
+  function onLocalNotify(d: EventMap['local.notify']) {
+    state.now = clock()
+    const raw: RawNotification = {
+      id: localId--,
+      aumid: LOCAL_AUMID,
+      app: d.app,
+      template: 'Local',
+      texts: [d.title || d.app, d.text],
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity -- gecici hesap, durum degil
+      createdAt: new Date(state.now).toISOString(),
+    }
+    state.board = applyTick(state.board, { added: [raw], removed: [] }, state.now, matcher())
+  }
+
+  // --- zamanlayici: calisirken saniyede bir (spec 7) ---
+  let timerInterval: ReturnType<typeof setInterval> | null = null
+  function syncTimerTicker() {
+    const running = state.timer.status === 'running'
+    if (running && !timerInterval) timerInterval = setInterval(timerTick, 1000)
+    if (!running && timerInterval) {
+      clearInterval(timerInterval)
+      timerInterval = null
+    }
+  }
+
+  function timerTick() {
+    state.timerNow = clock()
+    const next = timers_.check(state.timer, state.timerNow)
+    if (next === state.timer) return
+    state.timer = next
+    saveTimer()
+    syncTimerTicker()
+    if (state.settings.timerSound) beep()
+  }
+
+  function setTimer(next: timers_.TimerState) {
+    state.timer = next
+    state.timerNow = clock()
+    saveTimer()
+    syncTimerTicker()
   }
 
   // --- hatirlatmalar ---
@@ -150,6 +272,11 @@ export function createAppState(
 
   function minuteTick() {
     state.now = clock()
+    const cards = archiveOld(state.cards, state.now)
+    if (cards !== state.cards) {
+      state.cards = cards
+      saveCards()
+    }
     state.board = sweep(state.board, state.now, state.settings.thresholds)
     evaluateReminders()
   }
@@ -230,6 +357,7 @@ export function createAppState(
       bridge.on('hotkey.pressed', (d) =>
         whenLoaded(() => {
           if (d.action === 'hidden') toggleHidden()
+          else if (d.action === 'quickNote') state.quickNote = true
           else if (state.profiles) setProfiles(nextProfile(state.profiles))
         }),
       ),
@@ -267,6 +395,16 @@ export function createAppState(
         state.media = rest
       }),
       bridge.on('media.art', (d) => (state.arts = { ...state.arts, [d.sessionId]: d.dataUrl })),
+      bridge.on('system.stats', onSystem),
+      bridge.on('network.stats', (d) => (state.network = d)),
+      bridge.on('privacy.inUse', (d) => (state.privacy = d)),
+      bridge.on('claude.sessions', (d) => {
+        state.claude = d.items
+        // Gizlenen oturum yeniden calisip tekrar beklemeye dusunce (since degisir) yine gorunur.
+        const live = d.items.map(claudeKey)
+        state.claudeDismissed = state.claudeDismissed.filter((k) => live.includes(k))
+      }),
+      bridge.on('local.notify', (d) => whenLoaded(() => onLocalNotify(d))),
     )
   }
 
@@ -274,11 +412,14 @@ export function createAppState(
   async function start() {
     subscribe()
     bridge.send('ui.ready', {})
-    const [settings, profiles, rules, snoozes] = await Promise.all([
+    const [settings, profiles, rules, snoozes, cards, timer, themes] = await Promise.all([
       persist.load<unknown>('settings'),
       persist.load<ProfilesState>('profiles'),
       persist.load<Rules>('rules'),
       persist.load<Reminders>('snoozes'),
+      persist.load<unknown>('cards'),
+      persist.load<unknown>('timer'),
+      persist.load<unknown>('themes'),
     ])
     await screensReady
 
@@ -287,10 +428,20 @@ export function createAppState(
     state.profiles = cleanProfiles ?? defaultProfiles(state.screens)
     state.rules = isRules(rules.value) ? rules.value : DEFAULT_RULES
     state.reminders = sanitizeReminders(snoozes.value) ?? EMPTY_REMINDERS
-    state.restoredFromBackup = [settings, profiles, rules, snoozes].some((r) => r.restoredFromBackup)
+    state.cards = sanitizeCards(cards.value)
+    state.timer = timers_.sanitizeTimer(timer.value)
+    state.themes = sanitizeThemes(themes.value)
+    state.restoredFromBackup = [settings, profiles, rules, snoozes, cards, timer, themes].some((r) => r.restoredFromBackup)
     if (!cleanProfiles) saveProfiles()
+    // Faz 1'den kalan profillere yeni moduller bir kez eklenir.
+    if (state.settings.modulesVersion < 2) {
+      state.profiles = addFaz2Modules(state.profiles)
+      state.settings = { ...state.settings, modulesVersion: 2 }
+      saveProfiles()
+      saveSettings()
+    }
+    cpuHold = sustained(state.settings.systemThresholds.cpuPct, state.settings.systemThresholds.cpuHoldSec * 1000)
 
-    applySkeleton(root, state.settings.skeleton)
     applyProfile()
     bridge.send('hotkeys.set', { ...state.settings.hotkeys })
     bridge.send('game.setExceptions', { processes: [...state.settings.gameExceptions] })
@@ -302,6 +453,8 @@ export function createAppState(
     state.now = clock()
     evaluateReminders()
     scheduleMinute()
+    timerTick()
+    syncTimerTicker()
     state.ready = true
   }
 
@@ -312,6 +465,7 @@ export function createAppState(
       clearInterval(t)
     }
     if (reminderTimer) clearTimeout(reminderTimer)
+    if (timerInterval) clearInterval(timerInterval)
   }
 
   // --- eylemler ---
@@ -326,7 +480,7 @@ export function createAppState(
 
   function openCard(key: string) {
     const aumid = state.board.cards.get(key)?.aumid
-    if (aumid) bridge.send('app.focus', { aumid })
+    if (aumid && aumid !== LOCAL_AUMID) bridge.send('app.focus', { aumid })
     dismissCard(key)
   }
 
@@ -350,6 +504,60 @@ export function createAppState(
     writeHidden(state.hidden)
     bridge.send('tray.setHidden', { on: state.hidden })
   }
+
+  // Bildirimi goreve cevirir (spec 2). Mesaj metni diske yazilmaz: gorev yalnizca sohbet adini tasir.
+  function cardToTask(key: string) {
+    const card = state.board.cards.get(key)
+    if (!card) return
+    const label = card.conversation === card.app ? card.app : `${card.conversation} (${card.app})`
+    setCards(addCard(state.cards, `Cevap ver: ${label}`, 'today', clock()))
+  }
+
+  // --- kartlar ---
+  function setCards(next: CardsState) {
+    if (next === state.cards) return
+    state.cards = next
+    saveCards()
+  }
+  const cardsApi = {
+    add: (text: string, column: Column | null, color?: CardColor) => setCards(addCard(state.cards, text, column, clock(), color)),
+    update: (id: string, patch: { text?: string; color?: CardColor }) => setCards(updateCard(state.cards, id, patch)),
+    move: (id: string, column: Column | null) => setCards(moveCard(state.cards, id, column, clock())),
+    remove: (id: string) => setCards(deleteCard(state.cards, id)),
+  }
+
+  // --- zamanlayici eylemleri ---
+  const timerApi = {
+    start: (minutes: number) => setTimer(timers_.start(minutes * 60_000, clock())),
+    pomodoro: () => setTimer(timers_.startPomodoro(clock())),
+    pause: () => setTimer(timers_.pause(state.timer, clock())),
+    resume: () => setTimer(timers_.resume(state.timer, clock())),
+    reset: () => setTimer(timers_.reset()),
+    next: () => setTimer(timers_.nextPhase(state.timer, clock())),
+  }
+
+  // --- temalar ---
+  function setThemes(next: ThemesState) {
+    state.themes = next
+    saveThemes()
+    applyTheme()
+  }
+  function setTheme(id: string | null) {
+    updateSettings({ themeId: id })
+    applyTheme()
+  }
+  function setSystemThresholds(t: Settings['systemThresholds']) {
+    updateSettings({ systemThresholds: t })
+    cpuHold = sustained(t.cpuPct, t.cpuHoldSec * 1000)
+    sendMonitors()
+  }
+  function toggleModule(id: ModuleId) {
+    if (!state.profiles) return
+    const profile = activeProfile(state.profiles)
+    updateProfile(profile.id, toggleModuleIn(profile, id))
+  }
+  const dismissClaude = (s: ClaudeSession) => (state.claudeDismissed = [...state.claudeDismissed, claudeKey(s)])
+  const claudeItems = () => state.claude.filter((s) => !state.claudeDismissed.includes(claudeKey(s)))
 
   // Ayarlardan cikis: ekran bulunamadigi icin acilan kurtarma gorunumu biter, profil yeniden uygulanir.
   function closeSettings() {
@@ -377,7 +585,7 @@ export function createAppState(
   // --- ayarlar (Gorev 17) ---
   function setSkeleton(id: SkeletonId) {
     updateSettings({ skeleton: id })
-    applySkeleton(root, id)
+    applyTheme()
   }
 
   function setExceptions(processes: string[]) {
@@ -514,6 +722,16 @@ export function createAppState(
     boardView,
     reminderItems,
     bridge,
+    cardToTask,
+    cards: cardsApi,
+    timer: timerApi,
+    setThemes,
+    setTheme,
+    applyTheme,
+    setSystemThresholds,
+    toggleModule,
+    dismissClaude,
+    claudeItems,
   }
 }
 
@@ -544,3 +762,31 @@ function isRules(value: unknown): value is Rules {
   return !!v && typeof v.byKey === 'object' && v.byKey !== null && Array.isArray(v.keywords)
 }
 
+
+// Yerel (godbless notify) kartlarinin sahte AUMID'i: tiklaninca acilacak uygulama yok.
+export const LOCAL_AUMID = 'godbless.local'
+
+const claudeKey = (s: ClaudeSession) => `${s.id}:${s.since}`
+
+// Zamanlayici bitis sesi: kisa, yumusak iki ton (dosya yok, CSP'ye takilmaz).
+function beep() {
+  try {
+    const ctx = new AudioContext()
+    const tone = (freq: number, at: number) => {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.frequency.value = freq
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime + at)
+      gain.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + at + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + 0.35)
+      osc.connect(gain).connect(ctx.destination)
+      osc.start(ctx.currentTime + at)
+      osc.stop(ctx.currentTime + at + 0.4)
+    }
+    tone(880, 0)
+    tone(660, 0.4)
+    setTimeout(() => void ctx.close(), 1500)
+  } catch {
+    // ses yoksa sessiz gecer
+  }
+}

@@ -7,6 +7,7 @@
   import { SKELETONS } from '../lib/theme/skeletons'
   import type { SkeletonId } from '../lib/theme/types'
   import ProfileEditor from './ProfileEditor.svelte'
+  import ThemeEditor from './ThemeEditor.svelte'
 
   // Ayarlar (spec 5–8): profiller, tema, bildirimler, oyun istisnalari, kisayollar, Windows ile baslama, kurulum.
   let { app }: { app: AppState } = $props()
@@ -22,6 +23,7 @@
     { key: 'hidden', label: 'Gizli mod kısayolu' },
     { key: 'nextProfile', label: 'Sıradaki profil kısayolu' },
     { key: 'focusPanel', label: 'Paneli öne getir kısayolu' },
+    { key: 'quickNote', label: 'Hızlı not kısayolu' },
   ]
 
   const s = $derived(app.state.settings)
@@ -67,6 +69,11 @@
     if (!Number.isFinite(value) || value <= 0) return
     app.updateSettings({ thresholds: { ...s.thresholds, [field]: Math.round(value * unit) } })
   }
+  function saveSystem(field: keyof Settings['systemThresholds'], value: number) {
+    if (!Number.isFinite(value) || value <= 0) return
+    app.setSystemThresholds({ ...s.systemThresholds, [field]: value })
+  }
+
   const accessOff = $derived(app.state.access === 'denied' || app.state.access === 'unspecified')
   const accessText = $derived(app.state.access === 'denied' ? 'Bildirim erişimi kapalı' : 'Bildirim erişimi henüz verilmedi')
 </script>
@@ -111,6 +118,11 @@
         >
       {/each}
     </div>
+    {#if app.state.perfMode === 'normal'}
+      <ThemeEditor {app} />
+    {:else}
+      <p class="muted">Renk editörü yalnızca normal modda açılır.</p>
+    {/if}
   </section>
 
   <section>
@@ -154,6 +166,32 @@
         />
       </label>
     </div>
+  </section>
+
+  <section>
+    <h3>Sistem ve zamanlayıcı</h3>
+    <div class="inline">
+      <label class="field">
+        <span>CPU eşiği (%)</span>
+        <input type="number" min="1" max="100" value={s.systemThresholds.cpuPct} use:keyboardFocus={app.keyboard} onchange={(e) => saveSystem('cpuPct', Number(e.currentTarget.value))} />
+      </label>
+      <label class="field">
+        <span>CPU süresi (sn)</span>
+        <input type="number" min="1" value={s.systemThresholds.cpuHoldSec} use:keyboardFocus={app.keyboard} onchange={(e) => saveSystem('cpuHoldSec', Number(e.currentTarget.value))} />
+      </label>
+      <label class="field">
+        <span>RAM eşiği (%)</span>
+        <input type="number" min="1" max="100" value={s.systemThresholds.ramPct} use:keyboardFocus={app.keyboard} onchange={(e) => saveSystem('ramPct', Number(e.currentTarget.value))} />
+      </label>
+      <label class="field">
+        <span>GPU sıcaklığı (°C)</span>
+        <input type="number" min="1" max="120" value={s.systemThresholds.gpuTempC} use:keyboardFocus={app.keyboard} onchange={(e) => saveSystem('gpuTempC', Number(e.currentTarget.value))} />
+      </label>
+    </div>
+    <label class="check">
+      <input type="checkbox" checked={s.timerSound} onchange={(e) => app.updateSettings({ timerSound: e.currentTarget.checked })} />
+      <span>Zamanlayıcı bitince kısa ses</span>
+    </label>
   </section>
 
   <section>

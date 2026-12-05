@@ -41,6 +41,7 @@
   <button role="menuitem" onclick={() => act(() => app.setPriority(cardKey, 'important'))}>Önemli yap</button>
   <button role="menuitem" onclick={() => act(() => app.setPriority(cardKey, 'silent'))}>Sessize al</button>
   <button role="menuitem" onclick={() => act(() => app.setPriority(cardKey, 'normal'))}>Normale döndür</button>
+  <button role="menuitem" onclick={() => act(() => app.cardToTask(cardKey))}>Göreve çevir</button>
   <div class="sep"></div>
   <span class="label">Ertele</span>
   <button role="menuitem" onclick={() => act(() => app.snooze(cardKey, '15m'))}>15 dk</button>

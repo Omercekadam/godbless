@@ -37,6 +37,23 @@ export function mockTransport(): Transport {
         emit('game.state', { active: false, process: null })
         emit('perf.mode', { mode: 'normal' })
         emit('auto.paused', { paused: false })
+        emit('privacy.inUse', { microphone: ['Discord'], webcam: [] })
+        emit('claude.sessions', { items: [{ id: 'ornek', project: 'godbless', status: 'idle', since: now - 7 * 60_000 }] })
+        let cpu = 18
+        const tick = () => {
+          cpu = Math.max(3, Math.min(97, cpu + (Math.random() - 0.5) * 12))
+          emit('system.stats', {
+            cpu: Math.round(cpu * 10) / 10,
+            ramUsedMb: 14_200,
+            ramTotalMb: 32_700,
+            gpu: { load: 41, tempC: 62, vramUsedMb: 3_900, vramTotalMb: 12_288 },
+            uptimeSec: 5 * 3600 + 12 * 60,
+            top: null,
+          })
+          emit('network.stats', { gatewayMs: 2, internetMs: 18, internetAvgMs: 19.4, internetLoss: 0, downBps: 2_400_000, upBps: 180_000 })
+        }
+        tick()
+        setInterval(tick, 1000)
       } else if (type === 'store.load' && data.key) {
         emit('store.data', { key: data.key as EventMap['store.data']['key'], json: null, restoredFromBackup: false })
       }

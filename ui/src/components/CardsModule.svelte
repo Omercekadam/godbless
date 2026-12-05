@@ -1,0 +1,231 @@
+<script lang="ts">
+  import { autoFocus } from '../lib/actions/autoFocus'
+  import { keyboardFocus } from '../lib/actions/keyboard'
+  import { COLORS, COLUMNS, visible, type CardColor, type Column, type TaskCard } from '../lib/cards/cards'
+  import type { ModuleSize } from '../lib/profiles/profiles'
+  import type { AppState } from '../lib/state/app.svelte'
+
+  // Kartlar (spec 7): yapiskan notlar + Bugun / Sirada / Bitti. Seritte gorunmez. Kart surukle-birakla tasinir,
+  // cift tiklayinca duzenlenir. Duzenleme ve ekleme klavye ister (keyboardFocus).
+  let { app, size, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
+
+  const NAMES: Record<Column, string> = { today: 'Bugün', next: 'Sırada', done: 'Bitti' }
+  const COLOR_NAMES: Record<CardColor, string> = { plain: 'Düz', accent: 'Mavi', warn: 'Sarı', ok: 'Yeşil' }
+  type Lane = Column | 'note'
+  const lanes: Lane[] = ['note', ...COLUMNS]
+  const laneName = (l: Lane) => (l === 'note' ? 'Notlar' : NAMES[l])
+  const toColumn = (l: Lane): Column | null => (l === 'note' ? null : l)
+
+  let adding = $state<Lane | null>(null)
+  let draft = $state('')
+  let editing = $state<string | null>(null)
+  let editDraft = $state('')
+  let dragId = $state<string | null>(null)
+
+  const items = (l: Lane) => visible(app.state.cards, toColumn(l))
+
+  function submitAdd(l: Lane) {
+    if (draft.trim()) app.cards.add(draft, toColumn(l))
+    draft = ''
+    adding = null
+  }
+
+  function startEdit(c: TaskCard) {
+    editing = c.id
+    editDraft = c.text
+  }
+
+  function submitEdit(id: string) {
+    if (editDraft.trim()) app.cards.update(id, { text: editDraft })
+    editing = null
+  }
+
+  function cycleColor(c: TaskCard) {
+    app.cards.update(c.id, { color: COLORS[(COLORS.indexOf(c.color) + 1) % COLORS.length] })
+  }
+
+  function onKey(e: KeyboardEvent, submit: () => void, cancel: () => void) {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      submit()
+    } else if (e.key === 'Escape') cancel()
+  }
+</script>
+
+{#if layout === 'full'}
+  <section class="module" class:narrow={size === 's'}>
+    {#each lanes as lane (lane)}
+      <div
+        class="lane"
+        role="list"
+        aria-label={laneName(lane)}
+        ondragover={(e) => e.preventDefault()}
+        ondrop={(e) => {
+          e.preventDefault()
+          if (dragId) app.cards.move(dragId, toColumn(lane))
+          dragId = null
+        }}
+      >
+        <header>
+          <span class="lane-name">{laneName(lane)}</span>
+          <span class="count num">{items(lane).length}</span>
+          <button type="button" class="add" aria-label="{laneName(lane)} için ekle" onclick={() => ((adding = lane), (draft = ''))}>+</button>
+        </header>
+        {#if adding === lane}
+          <input
+            class="input"
+            type="text"
+            maxlength="280"
+            placeholder="Yaz, Enter"
+            aria-label="Yeni kart"
+            use:autoFocus
+            bind:value={draft}
+            use:keyboardFocus={app.keyboard}
+            onkeydown={(e) => onKey(e, () => submitAdd(lane), () => (adding = null))}
+            onblur={() => submitAdd(lane)}
+          />
+        {/if}
+        {#each items(lane) as c (c.id)}
+          <div
+            class="card color-{c.color}"
+            class:done={c.column === 'done'}
+            role="listitem"
+            draggable={editing !== c.id}
+            ondragstart={() => (dragId = c.id)}
+            ondragend={() => (dragId = null)}
+            ondblclick={() => startEdit(c)}
+          >
+            {#if editing === c.id}
+              <input
+                class="input"
+                type="text"
+                maxlength="280"
+                aria-label="Kartı düzenle"
+                use:autoFocus
+                bind:value={editDraft}
+                use:keyboardFocus={app.keyboard}
+                onkeydown={(e) => onKey(e, () => submitEdit(c.id), () => (editing = null))}
+                onblur={() => submitEdit(c.id)}
+              />
+            {:else}
+              <span class="text">{c.text}</span>
+              <span class="tools">
+                <button type="button" title="Renk: {COLOR_NAMES[c.color]}" aria-label="Rengi değiştir" onclick={() => cycleColor(c)}>●</button>
+                {#if c.column !== 'done'}
+                  <button type="button" title="Bitti" aria-label="Bitti olarak işaretle" onclick={() => app.cards.move(c.id, 'done')}>✓</button>
+                {/if}
+                <button type="button" title="Sil" aria-label="Kartı sil" onclick={() => app.cards.remove(c.id)}>×</button>
+              </span>
+            {/if}
+          </div>
+        {/each}
+      </div>
+    {/each}
+  </section>
+{/if}
+
+<style>
+  .module {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .module.narrow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lane {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 60px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .lane-name {
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: var(--label-spacing);
+  }
+  .count {
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .add {
+    margin-left: auto;
+    padding: 0 6px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .add:hover {
+    color: var(--accent);
+  }
+  .card {
+    position: relative;
+    display: flex;
+    gap: 4px;
+    padding: 6px 8px;
+    border-radius: calc(var(--radius) * 0.6);
+    border-left: 3px solid color-mix(in srgb, var(--text) 25%, transparent);
+    background: color-mix(in srgb, var(--text) 6%, var(--card));
+    font-size: 13px;
+    cursor: grab;
+  }
+  .card.color-accent {
+    border-left-color: var(--accent);
+  }
+  .card.color-warn {
+    border-left-color: var(--warn);
+  }
+  .card.color-ok {
+    border-left-color: var(--ok);
+  }
+  .card.done .text {
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+  .text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .tools {
+    display: flex;
+    gap: 2px;
+    opacity: 0;
+  }
+  .card:hover .tools,
+  .card:focus-within .tools {
+    opacity: 1;
+  }
+  .tools button {
+    padding: 0 3px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .tools button:hover {
+    color: var(--accent);
+  }
+  .input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 4px 6px;
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+  }
+</style>
