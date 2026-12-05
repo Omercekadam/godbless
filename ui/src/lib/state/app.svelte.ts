@@ -1,5 +1,5 @@
 import type { Bridge } from '../bridge/client'
-import type { ClaudeSession, EventMap, MediaState, NetworkStats, PerfModeName, RawNotification, Screen, SystemStats } from '../bridge/types'
+import type { AudioState, AudioTarget, ClaudeSession, EventMap, ShortcutAction, MediaState, NetworkStats, PerfModeName, RawNotification, Screen, SystemStats } from '../bridge/types'
 import { addCard, archiveOld, deleteCard, moveCard, sanitizeCards, updateCard, EMPTY_CARDS, type CardColor, type CardsState, type Column } from '../cards/cards'
 import { pushHistory, ramPct, sustained } from '../system/system'
 import * as timers_ from '../timer/timer'
@@ -31,6 +31,7 @@ import {
   selectProfile as selectProfileIn,
   toShellApply,
   addFaz2Modules,
+  addFaz3Modules,
   toggleModule as toggleModuleIn,
   type ModuleId,
   type ModuleSize,
@@ -104,6 +105,9 @@ export function createAppState(
     timerNow: clock(),
     themes: EMPTY_THEMES as ThemesState,
     quickNote: false,
+    // --- Faz 3 ---
+    audio: null as AudioState | null,
+    shortcuts: [] as EventMap['shortcuts.list']['items'],
   })
 
   let loaded = false
@@ -173,11 +177,17 @@ export function createAppState(
       privacy: true,
       claude: has('notifications'),
     }
+    // Ses paneli ayri bir izleyici (Faz 3): yalnizca modul gorunurken calisir.
+    if (has('audio') !== lastAudio) {
+      lastAudio = has('audio')
+      bridge.send('audio.subscribe', { on: lastAudio })
+    }
     const key = JSON.stringify(want)
     if (key === lastMonitors) return
     lastMonitors = key
     bridge.send('monitor.set', want)
   }
+  let lastAudio = false
 
   let cpuHold = sustained(state.settings.systemThresholds.cpuPct, state.settings.systemThresholds.cpuHoldSec * 1000)
 
@@ -405,6 +415,8 @@ export function createAppState(
         state.claudeDismissed = state.claudeDismissed.filter((k) => live.includes(k))
       }),
       bridge.on('local.notify', (d) => whenLoaded(() => onLocalNotify(d))),
+      bridge.on('audio.state', (d) => (state.audio = d)),
+      bridge.on('shortcuts.list', (d) => (state.shortcuts = d.items)),
     )
   }
 
@@ -434,9 +446,10 @@ export function createAppState(
     state.restoredFromBackup = [settings, profiles, rules, snoozes, cards, timer, themes].some((r) => r.restoredFromBackup)
     if (!cleanProfiles) saveProfiles()
     // Faz 1'den kalan profillere yeni moduller bir kez eklenir.
-    if (state.settings.modulesVersion < 2) {
-      state.profiles = addFaz2Modules(state.profiles)
-      state.settings = { ...state.settings, modulesVersion: 2 }
+    if (state.settings.modulesVersion < 3) {
+      if (state.settings.modulesVersion < 2) state.profiles = addFaz2Modules(state.profiles)
+      state.profiles = addFaz3Modules(state.profiles)
+      state.settings = { ...state.settings, modulesVersion: 3 }
       saveProfiles()
       saveSettings()
     }
@@ -558,6 +571,24 @@ export function createAppState(
   }
   const dismissClaude = (s: ClaudeSession) => (state.claudeDismissed = [...state.claudeDismissed, claudeKey(s)])
   const claudeItems = () => state.claude.filter((s) => !state.claudeDismissed.includes(claudeKey(s)))
+
+  // --- ses ve kisayollar (Faz 3) ---
+  const audioApi = {
+    setDefault: (deviceId: string) => bridge.send('audio.setDefault', { deviceId }),
+    setVolume: (target: AudioTarget, volume: number, appId: string | null = null) =>
+      bridge.send('audio.setVolume', { target, appId, volume: Math.min(1, Math.max(0, volume)) }),
+    setMute: (target: AudioTarget, muted: boolean, appId: string | null = null) => bridge.send('audio.setMute', { target, appId, muted }),
+  }
+  const shortcutsApi = {
+    run: (id: string) => bridge.send('shortcuts.run', { id }),
+    remove: (id: string) => bridge.send('shortcuts.remove', { id }),
+    pick: (kind: 'app' | 'folder' | 'script') => bridge.send('shortcuts.pick', { kind }),
+    addSite: (name: string, url: string) => bridge.send('shortcuts.addSite', { name, url }),
+    addAction: (action: ShortcutAction) =>
+      bridge.send('shortcuts.addAction', { action }),
+    rename: (id: string, name: string) => bridge.send('shortcuts.rename', { id, name }),
+    move: (id: string, index: number) => bridge.send('shortcuts.move', { id, index }),
+  }
 
   // Ayarlardan cikis: ekran bulunamadigi icin acilan kurtarma gorunumu biter, profil yeniden uygulanir.
   function closeSettings() {
@@ -732,6 +763,8 @@ export function createAppState(
     toggleModule,
     dismissClaude,
     claudeItems,
+    audio: audioApi,
+    shortcuts: shortcutsApi,
   }
 }
 

@@ -60,6 +60,8 @@ Performans ölçümü (uygulama açıkken): `./tools/olcum.ps1 -Label normal`. S
 - **Claude Code:** cevap ya da izin bekleyen oturumlar bildirimlerin üstünde görünür; oturum yeniden çalışınca düşer.
 - **Kartlar ve zamanlayıcı:** Notlar / Bugün / Sırada / Bitti (yalnızca tam düzende), sürükle-bırak, çift tıkla düzenle. Bildirim menüsündeki "Göreve çevir" yalnızca sohbet adıyla görev açar. Zamanlayıcıda hazır süreler ve pomodoro 25/5; ses isteğe bağlı.
 - **Tema editörü:** Ayarlar → Tema (yalnızca normal modda): 8 renk, canlı kontrast uyarısı, dosyaya dışa/içe aktarma, profil başına tema.
+- **Ses:** çıkış cihazını değiştirme, çıkış ve mikrofon sesi/sessizliği, uygulama bazında ses. Şeritte cihaz adı ve mikrofon durumu.
+- **Kısayol paneli:** uygulama, klasör, betik, site ve hazır eylemler (kilitle, ekranı kapat, mikrofonu/sesi kapat-aç). Ayarlar → Kısayol paneli. Uygulama/klasör/betik yalnızca Windows dosya seçicisiyle eklenir; betikler argümansız çalışır.
 - **Tepsi simgesi:** profil seçimi, gizli mod, otomatik (oyun) geçişini duraklatma, paneli öne getirme, Ayarlar, çıkış.
 
 Varsayılan kısayollar (Ayarlar'dan değişir):
@@ -83,7 +85,7 @@ godbless.exe notify --title "Derleme" --text "bitti" --app "build"
 
 | Ne | Nerede |
 |---|---|
-| Ayarlar, profiller, kurallar, ertelemeler, kartlar, zamanlayıcı, temalar | `%APPDATA%\godbless\data\*.json` (her birinin `.bak` yedeği var) |
+| Ayarlar, profiller, kurallar, ertelemeler, kartlar, zamanlayıcı, temalar, kısayollar | `%APPDATA%\godbless\data\*.json` (her birinin `.bak` yedeği var) |
 | Uygulama günlüğü | `%APPDATA%\godbless\logs\godbless.log` (en fazla 3 × 5 MB) |
 | WebView2 verisi | `%LOCALAPPDATA%\godbless\WebView2` |
 | Windows ile başlama | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\godbless` (yalnızca onay verilirse) |
@@ -96,6 +98,7 @@ godbless.exe notify --title "Derleme" --text "bitti" --app "build"
 - Panel yeniden başlayınca WhatsApp kartlarının sayacı 1'den başlar (bildirim merkezinde yalnızca son mesaj durur).
 - Uygulama Windows bildirimi üretmezse (sohbet açıkken, bildirimleri kapalıyken) panel de görmez. WhatsApp'ta önizleme kapalıysa kartta yalnızca "Yeni mesaj" yazar.
 - Discord'un kendi sustur durumu görünmez.
+- Varsayılan ses cihazını değiştirmek belgelenmemiş bir Windows arabirimiyle yapılır; bir Windows güncellemesi bozabilir (diğer ses ayarları etkilenmez).
 - CPU sıcaklığı bilinçli olarak yok (çekirdek sürücüsü gerekir). GPU bilgisi yalnızca NVIDIA'da.
 - Claude Code oturum dosyaları Claude Code'un iç biçimidir; değişirse modül sessizce boş kalır.
 - Oyun içi kare süresi etkisi ölçülmedi (kullanıcı kararı, 2026-10-26); takılma fark edilirse performans modu gözden geçirilir.

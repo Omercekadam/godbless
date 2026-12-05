@@ -59,6 +59,18 @@ export type NetworkStats = {
   upBps: number | null
 }
 
+export type AudioEndpoint = { id: string; name: string; volume: number; muted: boolean }
+export type AudioState = {
+  outputs: { id: string; name: string; isDefault: boolean }[]
+  output: AudioEndpoint | null
+  input: AudioEndpoint | null
+  apps: AudioEndpoint[]
+}
+export type ShortcutKind = 'app' | 'folder' | 'script' | 'site' | 'action'
+export type ShortcutAction = 'lock' | 'screenOff' | 'muteMic' | 'muteOutput'
+export type ShortcutView = { id: string; name: string; kind: ShortcutKind; detail: string }
+export type AudioTarget = 'output' | 'input' | 'app'
+
 export type ClaudeSession = { id: string; project: string; status: 'idle' | 'waiting'; since: number }
 
 export type EventMap = {
@@ -85,6 +97,8 @@ export type EventMap = {
   'privacy.inUse': { microphone: string[]; webcam: string[] }
   'claude.sessions': { items: ClaudeSession[] }
   'local.notify': { title: string; text: string; app: string }
+  'audio.state': AudioState
+  'shortcuts.list': { items: ShortcutView[] }
 }
 
 export type CommandMap = {
@@ -106,6 +120,17 @@ export type CommandMap = {
   'tray.setHidden': { on: boolean }
   'system.openNotificationSettings': Record<string, never>
   'monitor.set': { system: boolean; top: boolean; network: boolean; privacy: boolean; claude: boolean }
+  'audio.subscribe': { on: boolean }
+  'audio.setDefault': { deviceId: string }
+  'audio.setVolume': { target: AudioTarget; appId: string | null; volume: number }
+  'audio.setMute': { target: AudioTarget; appId: string | null; muted: boolean }
+  'shortcuts.run': { id: string }
+  'shortcuts.remove': { id: string }
+  'shortcuts.pick': { kind: 'app' | 'folder' | 'script' }
+  'shortcuts.addSite': { name: string; url: string }
+  'shortcuts.addAction': { action: ShortcutAction }
+  'shortcuts.rename': { id: string; name: string }
+  'shortcuts.move': { id: string; index: number }
 }
 
 export type EventType = keyof EventMap

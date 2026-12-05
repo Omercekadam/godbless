@@ -1,0 +1,99 @@
+import { fireEvent, render } from '@testing-library/svelte'
+import { flushSync } from 'svelte'
+import { afterEach, describe, expect, test } from 'vitest'
+import { fakeHost, flush } from '../../test/fakeHost'
+import AudioModule from '../../components/AudioModule.svelte'
+import ShortcutsEditor from '../../components/ShortcutsEditor.svelte'
+import ShortcutsModule from '../../components/ShortcutsModule.svelte'
+import { createPersist } from '../settings/persist'
+import { createAppState, type AppState } from './app.svelte'
+
+let app: AppState | null = null
+
+afterEach(() => {
+  app?.destroy()
+  app = null
+})
+
+async function started(stored: Parameters<typeof fakeHost>[0] = {}) {
+  const host = fakeHost(stored)
+  app = createAppState(host.bridge, createPersist(host.bridge, 0))
+  await app.start()
+  await flush()
+  return { host, app }
+}
+
+const audio = {
+  outputs: [
+    { id: 'h', name: 'Kulaklık', isDefault: true },
+    { id: 'm', name: 'Monitör', isDefault: false },
+  ],
+  output: { id: 'h', name: 'Kulaklık', volume: 0.5, muted: false },
+  input: { id: 'mic', name: 'Mikrofon', volume: 0.8, muted: true },
+  apps: [{ id: '42', name: 'Discord', volume: 1, muted: false }],
+}
+
+describe('faz 3', () => {
+  test('audio is subscribed only while the module is visible', async () => {
+    const { host, app } = await started()
+    expect(host.sent('audio.subscribe').at(-1)?.data).toEqual({ on: true })
+
+    app.toggleModule('audio')
+    expect(host.sent('audio.subscribe').at(-1)?.data).toEqual({ on: false })
+  })
+
+  test('audio module switches device, mutes and sets app volume', async () => {
+    const { host, app } = await started()
+    host.emit('audio.state', audio)
+    const view = render(AudioModule, { app, size: 'm', layout: 'full' })
+
+    await fireEvent.change(view.getByLabelText('Çıkış cihazı'), { target: { value: 'm' } })
+    expect(host.sent('audio.setDefault').at(-1)?.data).toEqual({ deviceId: 'm' })
+
+    await fireEvent.click(view.getByLabelText('Mikrofon aç'))
+    expect(host.sent('audio.setMute').at(-1)?.data).toEqual({ target: 'input', appId: null, muted: false })
+
+    await fireEvent.change(view.getByLabelText('Discord sesi'), { target: { value: '30' } })
+    expect(host.sent('audio.setVolume').at(-1)?.data).toEqual({ target: 'app', appId: '42', volume: 0.3 })
+  })
+
+  test('strip shows microphone state as text', async () => {
+    const { host, app } = await started()
+    host.emit('audio.state', audio)
+    const view = render(AudioModule, { app, size: 's', layout: 'strip' })
+    flushSync()
+    expect(view.getByText('Mikrofon kapalı')).toBeTruthy()
+  })
+
+  test('shortcut buttons run by id only', async () => {
+    const { host, app } = await started()
+    host.emit('shortcuts.list', { items: [{ id: 'k1', name: 'Spotify', kind: 'app', detail: 'Spotify.exe' }] })
+    const view = render(ShortcutsModule, { app, size: 'm', layout: 'full' })
+    flushSync()
+
+    await fireEvent.click(view.getByText('Spotify'))
+    expect(host.sent('shortcuts.run').at(-1)?.data).toEqual({ id: 'k1' })
+  })
+
+  test('site form adds https and rejects other schemes', async () => {
+    const { host, app } = await started()
+    const view = render(ShortcutsEditor, { app })
+
+    await fireEvent.input(view.getByLabelText('Site adresi'), { target: { value: 'github.com' } })
+    await fireEvent.submit(view.getByLabelText('Site adresi').closest('form')!)
+    expect(host.sent('shortcuts.addSite').at(-1)?.data).toEqual({ name: '', url: 'https://github.com' })
+
+    await fireEvent.input(view.getByLabelText('Site adresi'), { target: { value: 'file:///C:/x' } })
+    await fireEvent.submit(view.getByLabelText('Site adresi').closest('form')!)
+    expect(host.sent('shortcuts.addSite')).toHaveLength(1)
+    expect(view.getByText(/Geçerli bir web adresi/)).toBeTruthy()
+  })
+
+  test('picker buttons ask the core to open the Windows dialog', async () => {
+    const { host, app } = await started()
+    const view = render(ShortcutsEditor, { app })
+
+    await fireEvent.click(view.getByText('Klasör ekle…'))
+    expect(host.sent('shortcuts.pick').at(-1)?.data).toEqual({ kind: 'folder' })
+  })
+})

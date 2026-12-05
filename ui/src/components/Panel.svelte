@@ -2,12 +2,14 @@
   import type { Component } from 'svelte'
   import { activeProfile, MODULE_NAMES, type ModuleId, type ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
+  import AudioModule from './AudioModule.svelte'
   import CardsModule from './CardsModule.svelte'
   import ClockModule from './ClockModule.svelte'
   import MediaModule from './MediaModule.svelte'
   import NetworkModule from './NetworkModule.svelte'
   import NotificationsModule from './NotificationsModule.svelte'
   import ProfileSwitcher from './ProfileSwitcher.svelte'
+  import ShortcutsModule from './ShortcutsModule.svelte'
   import SystemModule from './SystemModule.svelte'
   import TimerModule from './TimerModule.svelte'
 
@@ -24,14 +26,16 @@
     network: NetworkModule,
     timer: TimerModule,
     cards: CardsModule,
+    audio: AudioModule,
+    shortcuts: ShortcutsModule,
   }
   const SPAN: Record<ModuleSize, number> = { s: 4, m: 6, l: 8 }
 
   const profile = $derived(activeProfile(app.state.profiles!))
   const canEdit = $derived(app.state.perfMode === 'normal')
   const editing = $derived(canEdit && app.state.editing)
-  // Kartlar seritte gorunmez (spec 7).
-  const modules = $derived(profile.modules.filter((m) => !(m.id === 'cards' && profile.layout === 'strip')))
+  // Kartlar ve kisayollar seritte gorunmez (spec 7).
+  const modules = $derived(profile.modules.filter((m) => !((m.id === 'cards' || m.id === 'shortcuts') && profile.layout === 'strip')))
   // Yayinda gostergesi (spec 2, 7.1): mikrofonu / kamerayi su an kullanan uygulamalar.
   const onAir = $derived(
     [

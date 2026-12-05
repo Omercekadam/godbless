@@ -2,9 +2,9 @@ import type { CommandMap, Edge, Layout, PerfModeName, Screen } from '../bridge/t
 
 // Profiller (spec 5.4): hangi ekranda, hangi duzende, hangi modullerle ve hangi performans modunda.
 
-export type ModuleId = 'clock' | 'notifications' | 'media' | 'system' | 'network' | 'timer' | 'cards'
+export type ModuleId = 'clock' | 'notifications' | 'media' | 'system' | 'network' | 'timer' | 'cards' | 'audio' | 'shortcuts'
 
-export const MODULE_IDS: readonly ModuleId[] = ['clock', 'notifications', 'media', 'system', 'network', 'timer', 'cards']
+export const MODULE_IDS: readonly ModuleId[] = ['clock', 'notifications', 'media', 'system', 'network', 'timer', 'cards', 'audio', 'shortcuts']
 
 export const MODULE_NAMES: Record<ModuleId, string> = {
   clock: 'Saat',
@@ -14,6 +14,8 @@ export const MODULE_NAMES: Record<ModuleId, string> = {
   network: 'Ağ',
   timer: 'Zamanlayıcı',
   cards: 'Kartlar',
+  audio: 'Ses',
+  shortcuts: 'Kısayollar',
 }
 export type ModuleSize = 's' | 'm' | 'l'
 
@@ -65,6 +67,8 @@ export function defaultProfiles(screens: Screen[]): ProfilesState {
           { id: 'network', size: 's' },
           { id: 'timer', size: 's' },
           { id: 'cards', size: 'l' },
+          { id: 'audio', size: 'm' },
+          { id: 'shortcuts', size: 'm' },
         ],
         themeId: null,
       },
@@ -142,4 +146,20 @@ export function toggleModule(p: Profile, id: ModuleId): Profile {
   return p.modules.some((m) => m.id === id)
     ? { ...p, modules: p.modules.filter((m) => m.id !== id) }
     : { ...p, modules: [...p.modules, { id, size: 's' }] }
+}
+
+// Faz 3 modulleri (ses, kisayollar) yalnizca tam duzene bir kez eklenir; kisayollar seritte gorunmez.
+export function addFaz3Modules(s: ProfilesState): ProfilesState {
+  return {
+    ...s,
+    items: s.items.map((p) => {
+      if (p.layout !== 'full') return p
+      const wanted: Profile['modules'] = [
+        { id: 'audio', size: 'm' },
+        { id: 'shortcuts', size: 'm' },
+      ]
+      const missing = wanted.filter((w) => !p.modules.some((m) => m.id === w.id))
+      return missing.length ? { ...p, modules: [...p.modules, ...missing] } : p
+    }),
+  }
 }
