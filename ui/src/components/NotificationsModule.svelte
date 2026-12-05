@@ -18,7 +18,10 @@
   const thresholds = $derived(app.state.settings.thresholds)
   const shownNormal = $derived(layout === 'strip' ? view.normal.slice(0, CAP[size]) : view.normal)
   const hiddenCount = $derived(view.normal.length - shownNormal.length + (layout === 'strip' ? view.old.length : 0))
+  const claude = $derived(app.claudeItems())
+  const minutes = (since: number) => Math.max(0, Math.floor((now - since) / 60_000))
   const empty = $derived(
+    claude.length +
     reminders.length + view.important.length + view.normal.length + view.old.length + view.silent.conversations === 0,
   )
 
@@ -37,6 +40,18 @@
       <button type="button" class="link" onclick={app.openNotificationSettings}>Çöz</button>
     </p>
   {/if}
+
+  <!-- Claude Code: cevap ya da izin bekleyen oturumlar (spec 7.1); oturum yeniden calisinca duser. -->
+  {#each claude as s (s.id)}
+    <div class="claude" data-card class:waiting={s.status === 'waiting'}>
+      <span class="tag">Claude Code</span>
+      <span class="claude-text">
+        {#if !app.state.hidden}{`${s.project} · `}{/if}{s.status === 'waiting' ? 'izin bekliyor' : 'cevap bekliyor'}
+        {#if s.since > 0}<span class="muted num"> · {minutes(s.since)} dk</span>{/if}
+      </span>
+      <button type="button" class="x" aria-label="Gizle" title="Gizle" onclick={() => app.dismissClaude(s)}>×</button>
+    </div>
+  {/each}
 
   {#each reminders as item (item.snooze.key)}
     {#if item.card}
@@ -165,6 +180,36 @@
     color: var(--accent);
     font: inherit;
     cursor: pointer;
+  }
+  .claude {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 8px 10px;
+    border-left: 3px solid transparent;
+  }
+  .claude.waiting {
+    border-left-color: var(--warn);
+  }
+  .claude-text {
+    flex: 1;
+    min-width: 0;
+  }
+  .muted {
+    color: var(--muted);
+  }
+  .x {
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+    opacity: 0;
+  }
+  .claude:hover .x,
+  .claude:focus-within .x {
+    opacity: 1;
   }
   .tag {
     padding: 0 6px;

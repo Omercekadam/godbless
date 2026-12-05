@@ -6,6 +6,8 @@ using Godbless.Game;
 using Godbless.Hotkeys;
 using Godbless.Launch;
 using Godbless.Media;
+using Godbless.Monitoring;
+using Godbless.Notify;
 using Godbless.Perf;
 using Godbless.Startup;
 using Godbless.Tray;
@@ -153,6 +155,16 @@ internal sealed class AppHost : ApplicationContext
         PerfChanged += Media.OnPerfChanged;
         Router.Register<MediaCommandCommand>("media.command", Media.CommandAsync);
 
+        // Faz 2: sistem, ag, yayinda gostergesi, Claude oturumlari ve yerel bildirim kanali.
+        _monitors = new MonitorHub(Events, Log, () => _appliedMode == PerfMode.Game);
+        UiReady += _monitors.OnUiReady;
+        Router.Register<MonitorSetCommand>("monitor.set", c =>
+        {
+            _monitors.Set(c);
+            return Task.CompletedTask;
+        });
+        _notify = new NotifyServer(Events, Log);
+
         _launcher = new AppLauncher(KnownAumids, Log);
         Router.Register<AppFocusCommand>("app.focus", c =>
         {
@@ -168,12 +180,18 @@ internal sealed class AppHost : ApplicationContext
         _hotkeys.Pressed += action =>
         {
             if (action == "focusPanel") Shell.BringToFrontNoActivate();
+            else if (action == "quickNote")
+            {
+                // Hizli not klavye ister (spec 7: oyunda da kabul edildi); kisayolu alan surec one gecebilir.
+                Shell.SetKeyboardMode(true);
+                Events.Send("hotkey.pressed", new HotkeyPressedEvent(action));
+            }
             else Events.Send("hotkey.pressed", new HotkeyPressedEvent(action));
         };
-        _hotkeys.Register(HotkeyService.DefaultHidden, HotkeyService.DefaultNextProfile, HotkeyService.DefaultFocusPanel);
+        _hotkeys.Register(HotkeyService.DefaultHidden, HotkeyService.DefaultNextProfile, HotkeyService.DefaultFocusPanel, HotkeyService.DefaultQuickNote);
         Router.Register<HotkeysSetCommand>("hotkeys.set", c =>
         {
-            Events.Send("hotkeys.status", _hotkeys.Register(c.Hidden, c.NextProfile, c.FocusPanel));
+            Events.Send("hotkeys.status", _hotkeys.Register(c.Hidden, c.NextProfile, c.FocusPanel, c.QuickNote));
             return Task.CompletedTask;
         });
 
@@ -224,6 +242,8 @@ internal sealed class AppHost : ApplicationContext
     private readonly System.Windows.Forms.Timer _gameTimer = new() { Interval = 1000 };
     private readonly PerfModeApplier _perfApplier;
     private readonly AppLauncher _launcher;
+    private readonly MonitorHub _monitors;
+    private readonly NotifyServer _notify;
     private readonly HotkeyService _hotkeys = new();
     private readonly TrayMenu _tray;
     private GameState _lastGame = new(false, null);
@@ -329,6 +349,8 @@ internal sealed class AppHost : ApplicationContext
         _tray.Dispose();
         _hotkeys.Dispose();
         Media.Dispose();
+        _monitors.Dispose();
+        _notify.Dispose();
         Notifications.Dispose();
         Placement.Dispose();
         Shell.Dispose(); // AppBar'i da birakir

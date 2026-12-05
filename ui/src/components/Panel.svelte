@@ -1,11 +1,15 @@
 <script lang="ts">
   import type { Component } from 'svelte'
-  import { activeProfile, type ModuleId, type ModuleSize } from '../lib/profiles/profiles'
+  import { activeProfile, MODULE_NAMES, type ModuleId, type ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
+  import CardsModule from './CardsModule.svelte'
   import ClockModule from './ClockModule.svelte'
   import MediaModule from './MediaModule.svelte'
+  import NetworkModule from './NetworkModule.svelte'
   import NotificationsModule from './NotificationsModule.svelte'
   import ProfileSwitcher from './ProfileSwitcher.svelte'
+  import SystemModule from './SystemModule.svelte'
+  import TimerModule from './TimerModule.svelte'
 
   // Panel (spec 5.1, 5.4): seritte moduller alt alta; tamda 12 sutunlu izgara (s 4, m 6, l 8 sutun; l iki satir).
   // Duzenleme modu (spec 5.5) yalnizca normal modda: surukle-birak sira, S/M/L boyut, paneli tasima tutamagi.
@@ -16,18 +20,32 @@
     clock: ClockModule,
     notifications: NotificationsModule,
     media: MediaModule,
+    system: SystemModule,
+    network: NetworkModule,
+    timer: TimerModule,
+    cards: CardsModule,
   }
-  const MODULE_NAMES: Record<ModuleId, string> = { clock: 'Saat', notifications: 'Bildirimler', media: 'Medya' }
   const SPAN: Record<ModuleSize, number> = { s: 4, m: 6, l: 8 }
 
   const profile = $derived(activeProfile(app.state.profiles!))
   const canEdit = $derived(app.state.perfMode === 'normal')
   const editing = $derived(canEdit && app.state.editing)
+  // Kartlar seritte gorunmez (spec 7).
+  const modules = $derived(profile.modules.filter((m) => !(m.id === 'cards' && profile.layout === 'strip')))
+  // Yayinda gostergesi (spec 2, 7.1): mikrofonu / kamerayi su an kullanan uygulamalar.
+  const onAir = $derived(
+    [
+      app.state.privacy.microphone.length ? `Mikrofon · ${app.state.privacy.microphone.join(', ')}` : '',
+      app.state.privacy.webcam.length ? `Kamera · ${app.state.privacy.webcam.join(', ')}` : '',
+    ].filter(Boolean),
+  )
 
   let dragFrom = $state<number | null>(null)
 
   function onDrop(to: number) {
-    if (dragFrom !== null && dragFrom !== to) app.reorderModules(dragFrom, to)
+    // Gorunen liste (seritte kartlar yok) profil listesinden farkli olabilir: sira profildeki yere cevrilir.
+    if (dragFrom !== null && dragFrom !== to)
+      app.reorderModules(profile.modules.indexOf(modules[dragFrom]), profile.modules.indexOf(modules[to]))
     dragFrom = null
   }
 </script>
@@ -39,6 +57,7 @@
     {/if}
     {#if app.state.hidden}<span class="badge">Gizli mod</span>{/if}
     {#if app.state.restoredFromBackup}<span class="notice">Ayarlar yedekten geri yüklendi</span>{/if}
+    {#each onAir as line (line)}<span class="onair" title="Şu an kullanılıyor"><span class="dot" aria-hidden="true"></span>{line}</span>{/each}
     <span class="spacer"></span>
     <ProfileSwitcher {app} />
     {#if canEdit}
@@ -64,7 +83,7 @@
   </header>
 
   <div class="modules" role="list">
-    {#each profile.modules as module, i (module.id)}
+    {#each modules as module, i (module.id)}
       {@const Module = MODULES[module.id]}
       <div
         class="slot"
@@ -132,6 +151,24 @@
   button {
     font: inherit;
     cursor: pointer;
+  }
+  .onair {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--text);
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .onair .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--warn);
+    flex: none;
   }
   .icon {
     display: inline-flex;

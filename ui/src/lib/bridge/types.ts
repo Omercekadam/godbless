@@ -34,10 +34,32 @@ export type MediaState = {
   isCurrent: boolean
 }
 
-export type StoreKey = 'settings' | 'profiles' | 'rules' | 'snoozes'
+export type StoreKey = 'settings' | 'profiles' | 'rules' | 'snoozes' | 'cards' | 'timer' | 'themes'
 export type PerfModeName = 'game' | 'normal'
 export type Edge = 'left' | 'right'
 export type Layout = 'strip' | 'full'
+
+export type GpuStats = { load: number; tempC: number | null; vramUsedMb: number; vramTotalMb: number }
+
+export type SystemStats = {
+  cpu: number | null
+  ramUsedMb: number
+  ramTotalMb: number
+  gpu: GpuStats | null
+  uptimeSec: number
+  top: { name: string; cpu: number }[] | null
+}
+
+export type NetworkStats = {
+  gatewayMs: number | null
+  internetMs: number | null
+  internetAvgMs: number | null
+  internetLoss: number
+  downBps: number | null
+  upBps: number | null
+}
+
+export type ClaudeSession = { id: string; project: string; status: 'idle' | 'waiting'; since: number }
 
 export type EventMap = {
   'notifications.access': { status: 'allowed' | 'denied' | 'unspecified' }
@@ -52,12 +74,17 @@ export type EventMap = {
   'display.changed': { screens: Screen[] }
   'shell.status': { visible: boolean; reason: 'screen-missing' | null }
   'shell.dropped': { screenId: string; edge: Edge }
-  'hotkey.pressed': { action: 'hidden' | 'nextProfile' }
-  'hotkeys.status': { hidden: boolean; nextProfile: boolean; focusPanel: boolean }
+  'hotkey.pressed': { action: 'hidden' | 'nextProfile' | 'quickNote' }
+  'hotkeys.status': { hidden: boolean; nextProfile: boolean; focusPanel: boolean; quickNote: boolean }
   'tray.action': { action: 'profile' | 'hidden' | 'settings'; id: string | null }
   'store.data': { key: StoreKey; json: string | null; restoredFromBackup: boolean }
   'power.resumed': Record<string, never>
   'app.exiting': Record<string, never>
+  'system.stats': SystemStats
+  'network.stats': NetworkStats
+  'privacy.inUse': { microphone: string[]; webcam: string[] }
+  'claude.sessions': { items: ClaudeSession[] }
+  'local.notify': { title: string; text: string; app: string }
 }
 
 export type CommandMap = {
@@ -72,12 +99,13 @@ export type CommandMap = {
   'perf.setMode': { mode: PerfModeName }
   'store.load': { key: StoreKey }
   'store.save': { key: StoreKey; json: string }
-  'hotkeys.set': { hidden: string; nextProfile: string; focusPanel: string }
+  'hotkeys.set': { hidden: string; nextProfile: string; focusPanel: string; quickNote: string }
   'game.setExceptions': { processes: string[] }
   'autostart.set': { enabled: boolean }
   'tray.setProfiles': { items: { id: string; name: string }[]; activeId: string }
   'tray.setHidden': { on: boolean }
   'system.openNotificationSettings': Record<string, never>
+  'monitor.set': { system: boolean; top: boolean; network: boolean; privacy: boolean; claude: boolean }
 }
 
 export type EventType = keyof EventMap

@@ -55,6 +55,11 @@ Performans ölçümü (uygulama açıkken): `./tools/olcum.ps1 -Label normal`. S
 - **Bildirim erişimi:** Windows ilk açılışta izin ister. Kapalıysa Ayarlar → Kurulum → "Çöz".
 - **Kartlar:** tıklayınca uygulama öne gelir ve kart düşer. Sağ tık menüsünde öncelik (sabitle / normal / sessiz) ve erteleme var.
 - **Düzenleme modu:** üst çubuktaki kalem simgesi (yalnızca normal modda). Modülleri sürükleyerek sıralayın, S/M/L ile boyutlandırın, "Paneli taşı" ile paneli başka ekrana sürükleyin.
+- **Sistem / Ağ:** CPU, GPU (yük, sıcaklık, VRAM; NVIDIA sürücüsüyle), RAM, açık kalma süresi; modem ve internet ping'i, indirme/yükleme. Eşik aşılınca değer uyarı rengine ve "▲" işaretine döner, tam düzende en çok CPU kullanan 3 işlem görünür. Eşikler Ayarlar → Sistem.
+- **Yayında göstergesi:** mikrofonu ya da kamerayı kullanan uygulama üst çubukta yazar ("Mikrofon · Discord").
+- **Claude Code:** cevap ya da izin bekleyen oturumlar bildirimlerin üstünde görünür; oturum yeniden çalışınca düşer.
+- **Kartlar ve zamanlayıcı:** Notlar / Bugün / Sırada / Bitti (yalnızca tam düzende), sürükle-bırak, çift tıkla düzenle. Bildirim menüsündeki "Göreve çevir" yalnızca sohbet adıyla görev açar. Zamanlayıcıda hazır süreler ve pomodoro 25/5; ses isteğe bağlı.
+- **Tema editörü:** Ayarlar → Tema (yalnızca normal modda): 8 renk, canlı kontrast uyarısı, dosyaya dışa/içe aktarma, profil başına tema.
 - **Tepsi simgesi:** profil seçimi, gizli mod, otomatik (oyun) geçişini duraklatma, paneli öne getirme, Ayarlar, çıkış.
 
 Varsayılan kısayollar (Ayarlar'dan değişir):
@@ -64,17 +69,26 @@ Varsayılan kısayollar (Ayarlar'dan değişir):
 | Ctrl+Alt+H | Gizli mod (mesaj metinleri gizlenir) |
 | Ctrl+Alt+P | Sıradaki profil |
 | Ctrl+Alt+G | Paneli öne getir |
+| Ctrl+Alt+N | Hızlı not (klavye odağı alır; Enter kaydeder, Esc kapatır) |
+
+Betiklerden ve Claude Code hook'larından panele kart düşürmek için (panel açıkken; yalnızca aynı kullanıcı):
+
+```powershell
+godbless.exe notify --title "Derleme" --text "bitti" --app "build"
+```
+
+Çıkış kodu: 0 gönderildi, 1 panel açık değil, 2 hatalı argüman. Kart düz metindir, diske yazılmaz; dakikada en fazla 30 kart.
 
 ## Veri ve kayıtlar
 
 | Ne | Nerede |
 |---|---|
-| Ayarlar, profiller, kurallar, ertelemeler | `%APPDATA%\godbless\data\*.json` (her birinin `.bak` yedeği var) |
+| Ayarlar, profiller, kurallar, ertelemeler, kartlar, zamanlayıcı, temalar | `%APPDATA%\godbless\data\*.json` (her birinin `.bak` yedeği var) |
 | Uygulama günlüğü | `%APPDATA%\godbless\logs\godbless.log` (en fazla 3 × 5 MB) |
 | WebView2 verisi | `%LOCALAPPDATA%\godbless\WebView2` |
 | Windows ile başlama | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\godbless` (yalnızca onay verilirse) |
 
-**Mesaj içerikleri hiçbir zaman diske veya günlüğe yazılmaz.** Ertelemeler yalnızca sohbet adını ve zamanı saklar.
+**Mesaj içerikleri hiçbir zaman diske veya günlüğe yazılmaz.** Ertelemeler ve "Göreve çevir" yalnızca sohbet adını saklar. Claude Code için yalnızca `%USERPROFILE%\.claude\sessions\*.json` durum dosyalarının pid/klasör/ad/durum alanları okunur.
 
 ## Bilinen sınırlar
 
@@ -82,6 +96,8 @@ Varsayılan kısayollar (Ayarlar'dan değişir):
 - Panel yeniden başlayınca WhatsApp kartlarının sayacı 1'den başlar (bildirim merkezinde yalnızca son mesaj durur).
 - Uygulama Windows bildirimi üretmezse (sohbet açıkken, bildirimleri kapalıyken) panel de görmez. WhatsApp'ta önizleme kapalıysa kartta yalnızca "Yeni mesaj" yazar.
 - Discord'un kendi sustur durumu görünmez.
+- CPU sıcaklığı bilinçli olarak yok (çekirdek sürücüsü gerekir). GPU bilgisi yalnızca NVIDIA'da.
+- Claude Code oturum dosyaları Claude Code'un iç biçimidir; değişirse modül sessizce boş kalır.
 - Oyun içi kare süresi etkisi ölçülmedi (kullanıcı kararı, 2026-10-26); takılma fark edilirse performans modu gözden geçirilir.
 
 ## Lisans ve teşekkür

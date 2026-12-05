@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import FirstRun from './components/FirstRun.svelte'
   import Panel from './components/Panel.svelte'
+  import QuickNote from './components/QuickNote.svelte'
   import Settings from './components/Settings.svelte'
   import { bridge } from './lib/bridge'
   import { createPersist } from './lib/settings/persist'
@@ -20,6 +21,9 @@
     <Settings {app} />
   {:else}
     <Panel {app} />
+  {/if}
+  {#if app.state.quickNote}
+    <QuickNote {app} />
   {/if}
   {#if !app.state.settings.firstRunDone}
     <FirstRun {app} />

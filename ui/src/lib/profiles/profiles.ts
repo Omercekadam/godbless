@@ -2,7 +2,19 @@ import type { CommandMap, Edge, Layout, PerfModeName, Screen } from '../bridge/t
 
 // Profiller (spec 5.4): hangi ekranda, hangi duzende, hangi modullerle ve hangi performans modunda.
 
-export type ModuleId = 'clock' | 'notifications' | 'media'
+export type ModuleId = 'clock' | 'notifications' | 'media' | 'system' | 'network' | 'timer' | 'cards'
+
+export const MODULE_IDS: readonly ModuleId[] = ['clock', 'notifications', 'media', 'system', 'network', 'timer', 'cards']
+
+export const MODULE_NAMES: Record<ModuleId, string> = {
+  clock: 'Saat',
+  notifications: 'Bildirimler',
+  media: 'Medya',
+  system: 'Sistem',
+  network: 'Ağ',
+  timer: 'Zamanlayıcı',
+  cards: 'Kartlar',
+}
 export type ModuleSize = 's' | 'm' | 'l'
 
 // Tepsi menusu en fazla 20 profil kabul eder (TraySetProfilesCommand); fazlasinda tepsi sessizce guncellenmez (inceleme M16).
@@ -17,6 +29,8 @@ export type Profile = {
   edge: Edge
   width: number
   modules: { id: ModuleId; size: ModuleSize }[]
+  // Profil basina tema (spec 8.4); null: genel tema.
+  themeId: string | null
 }
 
 export type ProfilesState = {
@@ -47,7 +61,12 @@ export function defaultProfiles(screens: Screen[]): ProfilesState {
           { id: 'notifications', size: 'l' },
           { id: 'media', size: 's' },
           { id: 'clock', size: 's' },
+          { id: 'system', size: 's' },
+          { id: 'network', size: 's' },
+          { id: 'timer', size: 's' },
+          { id: 'cards', size: 'l' },
         ],
+        themeId: null,
       },
       {
         id: 'oyun',
@@ -61,7 +80,9 @@ export function defaultProfiles(screens: Screen[]): ProfilesState {
           { id: 'clock', size: 's' },
           { id: 'notifications', size: 'l' },
           { id: 'media', size: 's' },
+          { id: 'system', size: 's' },
         ],
+        themeId: null,
       },
     ],
   }
@@ -94,4 +115,31 @@ export function onGameState(s: ProfilesState, active: boolean): ProfilesState {
 export function toShellApply(p: Profile): CommandMap['shell.apply'] | null {
   if (p.screenId === null) return null
   return { screenId: p.screenId, layout: p.layout, edge: p.edge, width: p.width }
+}
+
+// Faz 2 modullerini Faz 1'den kalan profillere bir kez ekler: tam duzene sistem, ag, zamanlayici ve kartlar;
+// serite yalnizca sistem (kartlar seritte gorunmez, spec 7).
+export function addFaz2Modules(s: ProfilesState): ProfilesState {
+  return {
+    ...s,
+    items: s.items.map((p) => {
+      const wanted: Profile['modules'] =
+        p.layout === 'full'
+          ? [
+              { id: 'system', size: 's' },
+              { id: 'network', size: 's' },
+              { id: 'timer', size: 's' },
+              { id: 'cards', size: 'l' },
+            ]
+          : [{ id: 'system', size: 's' }]
+      const missing = wanted.filter((w) => !p.modules.some((m) => m.id === w.id))
+      return missing.length ? { ...p, modules: [...p.modules, ...missing] } : p
+    }),
+  }
+}
+
+export function toggleModule(p: Profile, id: ModuleId): Profile {
+  return p.modules.some((m) => m.id === id)
+    ? { ...p, modules: p.modules.filter((m) => m.id !== id) }
+    : { ...p, modules: [...p.modules, { id, size: 's' }] }
 }

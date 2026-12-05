@@ -1,6 +1,6 @@
 <script lang="ts">
   import { keyboardFocus } from '../lib/actions/keyboard'
-  import { MAX_PROFILES } from '../lib/profiles/profiles'
+  import { MAX_PROFILES, MODULE_IDS, MODULE_NAMES, toggleModule } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
 
   // Profil duzenleyici (spec 5.3, 5.4): ad, mod, serit/tam, ekran, kenar, genislik; ekle/sil; oyun profili.
@@ -70,6 +70,28 @@
         </span>
       </div>
 
+      <div class="modules">
+        <span>Modüller</span>
+        <span class="row wrap">
+          {#each MODULE_IDS as id (id)}
+            <label class="check">
+              <input type="checkbox" checked={p.modules.some((m) => m.id === id)} onchange={() => app.updateProfile(p.id, toggleModule(p, id))} />
+              <span>{MODULE_NAMES[id]}</span>
+            </label>
+          {/each}
+        </span>
+      </div>
+
+      {#if app.state.themes.items.length > 0}
+        <div class="grid">
+          <span>Tema</span>
+          <select value={p.themeId ?? ''} onchange={(e) => app.updateProfile(p.id, { themeId: e.currentTarget.value || null })}>
+            <option value="">Genel tema</option>
+            {#each app.state.themes.items as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
+          </select>
+        </div>
+      {/if}
+
       <div class="actions">
         <label class="check">
           <input type="radio" name="game-profile" checked={p.id === profiles.gameProfileId} onchange={() => app.setGameProfile(p.id)} />
@@ -92,6 +114,16 @@
   .muted {
     margin: 0;
     color: var(--muted);
+  }
+  .modules {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .wrap {
+    flex-wrap: wrap;
+    gap: 4px 12px;
   }
   .profiles {
     display: flex;

@@ -1,3 +1,4 @@
+using Godbless.Core.Monitoring;
 using Godbless.Core.Notifications;
 using Godbless.Core.Shell;
 
@@ -39,7 +40,7 @@ public sealed record ShellDroppedEvent(string ScreenId, string Edge);
 
 public sealed record HotkeyPressedEvent(string Action);
 
-public sealed record HotkeysStatusEvent(bool Hidden, bool NextProfile, bool FocusPanel);
+public sealed record HotkeysStatusEvent(bool Hidden, bool NextProfile, bool FocusPanel, bool QuickNote);
 
 public sealed record TrayActionEvent(string Action, string? Id);
 
@@ -49,3 +50,23 @@ public sealed record PowerResumedEvent();
 
 // Cikis basladi: arayuz bekleyen kayitlari hemen gondermeli (inceleme M6).
 public sealed record AppExitingEvent();
+
+// --- Faz 2 ---
+
+public sealed record GpuStats(double Load, double? TempC, long VramUsedMb, long VramTotalMb);
+
+public sealed record SystemStatsEvent(
+    double? Cpu,
+    long RamUsedMb,
+    long RamTotalMb,
+    GpuStats? Gpu,
+    long UptimeSec,
+    IReadOnlyList<TopProcess>? Top);
+
+public sealed record NetworkStatsEvent(double? GatewayMs, double? InternetMs, double? InternetAvgMs, double InternetLoss, double? DownBps, double? UpBps);
+
+public sealed record PrivacyInUseEvent(IReadOnlyList<string> Microphone, IReadOnlyList<string> Webcam);
+
+public sealed record ClaudeSessionsEvent(IReadOnlyList<ClaudeSession> Items);
+
+public sealed record LocalNotifyEvent(string Title, string Text, string App);

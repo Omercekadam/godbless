@@ -1,4 +1,5 @@
 import { DEFAULT_THRESHOLDS, type Thresholds } from '../notifications/board'
+import { DEFAULT_SYSTEM_THRESHOLDS, type SystemThresholds } from '../system/system'
 import type { SkeletonId } from '../theme/types'
 
 export type Settings = {
@@ -8,7 +9,14 @@ export type Settings = {
   thresholds: Thresholds
   eveningHour: number
   gameExceptions: string[]
-  hotkeys: { hidden: string; nextProfile: string; focusPanel: string }
+  hotkeys: { hidden: string; nextProfile: string; focusPanel: string; quickNote: string }
+  systemThresholds: SystemThresholds
+  // Zamanlayici bitince kisa ses (istege bagli; varsayilan kapali: sessizlik testi).
+  timerSound: boolean
+  // Ozel tema (spec 8.4); null: secili iskeletin kendi renkleri. Profil kendi temasini secebilir.
+  themeId: string | null
+  // Faz 2 modulleri var olan profillere bir kez eklenir (2). 
+  modulesVersion: number
   // Kayit defterine ancak ilk acilista kullanici onaylayinca yazilir.
   autostart: boolean
   firstRunDone: boolean
@@ -21,7 +29,11 @@ export const DEFAULT_SETTINGS: Settings = {
   thresholds: DEFAULT_THRESHOLDS,
   eveningHour: 19,
   gameExceptions: ['opera', 'chrome', 'msedge', 'firefox', 'brave', 'vlc', 'mpv', 'mpc-hc64', 'explorer'],
-  hotkeys: { hidden: 'Ctrl+Alt+H', nextProfile: 'Ctrl+Alt+P', focusPanel: 'Ctrl+Alt+G' },
+  hotkeys: { hidden: 'Ctrl+Alt+H', nextProfile: 'Ctrl+Alt+P', focusPanel: 'Ctrl+Alt+G', quickNote: 'Ctrl+Alt+N' },
+  systemThresholds: DEFAULT_SYSTEM_THRESHOLDS,
+  timerSound: false,
+  themeId: null,
+  modulesVersion: 2,
   autostart: false,
   firstRunDone: false,
 }
@@ -44,6 +56,8 @@ export function withDefaults(loaded: unknown): Settings {
   const th = asObject(s.thresholds)
   const hk = asObject(s.hotkeys)
   const hour = s.eveningHour
+  const st = asObject(s.systemThresholds)
+  const ds = d.systemThresholds
   return {
     version: 1,
     skeleton: SKELETON_IDS.includes(s.skeleton as SkeletonId) ? (s.skeleton as SkeletonId) : d.skeleton,
@@ -59,7 +73,18 @@ export function withDefaults(loaded: unknown): Settings {
       hidden: text(hk.hidden, d.hotkeys.hidden),
       nextProfile: text(hk.nextProfile, d.hotkeys.nextProfile),
       focusPanel: text(hk.focusPanel, d.hotkeys.focusPanel),
+      quickNote: text(hk.quickNote, d.hotkeys.quickNote),
     },
+    systemThresholds: {
+      cpuPct: positive(st.cpuPct, ds.cpuPct),
+      cpuHoldSec: positive(st.cpuHoldSec, ds.cpuHoldSec),
+      ramPct: positive(st.ramPct, ds.ramPct),
+      gpuTempC: positive(st.gpuTempC, ds.gpuTempC),
+    },
+    timerSound: flag(s.timerSound, d.timerSound),
+    themeId: typeof s.themeId === 'string' && s.themeId ? s.themeId : null,
+    // Eski ayar dosyasinda alan yoksa Faz 1 kaydidir: modul eklemesi bir kez yapilir.
+    modulesVersion: typeof s.modulesVersion === 'number' ? s.modulesVersion : loaded === null || loaded === undefined ? d.modulesVersion : 1,
     autostart: flag(s.autostart, d.autostart),
     firstRunDone: flag(s.firstRunDone, d.firstRunDone),
   }

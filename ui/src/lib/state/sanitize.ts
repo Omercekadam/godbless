@@ -1,4 +1,4 @@
-import { MAX_PROFILES, type ModuleId, type ModuleSize, type Profile, type ProfilesState } from '../profiles/profiles'
+import { MAX_PROFILES, MODULE_IDS, type ModuleId, type ModuleSize, type Profile, type ProfilesState } from '../profiles/profiles'
 import type { Reminders, Snooze } from '../reminders/reminders'
 
 // Diskten gelen kayitlari eleman eleman temizler (inceleme M3): bozuk bir eleman tum belgeyi dusurmez,
@@ -21,7 +21,7 @@ export function sanitizeReminders(value: unknown): Reminders | null {
   return { pending: clean(value.pending), due: clean(value.due) }
 }
 
-const MODULES: readonly ModuleId[] = ['clock', 'notifications', 'media']
+const MODULES = MODULE_IDS
 const SIZES: readonly ModuleSize[] = ['s', 'm', 'l']
 const MIN_WIDTH = 320
 const MAX_WIDTH = 560
@@ -29,7 +29,7 @@ const DEFAULT_WIDTH = 400
 
 function profile(v: unknown): Profile | null {
   if (!isObject(v)) return null
-  const { id, name, perfMode, layout, screenId, edge, width, modules } = v
+  const { id, name, perfMode, layout, screenId, edge, width, modules, themeId } = v
   if (!isText(id) || !id || !isText(name)) return null
   if (perfMode !== 'normal' && perfMode !== 'game') return null
   if (layout !== 'strip' && layout !== 'full') return null
@@ -46,7 +46,8 @@ function profile(v: unknown): Profile | null {
   }
 
   const w = typeof width === 'number' && Number.isFinite(width) ? Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(width))) : DEFAULT_WIDTH
-  return { id, name: name.slice(0, 40), perfMode, layout, screenId, edge, width: w, modules: cleanModules }
+  const theme = isText(themeId) && themeId ? themeId : null
+  return { id, name: name.slice(0, 40), perfMode, layout, screenId, edge, width: w, modules: cleanModules, themeId: theme }
 }
 
 export function sanitizeProfiles(value: unknown): ProfilesState | null {

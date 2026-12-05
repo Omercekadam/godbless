@@ -9,7 +9,7 @@ public sealed record StoreReadResult(string? Json, bool RestoredFromBackup);
 // Yazma atomiktir (gecici dosya + yer degistirme) ve her yazmada bir onceki surum .bak olarak kalir.
 public sealed class JsonStore(string rootDirectory, int maxBytes = 1_048_576)
 {
-    public static IReadOnlyList<string> AllowedKeys { get; } = ["settings", "profiles", "rules", "snoozes"];
+    public static IReadOnlyList<string> AllowedKeys { get; } = ["settings", "profiles", "rules", "snoozes", "cards", "timer", "themes"];
 
     public StoreReadResult Read(string key)
     {

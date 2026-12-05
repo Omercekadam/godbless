@@ -12,6 +12,9 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        // `godbless notify ...`: calisan panele kart birakip cikar; kilit alinmaz, pencere acilmaz (spec 7.1).
+        if (args.Length > 0 && args[0] == "notify") return Notify.NotifyClient.Run(args[1..]);
+
         _restarted = args.Contains(RestartedFlag);
         using var mutex = new Mutex(initiallyOwned: true, @"Local\godbless", out var created);
         if (!created && !(_restarted && WaitForPreviousInstance(mutex))) return 0;

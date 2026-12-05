@@ -10,10 +10,11 @@ internal sealed class HotkeyService : NativeWindow, IDisposable
     public const string DefaultHidden = "Ctrl+Alt+H";
     public const string DefaultNextProfile = "Ctrl+Alt+P";
     public const string DefaultFocusPanel = "Ctrl+Alt+G";
+    public const string DefaultQuickNote = "Ctrl+Alt+N";
 
     private const int WM_HOTKEY = 0x0312;
     private const uint MOD_NOREPEAT = 0x4000;
-    private static readonly string[] Actions = ["hidden", "nextProfile", "focusPanel"];
+    private static readonly string[] Actions = ["hidden", "nextProfile", "focusPanel", "quickNote"];
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint modifiers, uint vk);
@@ -25,17 +26,17 @@ internal sealed class HotkeyService : NativeWindow, IDisposable
 
     public event Action<string>? Pressed;
 
-    public HotkeysStatusEvent Register(string hidden, string nextProfile, string focusPanel)
+    public HotkeysStatusEvent Register(string hidden, string nextProfile, string focusPanel, string quickNote)
     {
         UnregisterAll();
-        string[] bindings = [hidden, nextProfile, focusPanel];
-        var ok = new bool[3];
-        for (var i = 0; i < 3; i++)
+        string[] bindings = [hidden, nextProfile, focusPanel, quickNote];
+        var ok = new bool[Actions.Length];
+        for (var i = 0; i < Actions.Length; i++)
         {
             ok[i] = HotkeyParser.TryParse(bindings[i], out var hotkey)
                     && RegisterHotKey(Handle, i + 1, (uint)hotkey.Modifiers | MOD_NOREPEAT, (uint)hotkey.VirtualKey);
         }
-        return new HotkeysStatusEvent(ok[0], ok[1], ok[2]);
+        return new HotkeysStatusEvent(ok[0], ok[1], ok[2], ok[3]);
     }
 
     public void Dispose()
@@ -49,7 +50,7 @@ internal sealed class HotkeyService : NativeWindow, IDisposable
         if (m.Msg == WM_HOTKEY)
         {
             var id = (int)m.WParam;
-            if (id is >= 1 and <= 3) Pressed?.Invoke(Actions[id - 1]);
+            if (id >= 1 && id <= Actions.Length) Pressed?.Invoke(Actions[id - 1]);
             return;
         }
         base.WndProc(ref m);
@@ -57,6 +58,6 @@ internal sealed class HotkeyService : NativeWindow, IDisposable
 
     private void UnregisterAll()
     {
-        for (var id = 1; id <= 3; id++) UnregisterHotKey(Handle, id);
+        for (var id = 1; id <= Actions.Length; id++) UnregisterHotKey(Handle, id);
     }
 }
