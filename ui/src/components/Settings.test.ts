@@ -48,6 +48,17 @@ describe('settings', () => {
     expect(host.sent('shell.keyboard').map((m) => m.data.want)).toEqual([true, false])
   })
 
+  test('profiles stop at 20 so the tray menu keeps updating (M16)', async () => {
+    const { host, app } = await setup()
+    for (let i = 0; i < 30; i++) app.addProfile()
+
+    expect(app.state.profiles!.items).toHaveLength(20)
+    expect(host.sent('tray.setProfiles').at(-1)?.data.items).toHaveLength(20)
+    const { queryByText, container } = render(Settings, { app })
+    expect(queryByText('Profil ekle')).toBeNull()
+    expect(container.textContent).toContain('En fazla 20 profil')
+  })
+
   test('last profile cannot be deleted', async () => {
     const { app } = await setup()
     app.deleteProfile('oyun')

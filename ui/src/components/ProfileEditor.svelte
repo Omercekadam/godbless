@@ -1,5 +1,6 @@
 <script lang="ts">
   import { keyboardFocus } from '../lib/actions/keyboard'
+  import { MAX_PROFILES } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
 
   // Profil duzenleyici (spec 5.3, 5.4): ad, mod, serit/tam, ekran, kenar, genislik; ekle/sil; oyun profili.
@@ -80,10 +81,18 @@
       </div>
     </fieldset>
   {/each}
-  <button type="button" class="link" onclick={app.addProfile}>Profil ekle</button>
+  {#if profiles.items.length < MAX_PROFILES}
+    <button type="button" class="link" onclick={app.addProfile}>Profil ekle</button>
+  {:else}
+    <p class="muted">En fazla {MAX_PROFILES} profil</p>
+  {/if}
 </div>
 
 <style>
+  .muted {
+    margin: 0;
+    color: var(--muted);
+  }
   .profiles {
     display: flex;
     flex-direction: column;

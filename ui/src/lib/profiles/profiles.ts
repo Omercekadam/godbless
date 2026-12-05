@@ -5,6 +5,9 @@ import type { CommandMap, Edge, Layout, PerfModeName, Screen } from '../bridge/t
 export type ModuleId = 'clock' | 'notifications' | 'media'
 export type ModuleSize = 's' | 'm' | 'l'
 
+// Tepsi menusu en fazla 20 profil kabul eder (TraySetProfilesCommand); fazlasinda tepsi sessizce guncellenmez (inceleme M16).
+export const MAX_PROFILES = 20
+
 export type Profile = {
   id: string
   name: string

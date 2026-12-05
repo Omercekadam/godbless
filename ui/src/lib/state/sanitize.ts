@@ -1,4 +1,4 @@
-import type { ModuleId, ModuleSize, Profile, ProfilesState } from '../profiles/profiles'
+import { MAX_PROFILES, type ModuleId, type ModuleSize, type Profile, type ProfilesState } from '../profiles/profiles'
 import type { Reminders, Snooze } from '../reminders/reminders'
 
 // Diskten gelen kayitlari eleman eleman temizler (inceleme M3): bozuk bir eleman tum belgeyi dusurmez,
@@ -57,6 +57,7 @@ export function sanitizeProfiles(value: unknown): ProfilesState | null {
     if (p && !items.some((q) => q.id === p.id)) items.push(p)
   }
   if (items.length === 0) return null
+  items.splice(MAX_PROFILES)
   const known = (id: unknown): id is string => isText(id) && items.some((p) => p.id === id)
   return {
     activeId: known(value.activeId) ? value.activeId : items[0].id,

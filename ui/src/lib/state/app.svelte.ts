@@ -30,6 +30,7 @@ import {
   type ModuleSize,
   type Profile,
   type ProfilesState,
+  MAX_PROFILES,
 } from '../profiles/profiles'
 import {
   acknowledge,
@@ -412,7 +413,7 @@ export function createAppState(
   }
 
   function addProfile() {
-    if (!state.profiles) return
+    if (!state.profiles || state.profiles.items.length >= MAX_PROFILES) return
     const base = activeProfile(state.profiles)
     let n = state.profiles.items.length + 1
     while (state.profiles.items.some((p) => p.id === `profil-${n}`)) n++
