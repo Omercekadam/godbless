@@ -46,3 +46,6 @@ public sealed record TrayActionEvent(string Action, string? Id);
 public sealed record StoreDataEvent(string Key, string? Json, bool RestoredFromBackup);
 
 public sealed record PowerResumedEvent();
+
+// Cikis basladi: arayuz bekleyen kayitlari hemen gondermeli (inceleme M6).
+public sealed record AppExitingEvent();

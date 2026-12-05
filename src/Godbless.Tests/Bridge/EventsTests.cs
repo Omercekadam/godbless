@@ -26,6 +26,7 @@ public sealed class EventsTests
     public void Empty_event_has_empty_data_object()
     {
         Assert.Equal("{\"type\":\"power.resumed\",\"data\":{}}", EventEnvelope.Serialize("power.resumed", new PowerResumedEvent()));
+        Assert.Equal("{\"type\":\"app.exiting\",\"data\":{}}", EventEnvelope.Serialize("app.exiting", new AppExitingEvent()));
     }
 
     [Fact]

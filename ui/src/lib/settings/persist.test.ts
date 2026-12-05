@@ -45,6 +45,22 @@ describe('persist', () => {
     ])
   })
 
+  test('flush sends pending saves at once and cancels their timers (M6)', () => {
+    vi.useFakeTimers()
+    const { bridge, posted } = fakeBridge()
+    const persist = createPersist(bridge, 500)
+
+    persist.save('settings', { v: 1 })
+    persist.save('rules', { r: 1 })
+    persist.flush()
+    expect(posted.map((p) => p.data.key)).toEqual(['settings', 'rules'])
+
+    vi.advanceTimersByTime(1000)
+    expect(posted).toHaveLength(2)
+    persist.flush()
+    expect(posted).toHaveLength(2)
+  })
+
   test('persist load parses stored json', async () => {
     const { bridge } = fakeBridge(() => ({ json: '{"a":1}', restoredFromBackup: false }))
 

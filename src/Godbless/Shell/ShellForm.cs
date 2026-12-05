@@ -109,6 +109,8 @@ internal sealed class ShellForm : Form, IEventSink
 
     public void MarkUiReady() => _uiReady = true;
 
+    public bool IsUiReady => _uiReady;
+
     public void Send<T>(string type, T data)
     {
         var json = EventEnvelope.Serialize(type, data);

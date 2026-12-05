@@ -57,10 +57,12 @@ export type EventMap = {
   'tray.action': { action: 'profile' | 'hidden' | 'settings'; id: string | null }
   'store.data': { key: StoreKey; json: string | null; restoredFromBackup: boolean }
   'power.resumed': Record<string, never>
+  'app.exiting': Record<string, never>
 }
 
 export type CommandMap = {
   'ui.ready': Record<string, never>
+  'app.exitReady': Record<string, never>
   'app.focus': { aumid: string }
   'media.command': { action: 'playPause' | 'next' | 'previous'; sessionId: string }
   'shell.apply': { screenId: string; layout: Layout; edge: Edge; width: number }

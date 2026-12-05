@@ -6,11 +6,22 @@ export type LoadResult<T> = { value: T | null; restoredFromBackup: boolean }
 export type Persist = {
   load<T>(key: StoreKey): Promise<LoadResult<T>>
   save(key: StoreKey, value: unknown): void
+  // Bekleyen yazmalari hemen gonderir (cikista; inceleme M6).
+  flush(): void
 }
 
 // Depo anahtarlarini cekirdek uzerinden okur/yazar; yazmalar anahtar basina debounceMs geciktirilir (son deger kazanir).
 export function createPersist(bridge: Bridge, debounceMs = 500): Persist {
   const timers = new Map<StoreKey, ReturnType<typeof setTimeout>>()
+  const pending = new Map<StoreKey, unknown>()
+
+  const write = (key: StoreKey) => {
+    clearTimeout(timers.get(key))
+    timers.delete(key)
+    const value = pending.get(key)
+    pending.delete(key)
+    bridge.send('store.save', { key, json: JSON.stringify(value) })
+  }
 
   return {
     load<T>(key: StoreKey) {
@@ -32,15 +43,12 @@ export function createPersist(bridge: Bridge, debounceMs = 500): Persist {
       })
     },
     save(key, value) {
-      const pending = timers.get(key)
-      if (pending) clearTimeout(pending)
-      timers.set(
-        key,
-        setTimeout(() => {
-          timers.delete(key)
-          bridge.send('store.save', { key, json: JSON.stringify(value) })
-        }, debounceMs),
-      )
+      clearTimeout(timers.get(key))
+      pending.set(key, value)
+      timers.set(key, setTimeout(() => write(key), debounceMs))
+    },
+    flush() {
+      for (const key of [...pending.keys()]) write(key)
     },
   }
 }

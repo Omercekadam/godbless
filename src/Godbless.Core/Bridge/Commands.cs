@@ -12,6 +12,12 @@ public sealed record UiReadyCommand() : ICommand
     public bool IsValid() => true;
 }
 
+// "app.exiting" cevabi: arayuz bekleyen kayitlari gonderdi (inceleme M6).
+public sealed record AppExitReadyCommand() : ICommand
+{
+    public bool IsValid() => true;
+}
+
 public sealed record AppFocusCommand(string Aumid) : ICommand
 {
     public bool IsValid() => Aumid.Length is >= 1 and <= 256;

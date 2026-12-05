@@ -24,6 +24,20 @@ internal sealed class AppHost : ApplicationContext
     {
         var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "godbless");
         Log = new RollingLog(Path.Combine(root, "logs"));
+        // Cikista arayuz bekleyen kayitlari gondersin diye kisa el sikisma (inceleme M6).
+        _exit = new ExitHandshake(
+            askUi: () =>
+            {
+                Events.Send("app.exiting", new AppExitingEvent());
+                _exitTimer.Start();
+            },
+            exit: ExitThread);
+        _exitTimer.Tick += (_, _) =>
+        {
+            _exitTimer.Stop();
+            if (_exit.Pending) Log.Warn("Arayuz cikisa cevap vermedi; beklemeden cikiliyor");
+            _exit.TimedOut();
+        };
         Store = new JsonStore(Path.Combine(root, "data"));
         Shell = new ShellForm(Log, Router);
         Placement = new PlacementController(Shell, Shell, Log);
@@ -34,6 +48,11 @@ internal sealed class AppHost : ApplicationContext
             Shell.MarkUiReady();
             Placement.SendScreens();
             UiReady?.Invoke();
+            return Task.CompletedTask;
+        });
+        Router.Register<AppExitReadyCommand>("app.exitReady", _ =>
+        {
+            _exit.UiDone();
             return Task.CompletedTask;
         });
         Router.Register<ShellApplyCommand>("shell.apply", c =>
@@ -175,7 +194,7 @@ internal sealed class AppHost : ApplicationContext
             onAction: (action, id) => Events.Send("tray.action", new TrayActionEvent(action, id)),
             onPause: SetAutoPaused,
             onBringToFront: Shell.BringToFrontNoActivate,
-            onExit: ExitThread);
+            onExit: RequestExit);
         Router.Register<TraySetProfilesCommand>("tray.setProfiles", c =>
         {
             _tray.SetProfiles(c.Items, c.ActiveId);
@@ -188,13 +207,18 @@ internal sealed class AppHost : ApplicationContext
         });
         Placement.VisibilityChanged += visible => _tray.SetTip(visible ? null : "Panel gizli: ekran bağlı değil");
         Shell.UiStopped += () => _tray.SetTip("Arayüz durdu, yeniden başlatın");
-        Shell.CloseRequested += ExitThread;
+        Shell.CloseRequested += RequestExit;
 
         _ = Shell.InitializeAsync().ContinueWith(
             t => Log.Error("Arayuz baslatilamadi", t.Exception?.GetBaseException()),
             TaskContinuationOptions.OnlyOnFaulted); // beklenmeyen hata da kayda dussun (inceleme M4)
         Log.Info("godbless basladi");
     }
+
+    private readonly ExitHandshake _exit;
+    private readonly System.Windows.Forms.Timer _exitTimer = new() { Interval = (int)ExitHandshake.Timeout.TotalMilliseconds };
+
+    private void RequestExit() => _exit.Request(Shell.IsUiReady);
 
     private readonly GameDetector _game = new(GameDetector.DefaultExceptions, TimeSpan.FromSeconds(5));
     private readonly System.Windows.Forms.Timer _gameTimer = new() { Interval = 1000 };
@@ -301,6 +325,7 @@ internal sealed class AppHost : ApplicationContext
     {
         Log.Info("godbless kapaniyor");
         _gameTimer.Dispose();
+        _exitTimer.Dispose();
         _tray.Dispose();
         _hotkeys.Dispose();
         Media.Dispose();

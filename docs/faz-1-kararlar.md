@@ -92,7 +92,7 @@ Faz 1 plan yurutmesi (2026-10-26 - 2026-11-25) sirasinda yurutucunun kullanici a
 - ~~M3~~ **(duzeltildi 2026-11-25/28)** M3 kayitli JSON yuzeysel dogrulaniyor (NaN until → 0 ms dongusu, gecersiz genislik/screenId, sig withDefaults); profiles/rules/snoozes'a version alani yok
 - ~~M4~~ **(duzeltildi 2026-11-25/28)** M4 store.load yalnizca IOException yakaliyor; InitializeAsync disindaki hatalar kayda dusmuyor (panel bos/gorunmez kalabilir)
 - ~~M5~~ **(duzeltildi 2026-11-25/28)** M5 24 sa'ten eski kartlar acilista 60 sn'ye kadar gorunur (snapshot sonrasi sweep yok)
-- M6 500 ms kayit gecikmesi cikis/cokmede son degisikligi kaybettirebilir
+- ~~M6~~ **(duzeltildi 2026-12-05: cikista app.exiting/app.exitReady el sikismasi, 1,5 sn sinir; cokmede kayip hala mumkun)** M6 500 ms kayit gecikmesi cikis/cokmede son degisikligi kaybettirebilir
 - ~~M7~~ **(duzeltildi 2026-12-05: clampToViewport, form acilinca yeniden kistirilir)** M7 kart menusu ekran sinirina kistirilmiyor
 - ~~M8~~ **(duzeltildi 2026-11-25/28)** M8 odakli alan blur olmadan kaldirilirsa klavye modu acik kalabilir
 - ~~M9~~ **(duzeltildi 2026-12-05: modulde uyari + "Coz"; unspecified "henuz verilmedi"; cekirdek bildirmeden uyari yok)** M9 bildirim modulu yalnizca denied'da uyariyor, "Coz" dugmesi yok; unspecified'da yaniltici bos mesaj

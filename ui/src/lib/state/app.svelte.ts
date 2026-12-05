@@ -246,6 +246,11 @@ export function createAppState(
           else if (d.id) selectProfile(d.id)
         }),
       ),
+      // Cikis: bekleyen kayitlar hemen gonderilir, sonra cekirdege cevap verilir (inceleme M6).
+      bridge.on('app.exiting', () => {
+        persist.flush()
+        bridge.send('app.exitReady', {})
+      }),
       bridge.on('power.resumed', () =>
         whenLoaded(() => {
           // Uykudan uyanma: saat sicramis olabilir (gozden gecirme 3).

@@ -62,6 +62,23 @@ describe('app state', () => {
     expect(app.state.reminders.pending).toHaveLength(0)
   })
 
+  test('app.exiting flushes pending saves before answering (review M6)', async () => {
+    const host = fakeHost()
+    app = createAppState(host.bridge, createPersist(host.bridge, 60_000), () => T0)
+    await app.start()
+    await flush()
+    app.setPriority(cardKey('WhatsApp', 'Ali'), 'important')
+    expect(host.sent('store.save')).toHaveLength(0)
+
+    host.emit('app.exiting', {})
+    await flush()
+
+    const types = host.posted.map((p) => p.type)
+    const lastSave = types.lastIndexOf('store.save')
+    expect(lastSave).toBeGreaterThanOrEqual(0)
+    expect(types.indexOf('app.exitReady')).toBeGreaterThan(lastSave)
+  })
+
   test('power.resumed re-evaluates due snoozes', async () => {
     const clock = { now: T0 }
     const { host, app } = await started(clock)
