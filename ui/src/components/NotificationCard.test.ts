@@ -23,7 +23,7 @@ function card(opts: Partial<Card> = {}): Card {
   }
 }
 
-const base = { now: T0 + 12 * 60_000, level: 'fresh' as const, priority: 'normal' as const, hidden: false, onOpen: () => {}, onMenu: () => {} }
+const base = { now: T0 + 12 * 60_000, level: 'fresh' as const, priority: 'normal' as const, hidden: false, onOpen: () => {}, onMenu: () => {}, onDismiss: () => {} }
 
 describe('NotificationCard', () => {
   test('message text is rendered as plain text', () => {
@@ -56,12 +56,24 @@ describe('NotificationCard', () => {
   test('click and context menu call handlers with the card key', async () => {
     const onOpen = vi.fn()
     const onMenu = vi.fn()
-    const { getByRole } = render(NotificationCard, { ...base, card: card(), onOpen, onMenu })
+    const { container } = render(NotificationCard, { ...base, card: card(), onOpen, onMenu })
+    const open = container.querySelector('button.open')!
 
-    await fireEvent.click(getByRole('button'))
-    await fireEvent.contextMenu(getByRole('button'))
+    await fireEvent.click(open)
+    await fireEvent.contextMenu(open)
 
     expect(onOpen).toHaveBeenCalledWith(cardKey('WhatsApp', 'Ali'))
     expect(onMenu).toHaveBeenCalled()
+  })
+
+  test('close button dismisses without opening the app (spec 6.6, inceleme M13)', async () => {
+    const onOpen = vi.fn()
+    const onDismiss = vi.fn()
+    const { getByRole } = render(NotificationCard, { ...base, card: card(), onOpen, onDismiss })
+
+    await fireEvent.click(getByRole('button', { name: 'Ali kartını kapat' }))
+
+    expect(onDismiss).toHaveBeenCalledWith(cardKey('WhatsApp', 'Ali'))
+    expect(onOpen).not.toHaveBeenCalled()
   })
 })

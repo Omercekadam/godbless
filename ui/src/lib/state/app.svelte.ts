@@ -77,7 +77,8 @@ export function createAppState(
     hidden: readHidden(),
     rescue: false,
     autoPaused: false,
-    access: 'unspecified' as EventMap['notifications.access']['status'],
+    // 'unknown': cekirdek henuz bildirmedi; uyari gosterilmez (inceleme M9).
+    access: 'unknown' as EventMap['notifications.access']['status'] | 'unknown',
     shellVisible: true,
     restoredFromBackup: false,
     hotkeyStatus: { hidden: true, nextProfile: true, focusPanel: true },

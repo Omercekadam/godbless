@@ -14,6 +14,7 @@
     reminder = false,
     onOpen,
     onMenu,
+    onDismiss,
   }: {
     card: Card
     now: number
@@ -23,6 +24,7 @@
     reminder?: boolean
     onOpen: (key: string) => void
     onMenu: (event: MouseEvent, key: string) => void
+    onDismiss: (key: string) => void
   } = $props()
 
   const preview = $derived(
@@ -30,43 +32,84 @@
   )
 </script>
 
-<button
-  type="button"
+<!-- Kart ve kapat dugmesi kardes: ic ice dugme gecersiz HTML olur. × uzerine gelince bekleme suresinin yerini alir (spec 6.6, inceleme M13). -->
+<div
   class="card"
   class:important={priority === 'important'}
   class:old={level === 'old'}
   data-card
-  onclick={() => onOpen(card.key)}
+  role="presentation"
   oncontextmenu={(event) => {
     event.preventDefault()
     onMenu(event, card.key)
   }}
 >
-  <span class="row">
-    <span class="app" aria-hidden="true">{card.app.slice(0, 1)}</span>
-    <span class="name">{card.conversation}</span>
-    {#if card.count > 1}<span class="count num">· {card.count}</span>{/if}
-    <span class="wait num" class:warn={level === 'waiting'}>{formatWaiting(now - card.firstAt)}</span>
-  </span>
-  {#if reminder}<span class="tag">Hatırlatma</span>{/if}
-  {#if preview}<span class="preview">{preview}</span>{/if}
-</button>
+  <button type="button" class="open" onclick={() => onOpen(card.key)}>
+    <span class="row">
+      <span class="app" aria-hidden="true">{card.app.slice(0, 1)}</span>
+      <span class="name">{card.conversation}</span>
+      {#if card.count > 1}<span class="count num">· {card.count}</span>{/if}
+      <span class="wait num" class:warn={level === 'waiting'}>{formatWaiting(now - card.firstAt)}</span>
+    </span>
+    {#if reminder}<span class="tag">Hatırlatma</span>{/if}
+    {#if preview}<span class="preview">{preview}</span>{/if}
+  </button>
+  <button
+    type="button"
+    class="close"
+    aria-label="{card.conversation} kartını kapat"
+    title="Kapat"
+    onclick={() => onDismiss(card.key)}>×</button
+  >
+</div>
 
 <style>
   .card {
+    position: relative;
+    border-left: 3px solid transparent;
+  }
+  .open {
     display: flex;
     flex-direction: column;
     gap: 2px;
     width: 100%;
     padding: 8px 10px;
     border: 0;
-    border-left: 3px solid transparent;
     border-radius: 0;
     background: transparent;
     color: var(--text);
     font: inherit;
     text-align: left;
     cursor: pointer;
+  }
+  .close {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 16px;
+    line-height: 24px;
+    cursor: pointer;
+    opacity: 0;
+  }
+  .close:hover {
+    background: color-mix(in srgb, var(--text) 10%, transparent);
+    color: var(--text);
+  }
+  .card:hover .close,
+  .card:focus-within .close {
+    opacity: 1;
+  }
+  .card:hover .wait,
+  .card:focus-within .wait {
+    visibility: hidden;
   }
   .card:hover {
     background: color-mix(in srgb, var(--text) 5%, transparent);

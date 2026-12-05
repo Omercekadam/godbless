@@ -67,4 +67,35 @@ describe('NotificationsModule', () => {
 
     expect(container.textContent).toContain('Bekleyen bir şey yok')
   })
+
+  test('close button removes the card without focusing the app', async () => {
+    const { host, app } = await setup([{ title: 'Ahmet', at: T0 }])
+    const { getByRole, queryByText } = render(NotificationsModule, { app, size: 'l', layout: 'full' })
+
+    await fireEvent.click(getByRole('button', { name: 'Ahmet kartını kapat' }))
+
+    expect(queryByText('Ahmet')).toBeNull()
+    expect(host.sent('app.focus')).toHaveLength(0)
+  })
+
+  test.each([
+    ['denied', 'Bildirim erişimi kapalı'],
+    ['unspecified', 'Bildirim erişimi henüz verilmedi'],
+  ] as const)('access %s shows a warning with a fix button instead of the empty line (M9)', async (status, text) => {
+    const { host, app } = await setup([])
+    host.emit('notifications.access', { status })
+    const { container, getByText } = render(NotificationsModule, { app, size: 'l', layout: 'full' })
+
+    expect(container.textContent).toContain(text)
+    expect(container.textContent).not.toContain('Bekleyen bir şey yok')
+    await fireEvent.click(getByText('Çöz'))
+    expect(host.sent('system.openNotificationSettings')).toHaveLength(1)
+  })
+
+  test('no warning before the core reports access', async () => {
+    const { container } = render(NotificationsModule, { app: (await setup([])).app, size: 'l', layout: 'full' })
+
+    expect(container.textContent).not.toContain('erişimi')
+    expect(container.textContent).toContain('Bekleyen bir şey yok')
+  })
 })

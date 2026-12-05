@@ -67,6 +67,8 @@
     if (!Number.isFinite(value) || value <= 0) return
     app.updateSettings({ thresholds: { ...s.thresholds, [field]: Math.round(value * unit) } })
   }
+  const accessOff = $derived(app.state.access === 'denied' || app.state.access === 'unspecified')
+  const accessText = $derived(app.state.access === 'denied' ? 'Bildirim erişimi kapalı' : 'Bildirim erişimi henüz verilmedi')
 </script>
 
 <div class="settings">
@@ -75,12 +77,12 @@
     <button type="button" class="link" onclick={app.closeSettings}>Kapat</button>
   </header>
 
-  {#if app.state.access !== 'allowed' || whatsappPreviewOff}
+  {#if accessOff || whatsappPreviewOff}
     <section>
       <h3>Kurulum</h3>
-      {#if app.state.access !== 'allowed'}
+      {#if accessOff}
         <p class="row">
-          <span class="muted">Bildirim erişimi kapalı</span>
+          <span class="muted">{accessText}</span>
           <button type="button" class="link" onclick={app.openNotificationSettings}>Çöz</button>
         </p>
       {/if}

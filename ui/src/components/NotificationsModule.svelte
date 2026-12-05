@@ -22,14 +22,20 @@
     reminders.length + view.important.length + view.normal.length + view.old.length + view.silent.conversations === 0,
   )
 
+  // Erisim yokken "Bekleyen bir sey yok" yaniltici olur; uyari ve "Coz" gosterilir (inceleme M9).
+  const accessOff = $derived(app.state.access === 'denied' || app.state.access === 'unspecified')
+
   let menu = $state<{ key: string; x: number; y: number } | null>(null)
 
   const openMenu = (event: MouseEvent, key: string) => (menu = { key, x: event.clientX, y: event.clientY })
 </script>
 
 <section class="module">
-  {#if app.state.access !== 'allowed' && app.state.access !== 'unspecified'}
-    <p class="note">Bildirim erişimi kapalı</p>
+  {#if accessOff}
+    <p class="note access">
+      <span>{app.state.access === 'denied' ? 'Bildirim erişimi kapalı' : 'Bildirim erişimi henüz verilmedi'}</span>
+      <button type="button" class="link" onclick={app.openNotificationSettings}>Çöz</button>
+    </p>
   {/if}
 
   {#each reminders as item (item.snooze.key)}
@@ -43,6 +49,7 @@
         reminder
         onOpen={app.openCard}
         onMenu={openMenu}
+        onDismiss={app.dismissCard}
       />
     {:else}
       <button type="button" class="reminder" data-card onclick={() => app.dismissCard(item.snooze.key)}>
@@ -61,6 +68,7 @@
       hidden={app.state.hidden}
       onOpen={app.openCard}
       onMenu={openMenu}
+      onDismiss={app.dismissCard}
     />
   {/each}
 
@@ -73,6 +81,7 @@
       hidden={app.state.hidden}
       onOpen={app.openCard}
       onMenu={openMenu}
+      onDismiss={app.dismissCard}
     />
   {/each}
 
@@ -91,6 +100,7 @@
         hidden={app.state.hidden}
         onOpen={app.openCard}
         onMenu={openMenu}
+        onDismiss={app.dismissCard}
       />
     {/each}
   {/if}
@@ -99,7 +109,7 @@
     <p class="silent num">Sessiz: {view.silent.conversations} sohbet · {view.silent.messages} mesaj</p>
   {/if}
 
-  {#if empty}
+  {#if empty && !accessOff}
     <p class="empty">Bekleyen bir şey yok</p>
   {/if}
 </section>
@@ -141,6 +151,19 @@
     color: var(--text);
     font: inherit;
     text-align: left;
+    cursor: pointer;
+  }
+  .access {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+  }
+  .link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
     cursor: pointer;
   }
   .tag {
