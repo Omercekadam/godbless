@@ -1,3 +1,4 @@
+using Godbless.Audio;
 using Godbless.Core.Bridge;
 using Godbless.Core.Game;
 using Godbless.Core.Logging;
@@ -16,6 +17,7 @@ using Godbless.Core.Shell;
 using Godbless.Notifications;
 using Godbless.Core.Store;
 using Godbless.Shell;
+using Godbless.Shortcuts;
 
 namespace Godbless;
 
@@ -165,6 +167,23 @@ internal sealed class AppHost : ApplicationContext
         });
         _notify = new NotifyServer(Events, Log);
 
+        // Faz 3: ses paneli ve kisayol paneli.
+        _audio = new AudioService(Events, Log, () => _appliedMode == PerfMode.Game);
+        UiReady += _audio.OnUiReady;
+        Router.Register<AudioSubscribeCommand>("audio.subscribe", c => Done(() => _audio.Subscribe(c.On)));
+        Router.Register<AudioSetDefaultCommand>("audio.setDefault", c => Done(() => _audio.SetDefault(c.DeviceId)));
+        Router.Register<AudioSetVolumeCommand>("audio.setVolume", c => Done(() => _audio.SetVolume(c.Target, c.AppId, c.Volume)));
+        Router.Register<AudioSetMuteCommand>("audio.setMute", c => Done(() => _audio.SetMute(c.Target, c.AppId, c.Muted)));
+        _shortcuts = new ShortcutService(Path.Combine(root, "data"), Events, Log, _audio, Shell);
+        UiReady += _shortcuts.SendList;
+        Router.Register<ShortcutIdCommand>("shortcuts.run", c => Done(() => _shortcuts.Run(c.Id)));
+        Router.Register<ShortcutIdCommand>("shortcuts.remove", c => Done(() => _shortcuts.Remove(c.Id)));
+        Router.Register<ShortcutsPickCommand>("shortcuts.pick", c => Done(() => _shortcuts.Pick(c.Kind)));
+        Router.Register<ShortcutsAddSiteCommand>("shortcuts.addSite", c => Done(() => _shortcuts.AddSite(c.Name, c.Url)));
+        Router.Register<ShortcutsAddActionCommand>("shortcuts.addAction", c => Done(() => _shortcuts.AddAction(c.Action)));
+        Router.Register<ShortcutsRenameCommand>("shortcuts.rename", c => Done(() => _shortcuts.Rename(c.Id, c.Name)));
+        Router.Register<ShortcutsMoveCommand>("shortcuts.move", c => Done(() => _shortcuts.Move(c.Id, c.Index)));
+
         _launcher = new AppLauncher(KnownAumids, Log);
         Router.Register<AppFocusCommand>("app.focus", c =>
         {
@@ -244,6 +263,14 @@ internal sealed class AppHost : ApplicationContext
     private readonly AppLauncher _launcher;
     private readonly MonitorHub _monitors;
     private readonly NotifyServer _notify;
+    private readonly AudioService _audio;
+    private readonly ShortcutService _shortcuts;
+
+    private static Task Done(Action action)
+    {
+        action();
+        return Task.CompletedTask;
+    }
     private readonly HotkeyService _hotkeys = new();
     private readonly TrayMenu _tray;
     private GameState _lastGame = new(false, null);
@@ -351,6 +378,7 @@ internal sealed class AppHost : ApplicationContext
         Media.Dispose();
         _monitors.Dispose();
         _notify.Dispose();
+        _audio.Dispose();
         Notifications.Dispose();
         Placement.Dispose();
         Shell.Dispose(); // AppBar'i da birakir

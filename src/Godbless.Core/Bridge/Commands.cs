@@ -122,3 +122,68 @@ public sealed record MonitorSetCommand(bool System, bool Top, bool Network, bool
 {
     public bool IsValid() => true;
 }
+
+// --- Faz 3: ses ---
+
+public sealed record AudioSubscribeCommand(bool On) : ICommand
+{
+    public bool IsValid() => true;
+}
+
+// Cihaz kimligi cekirdekte o anki listeyle de karsilastirilir.
+public sealed record AudioSetDefaultCommand(string DeviceId) : ICommand
+{
+    public bool IsValid() => DeviceId.Length is >= 1 and <= 512;
+}
+
+public sealed partial record AudioSetVolumeCommand(string Target, string? AppId, double Volume) : ICommand
+{
+    public bool IsValid() => Target is "output" or "input" or "app" && double.IsFinite(Volume) && Volume is >= 0 and <= 1 && AppIdOk(Target, AppId);
+
+    internal static bool AppIdOk(string target, string? appId) =>
+        target == "app" ? appId is not null && Pid().IsMatch(appId) : appId is null;
+
+    [GeneratedRegex("^[0-9]{1,10}$")]
+    private static partial Regex Pid();
+}
+
+public sealed record AudioSetMuteCommand(string Target, string? AppId, bool Muted) : ICommand
+{
+    public bool IsValid() => Target is "output" or "input" or "app" && AudioSetVolumeCommand.AppIdOk(Target, AppId);
+}
+
+// --- Faz 3: kisayollar (yalnizca kimlik, yol yok; spec 9) ---
+
+public sealed partial record ShortcutIdCommand(string Id) : ICommand
+{
+    public bool IsValid() => IdPattern().IsMatch(Id);
+
+    [GeneratedRegex("^k[0-9]{1,6}$")]
+    internal static partial Regex IdPattern();
+}
+
+// Uygulama/klasor/betik: cekirdek Windows dosya seciciyi acar; yol arayuzden gelmez.
+public sealed record ShortcutsPickCommand(string Kind) : ICommand
+{
+    public bool IsValid() => Kind is "app" or "folder" or "script";
+}
+
+public sealed record ShortcutsAddSiteCommand(string Name, string Url) : ICommand
+{
+    public bool IsValid() => Name.Length <= Shortcuts.ShortcutRules.MaxName && Shortcuts.ShortcutRules.IsValidUrl(Url, out _);
+}
+
+public sealed record ShortcutsAddActionCommand(string Action) : ICommand
+{
+    public bool IsValid() => Shortcuts.ShortcutRules.Actions.Contains(Action);
+}
+
+public sealed record ShortcutsRenameCommand(string Id, string Name) : ICommand
+{
+    public bool IsValid() => ShortcutIdCommand.IdPattern().IsMatch(Id) && Name.Trim().Length is >= 1 and <= Shortcuts.ShortcutRules.MaxName;
+}
+
+public sealed record ShortcutsMoveCommand(string Id, int Index) : ICommand
+{
+    public bool IsValid() => ShortcutIdCommand.IdPattern().IsMatch(Id) && Index is >= 0 and < Shortcuts.ShortcutRules.MaxItems;
+}

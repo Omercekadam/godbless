@@ -7,9 +7,13 @@ public sealed record StoreReadResult(string? Json, bool RestoredFromBackup);
 
 // Ayarlar, profiller, kurallar ve ertelemeler icin anahtar basina bir JSON dosyasi.
 // Yazma atomiktir (gecici dosya + yer degistirme) ve her yazmada bir onceki surum .bak olarak kalir.
-public sealed class JsonStore(string rootDirectory, int maxBytes = 1_048_576)
+// Kopru uzerinden yalnizca AllowedKeys yazilabilir; cekirdege ozel dosyalar (kisayollar) ayri bir ornekle, kendi anahtar
+// listesiyle tutulur ki arayuz onlara yazamasin (spec 9: kisayollar yalnizca kimlikle calisir).
+public sealed class JsonStore(string rootDirectory, int maxBytes = 1_048_576, IReadOnlyList<string>? keys = null)
 {
     public static IReadOnlyList<string> AllowedKeys { get; } = ["settings", "profiles", "rules", "snoozes", "cards", "timer", "themes"];
+
+    private readonly IReadOnlyList<string> _keys = keys ?? AllowedKeys;
 
     public StoreReadResult Read(string key)
     {
@@ -41,9 +45,9 @@ public sealed class JsonStore(string rootDirectory, int maxBytes = 1_048_576)
 
     private string PathFor(string key) => Path.Combine(rootDirectory, key + ".json");
 
-    private static void EnsureAllowed(string key)
+    private void EnsureAllowed(string key)
     {
-        if (!AllowedKeys.Contains(key)) throw new ArgumentException($"Bilinmeyen anahtar: {key}", nameof(key));
+        if (!_keys.Contains(key)) throw new ArgumentException($"Bilinmeyen anahtar: {key}", nameof(key));
     }
 
     private static bool TryReadValid(string path, out string? json)

@@ -1,4 +1,6 @@
+using Godbless.Core.Audio;
 using Godbless.Core.Monitoring;
+using Godbless.Core.Shortcuts;
 using Godbless.Core.Notifications;
 using Godbless.Core.Shell;
 
@@ -70,3 +72,13 @@ public sealed record PrivacyInUseEvent(IReadOnlyList<string> Microphone, IReadOn
 public sealed record ClaudeSessionsEvent(IReadOnlyList<ClaudeSession> Items);
 
 public sealed record LocalNotifyEvent(string Title, string Text, string App);
+
+// --- Faz 3 ---
+
+public sealed record AudioStateEvent(
+    IReadOnlyList<AudioDevice> Outputs,
+    AudioEndpoint? Output,
+    AudioEndpoint? Input,
+    IReadOnlyList<AudioApp> Apps);
+
+public sealed record ShortcutsListEvent(IReadOnlyList<ShortcutView> Items);
