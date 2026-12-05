@@ -15,7 +15,7 @@ export type Settings = {
   timerSound: boolean
   // Ozel tema (spec 8.4); null: secili iskeletin kendi renkleri. Profil kendi temasini secebilir.
   themeId: string | null
-  // Faz 2 modulleri var olan profillere bir kez eklenir (2). 
+  // Yeni fazin modulleri var olan profillere bir kez eklenir (2: Faz 2, 3: Faz 3).
   modulesVersion: number
   // Kayit defterine ancak ilk acilista kullanici onaylayinca yazilir.
   autostart: boolean
@@ -33,7 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   systemThresholds: DEFAULT_SYSTEM_THRESHOLDS,
   timerSound: false,
   themeId: null,
-  modulesVersion: 2,
+  modulesVersion: 3,
   autostart: false,
   firstRunDone: false,
 }

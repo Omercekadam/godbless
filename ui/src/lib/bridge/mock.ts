@@ -38,6 +38,27 @@ export function mockTransport(): Transport {
         emit('perf.mode', { mode: 'normal' })
         emit('auto.paused', { paused: false })
         emit('privacy.inUse', { microphone: ['Discord'], webcam: [] })
+        emit('audio.state', {
+          outputs: [
+            { id: 'kulaklik', name: 'Kulaklık (USB Audio)', isDefault: true },
+            { id: 'monitor', name: 'Hoparlör (NVIDIA High Definition Audio)', isDefault: false },
+          ],
+          output: { id: 'kulaklik', name: 'Kulaklık (USB Audio)', volume: 0.42, muted: false },
+          input: { id: 'mik', name: 'Mikrofon (USB Audio)', volume: 0.8, muted: false },
+          apps: [
+            { id: '101', name: 'Discord', volume: 0.7, muted: false },
+            { id: '202', name: 'Spotify', volume: 0.35, muted: false },
+          ],
+        })
+        emit('shortcuts.list', {
+          items: [
+            { id: 'k1', name: 'Spotify', kind: 'app', detail: 'Spotify.exe' },
+            { id: 'k2', name: 'İndirilenler', kind: 'folder', detail: 'Downloads' },
+            { id: 'k3', name: 'github.com', kind: 'site', detail: 'github.com' },
+            { id: 'k4', name: 'Yedekle', kind: 'script', detail: 'yedek.ps1' },
+            { id: 'k5', name: 'Kilitle', kind: 'action', detail: '' },
+          ],
+        })
         emit('claude.sessions', { items: [{ id: 'ornek', project: 'godbless', status: 'idle', since: now - 7 * 60_000 }] })
         let cpu = 18
         const tick = () => {

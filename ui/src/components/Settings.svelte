@@ -7,6 +7,7 @@
   import { SKELETONS } from '../lib/theme/skeletons'
   import type { SkeletonId } from '../lib/theme/types'
   import ProfileEditor from './ProfileEditor.svelte'
+  import ShortcutsEditor from './ShortcutsEditor.svelte'
   import ThemeEditor from './ThemeEditor.svelte'
 
   // Ayarlar (spec 5–8): profiller, tema, bildirimler, oyun istisnalari, kisayollar, Windows ile baslama, kurulum.
@@ -192,6 +193,11 @@
       <input type="checkbox" checked={s.timerSound} onchange={(e) => app.updateSettings({ timerSound: e.currentTarget.checked })} />
       <span>Zamanlayıcı bitince kısa ses</span>
     </label>
+  </section>
+
+  <section>
+    <h3>Kısayol paneli</h3>
+    <ShortcutsEditor {app} />
   </section>
 
   <section>
