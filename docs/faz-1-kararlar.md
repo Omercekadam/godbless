@@ -101,7 +101,7 @@ Faz 1 plan yurutmesi (2026-10-26 - 2026-11-25) sirasinda yurutucunun kullanici a
 - ~~M12~~ **(duzeltildi 2026-12-05: tek satir metin sayilir, sohbet adi uygulama adi)** M12 tek satirli bildirimde o satir sohbet adi olur; erteleme/oncelikte rules/snoozes'a yazilabilir (plan sorunu)
 - ~~M13~~ **(duzeltildi 2026-12-05: uzerine gelince bekleme suresinin yerinde ×)** M13 kartlarda gorunur × yok (sag tik "Kapat"; spec 6.6)
 - ~~M14~~ **(duzeltildi 2026-11-25/28)** M14 RollingLog yalnizca IOException yakaliyor; OnFatal icinde yetki hatasi yeniden baslatmayi bozar
-- M15 surukleme fiziksel sol tusu okuyor (tuslari degistirilmis farede hemen birakir)
+- ~~M15~~ **(duzeltildi 2026-12-05: SM_SWAPBUTTON ile birincil tus; elle denenmedi, sistem ayari degistirilmedi)** M15 surukleme fiziksel sol tusu okuyor (tuslari degistirilmis farede hemen birakir)
 - ~~M16~~ **(duzeltildi 2026-12-05: en fazla 20 profil; ekle dugmesi yerine not, bozuk kayit 20ye kirpilir)** M16 20'den fazla profilde tepsi sessizce guncellenmez (UI sinirlamiyor)
 - notlar — Web varsayilanlari sayi-dizgi ve buyuk/kucuk harf duyarsiz eslestirme kabul ediyor; dizilerde null eleman NRE olarak kayda dusuyor; OnFatal hayalet tepsi simgesi; VisibilityChanged "Arayuz durdu" ipucunu eziyor; README "sabitle" / menu "Onemli yap"; yalnizca sifir genislikli bosluktan baslik gorunmez sayilmiyor
 

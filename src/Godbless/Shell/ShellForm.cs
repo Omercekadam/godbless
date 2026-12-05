@@ -253,13 +253,14 @@ internal sealed class ShellForm : Form, IEventSink
         NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0,
             NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
 
+        var primary = NativeMethods.PrimaryButtonKey();
         _dragTimer = new System.Windows.Forms.Timer { Interval = 15 };
         _dragTimer.Tick += (_, _) =>
         {
             NativeMethods.GetCursorPos(out var p);
             NativeMethods.SetWindowPos(Handle, IntPtr.Zero, p.X - offsetX, p.Y - offsetY, 0, 0,
                 NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE | 0x0004 /* SWP_NOZORDER */);
-            if ((NativeMethods.GetAsyncKeyState(NativeMethods.VK_LBUTTON) & 0x8000) != 0) return;
+            if ((NativeMethods.GetAsyncKeyState(primary) & 0x8000) != 0) return;
 
             _dragTimer!.Dispose();
             _dragTimer = null;
