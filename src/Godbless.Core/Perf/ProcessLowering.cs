@@ -18,6 +18,20 @@ public static class ProcessLowering
         (control & ExecutionSpeed) != 0 && (state & ExecutionSpeed) != 0
             ? null
             : (control | ExecutionSpeed, state | ExecutionSpeed);
+
+    // Normal moda donus (inceleme M1): yalnizca bizim yaptigimiz geri alinir. Surec hala bizim indirdigimiz
+    // BelowNormal'deyse ozgune doner; Chromium arada baska bir oncelik verdiyse (ornegin Idle) dokunulmaz.
+    public static ProcessPriorityClass? RestorePriority(ProcessPriorityClass original, ProcessPriorityClass current) =>
+        current == ProcessPriorityClass.BelowNormal && original != ProcessPriorityClass.BelowNormal ? original : null;
+
+    // Verimlilik modunu biz actiysak ve hala aciksa yalnizca hiz biti ozgun haline doner; diger bitler simdiki kalir.
+    public static (uint Control, uint State)? RestoreThrottle(uint originalControl, uint originalState, uint control, uint state)
+    {
+        if (EcoQoS(originalControl, originalState) is null) return null; // zaten acikti, biz acmadik
+        if (EcoQoS(control, state) is not null) return null; // Chromium kapatti
+        return ((control & ~ExecutionSpeed) | (originalControl & ExecutionSpeed),
+                (state & ~ExecutionSpeed) | (originalState & ExecutionSpeed));
+    }
 }
 
 // Oyun modunda yeniden dayatma takvimi: ilk tikte ve sonra her 5 sn'de bir.

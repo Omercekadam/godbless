@@ -87,7 +87,7 @@ Faz 1 plan yurutmesi (2026-10-26 - 2026-11-25) sirasinda yurutucunun kullanici a
 ## Ertelenen kucuk bulgular (Faz 2 oncesi bakilacak)
 
 - I4b kapatilan kartlar yeniden baslatmada (bildirim merkezinde duruyorsa) 24 sa'e kadar geri doner — spec 12'deki "kartlar merkezden yeniden kurulur" siniriyla tutarli
-- M1 normal moda donuste eski PID ozgun ayarlari geri yazilir (Chromium'un sonradan Idle'a aldigi surec yukselebilir; olu PID'ler tutulur, PID yeniden kullanimi riski)
+- ~~M1~~ **(duzeltildi 2026-12-05: yalnizca bizim yaptigimiz geri alinir; PID baslangic saatiyle dogrulanir, olu PIDler atilir; yalitilmis calistirmada oyun->normal oncelikler ozgune dondu)** M1 normal moda donuste eski PID ozgun ayarlari geri yazilir (Chromium'un sonradan Idle'a aldigi surec yukselebilir; olu PID'ler tutulur, PID yeniden kullanimi riski)
 - ~~M2~~ **(duzeltildi 2026-11-25/28)** M2 serit ABN_FULLSCREENAPP kuralini uygulamiyor; ayni ekranda tam ekran uygulamanin ustunde kalir
 - ~~M3~~ **(duzeltildi 2026-11-25/28)** M3 kayitli JSON yuzeysel dogrulaniyor (NaN until → 0 ms dongusu, gecersiz genislik/screenId, sig withDefaults); profiles/rules/snoozes'a version alani yok
 - ~~M4~~ **(duzeltildi 2026-11-25/28)** M4 store.load yalnizca IOException yakaliyor; InitializeAsync disindaki hatalar kayda dusmuyor (panel bos/gorunmez kalabilir)

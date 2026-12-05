@@ -9,8 +9,9 @@ using Microsoft.Web.WebView2.Core;
 namespace Godbless.Perf;
 
 // Oyun modunda kendi surecimizi ve WebView2 sureclerini dusuk oncelik + Windows verimlilik moduna (EcoQoS) alir,
-// WebView2 bellek hedefini dusurur. Normal moda donerken her surecin ONCEKI ayari geri yuklenir
-// (Chromium bazi yardimci surecleri zaten "bosta" oncelikte tutuyor; onlari yukseltmiyoruz).
+// WebView2 bellek hedefini dusurur. Normal moda donerken yalnizca bizim yaptigimiz geri alinir (ProcessLowering):
+// Chromium'un arada verdigi oncelik korunur. PID yeniden kullanilabilir: surec baslangic saati tutmuyorsa o
+// PID'e dokunulmaz, olen surecler listeden atilir (inceleme M1).
 internal sealed class PerfModeApplier(ShellForm shell, RollingLog log)
 {
     private const int ProcessPowerThrottling = 4;
@@ -29,14 +30,16 @@ internal sealed class PerfModeApplier(ShellForm shell, RollingLog log)
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GetProcessInformation(IntPtr process, int infoClass, ref PROCESS_POWER_THROTTLING_STATE info, uint size);
 
-    private readonly Dictionary<int, (ProcessPriorityClass Priority, PROCESS_POWER_THROTTLING_STATE Throttle)> _originals = [];
+    private readonly record struct Original(DateTime StartTime, ProcessPriorityClass Priority, PROCESS_POWER_THROTTLING_STATE Throttle);
+
+    private readonly Dictionary<int, Original> _originals = [];
     private PerfSettings? _current;
 
     // Oyun modunda Chromium'un geri aldigi oncelik/EcoQoS ayarlarini yeniden dayatir (ProcessLowering).
     public void Reassert()
     {
         if (_current is not { BelowNormalPriority: true }) return;
-        foreach (var pid in ProcessIds()) Lower(pid);
+        LowerAll();
     }
 
     public void Apply(PerfSettings settings)
@@ -44,7 +47,7 @@ internal sealed class PerfModeApplier(ShellForm shell, RollingLog log)
         _current = settings;
         if (settings.BelowNormalPriority)
         {
-            foreach (var pid in ProcessIds()) Lower(pid);
+            LowerAll();
         }
         else
         {
@@ -54,6 +57,13 @@ internal sealed class PerfModeApplier(ShellForm shell, RollingLog log)
 
         if (shell.Core is { } core)
             core.MemoryUsageTargetLevel = settings.LowMemoryTarget ? CoreWebView2MemoryUsageTargetLevel.Low : CoreWebView2MemoryUsageTargetLevel.Normal;
+    }
+
+    private void LowerAll()
+    {
+        var live = ProcessIds().ToHashSet();
+        foreach (var dead in _originals.Keys.Where(pid => !live.Contains(pid)).ToList()) _originals.Remove(dead);
+        foreach (var pid in live) Lower(pid);
     }
 
     private IEnumerable<int> ProcessIds()
@@ -71,8 +81,10 @@ internal sealed class PerfModeApplier(ShellForm shell, RollingLog log)
             using var p = Process.GetProcessById(pid);
             var throttle = new PROCESS_POWER_THROTTLING_STATE { Version = 1 };
             GetProcessInformation(p.Handle, ProcessPowerThrottling, ref throttle, (uint)Marshal.SizeOf<PROCESS_POWER_THROTTLING_STATE>());
-            // Ozgun ayar yalnizca ilk goruste saklanir; normal moda donerken bu geri yuklenir.
-            _originals.TryAdd(pid, (p.PriorityClass, throttle));
+            // Ozgun ayar yalnizca ilk goruste saklanir; ayni PID baska bir surece gecmisse yenilenir.
+            var start = p.StartTime;
+            if (!_originals.TryGetValue(pid, out var known) || known.StartTime != start)
+                _originals[pid] = new Original(start, p.PriorityClass, throttle);
 
             if (ProcessLowering.NeedsLowering(p.PriorityClass))
                 p.PriorityClass = ProcessPriorityClass.BelowNormal;
@@ -85,13 +97,18 @@ internal sealed class PerfModeApplier(ShellForm shell, RollingLog log)
         }
     }
 
-    private void Restore(int pid, (ProcessPriorityClass Priority, PROCESS_POWER_THROTTLING_STATE Throttle) original)
+    private void Restore(int pid, Original original)
     {
         try
         {
             using var p = Process.GetProcessById(pid);
-            p.PriorityClass = original.Priority;
-            SetThrottle(p, original.Throttle);
+            if (p.StartTime != original.StartTime) return; // PID baska bir surece gecmis
+            if (ProcessLowering.RestorePriority(original.Priority, p.PriorityClass) is { } priority)
+                p.PriorityClass = priority;
+            var now = new PROCESS_POWER_THROTTLING_STATE { Version = 1 };
+            if (!GetProcessInformation(p.Handle, ProcessPowerThrottling, ref now, (uint)Marshal.SizeOf<PROCESS_POWER_THROTTLING_STATE>())) return;
+            if (ProcessLowering.RestoreThrottle(original.Throttle.ControlMask, original.Throttle.StateMask, now.ControlMask, now.StateMask) is var (control, state))
+                SetThrottle(p, now with { ControlMask = control, StateMask = state });
         }
         catch (Exception ex) when (ex is ArgumentException or Win32Exception or InvalidOperationException)
         {
