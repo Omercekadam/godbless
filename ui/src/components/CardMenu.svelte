@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { keyboardFocus } from '../lib/actions/keyboard'
+  import { clampToViewport } from '../lib/layout/clamp'
   import type { AppState } from '../lib/state/app.svelte'
 
   // Kart sag tik menusu: oncelik ve erteleme (spec 6.5, 6.7).
@@ -15,13 +17,27 @@
     onClose()
   }
 
-  function keyboard(want: boolean) {
-    app.bridge.send('shell.keyboard', { want })
-  }
+  // Menu boyutu degisince (ozel saat formu acilinca) yeniden kistirilir (inceleme M7).
+  let menuEl = $state<HTMLDivElement>()
+  let pos = $state({ left: 0, top: 0 })
+  $effect(() => {
+    pos = { left: x, top: y }
+    const el = menuEl
+    if (!el) return
+    const place = () => {
+      const r = el.getBoundingClientRect()
+      pos = clampToViewport(x, y, r.width, r.height, window.innerWidth, window.innerHeight)
+    }
+    place()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(place)
+    ro.observe(el)
+    return () => ro.disconnect()
+  })
 </script>
 
 <div class="backdrop" role="presentation" onclick={onClose} oncontextmenu={(e) => (e.preventDefault(), onClose())}></div>
-<div class="menu" role="menu" style:left="{x}px" style:top="{y}px">
+<div class="menu" role="menu" bind:this={menuEl} style:left="{pos.left}px" style:top="{pos.top}px">
   <button role="menuitem" onclick={() => act(() => app.setPriority(cardKey, 'important'))}>Önemli yap</button>
   <button role="menuitem" onclick={() => act(() => app.setPriority(cardKey, 'silent'))}>Sessize al</button>
   <button role="menuitem" onclick={() => act(() => app.setPriority(cardKey, 'normal'))}>Normale döndür</button>
@@ -38,7 +54,7 @@
         if (customTime) act(() => app.snooze(cardKey, { at: customTime }))
       }}
     >
-      <input type="time" bind:value={customTime} onfocus={() => keyboard(true)} onblur={() => keyboard(false)} />
+      <input type="time" aria-label="Özel saat" bind:value={customTime} use:keyboardFocus={app.keyboard} />
       <button type="submit">Ertele</button>
     </form>
   {:else}
