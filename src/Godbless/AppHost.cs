@@ -1,0 +1,337 @@
+using Godbless.Core.Bridge;
+using Godbless.Core.Game;
+using Godbless.Core.Logging;
+using Godbless.Core.Perf;
+using Godbless.Game;
+using Godbless.Hotkeys;
+using Godbless.Launch;
+using Godbless.Media;
+using Godbless.Perf;
+using Godbless.Startup;
+using Godbless.Tray;
+using Godbless.Core.Notifications;
+using Godbless.Core.Shell;
+using Godbless.Notifications;
+using Godbless.Core.Store;
+using Godbless.Shell;
+
+namespace Godbless;
+
+// Uygulamanin baglanti noktasi: kayit, depo, kopru ve pencere burada kurulur; adaptorler buraya baglanir.
+internal sealed class AppHost : ApplicationContext
+{
+    public AppHost()
+    {
+        var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "godbless");
+        Log = new RollingLog(Path.Combine(root, "logs"));
+        // Cikista arayuz bekleyen kayitlari gondersin diye kisa el sikisma (inceleme M6).
+        _exit = new ExitHandshake(
+            askUi: () =>
+            {
+                Events.Send("app.exiting", new AppExitingEvent());
+                _exitTimer.Start();
+            },
+            exit: ExitThread);
+        _exitTimer.Tick += (_, _) =>
+        {
+            _exitTimer.Stop();
+            if (_exit.Pending) Log.Warn("Arayuz cikisa cevap vermedi; beklemeden cikiliyor");
+            _exit.TimedOut();
+        };
+        Store = new JsonStore(Path.Combine(root, "data"));
+        Shell = new ShellForm(Log, Router);
+        Placement = new PlacementController(Shell, Shell, Log);
+
+        // Pencere ui.ready'de degil, ilk shell.apply'da gorunur: yerlesim bilinmeden ekranda belirmez.
+        Router.Register<UiReadyCommand>("ui.ready", _ =>
+        {
+            Shell.MarkUiReady();
+            Placement.SendScreens();
+            UiReady?.Invoke();
+            return Task.CompletedTask;
+        });
+        Router.Register<AppExitReadyCommand>("app.exitReady", _ =>
+        {
+            _exit.UiDone();
+            return Task.CompletedTask;
+        });
+        Router.Register<ShellApplyCommand>("shell.apply", c =>
+        {
+            Placement.Apply(new ShellPlacement(
+                c.ScreenId,
+                c.Layout == "full" ? ShellLayout.Full : ShellLayout.Strip,
+                c.Edge == "left" ? ShellEdge.Left : ShellEdge.Right,
+                c.Width));
+            return Task.CompletedTask;
+        });
+        Router.Register<ShellIdentifyCommand>("shell.identify", _ =>
+        {
+            IdentifyOverlay.ShowAll(Placement.Screens);
+            return Task.CompletedTask;
+        });
+        Router.Register<ShellKeyboardCommand>("shell.keyboard", c =>
+        {
+            Shell.SetKeyboardMode(c.Want);
+            return Task.CompletedTask;
+        });
+        Router.Register<ShellDragStartCommand>("shell.dragStart", _ =>
+        {
+            Shell.StartDrag(rect =>
+            {
+                var drop = PlacementCalculator.ResolveDrop(rect, Placement.Screens);
+                if (drop is null || Placement.Current is null) return;
+                var (screenId, edge) = drop.Value;
+                // Arayuz profili guncelleyip shell.apply gonderecek; panel beklemeden yerine oturur.
+                Placement.Apply(Placement.Current with { ScreenId = screenId, Edge = edge });
+                Events.Send("shell.dropped", new ShellDroppedEvent(screenId, edge == ShellEdge.Left ? "left" : "right"));
+            });
+            return Task.CompletedTask;
+        });
+        Router.Register<StoreLoadCommand>("store.load", c =>
+        {
+            StoreReadResult result;
+            try
+            {
+                result = Store.Read(c.Key);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Arayuz her anahtar icin cevap bekliyor; cevap gelmezse panel hic acilmaz (inceleme M4).
+                Log.Error($"Depo okunamadi ({c.Key})", ex);
+                result = new StoreReadResult(null, false);
+            }
+            if (result.RestoredFromBackup) Log.Warn($"Depo yedekten geri yuklendi ({c.Key})");
+            Events.Send("store.data", new StoreDataEvent(c.Key, result.Json, result.RestoredFromBackup));
+            return Task.CompletedTask;
+        });
+        Router.Register<StoreSaveCommand>("store.save", c =>
+        {
+            try
+            {
+                Store.Write(c.Key, c.Json);
+            }
+            catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
+            {
+                Log.Error($"Depo yazilamadi ({c.Key})", ex);
+            }
+            return Task.CompletedTask;
+        });
+
+        Notifications = new NotificationSource(KnownAumids, Events, Log);
+        UiReady += Notifications.OnUiReady;
+        Notifications.Start();
+
+        _perfApplier = new PerfModeApplier(Shell, Log);
+        Router.Register<PerfSetModeCommand>("perf.setMode", c =>
+        {
+            Perf.Requested = c.Mode == "game" ? PerfMode.Game : PerfMode.Normal;
+            ApplyPerfIfChanged();
+            return Task.CompletedTask;
+        });
+        Router.Register<GameSetExceptionsCommand>("game.setExceptions", c =>
+        {
+            _game.SetExceptions(c.Processes);
+            return Task.CompletedTask;
+        });
+        UiReady += () =>
+        {
+            Events.Send("game.state", new GameStateEvent(_lastGame.Active, _lastGame.Process));
+            Events.Send("perf.mode", new PerfModeEvent(ModeName(_appliedMode)));
+            Events.Send("auto.paused", new AutoPausedEvent(Perf.AutoPaused));
+        };
+        Shell.WebViewReady += () =>
+        {
+            _perfApplier.Apply(PerfModePolicy.For(_appliedMode));
+            if (Shell.WebViewEnvironment is { } env)
+                env.ProcessInfosChanged += (_, _) => _perfApplier.Apply(PerfModePolicy.For(_appliedMode));
+        };
+        _gameTimer.Tick += (_, _) => PollGame();
+        _gameTimer.Start();
+
+        Media = new MediaAdapter(Events, KnownAumids, Log, () => CurrentPerf).Start();
+        UiReady += Media.OnUiReady;
+        PerfChanged += Media.OnPerfChanged;
+        Router.Register<MediaCommandCommand>("media.command", Media.CommandAsync);
+
+        _launcher = new AppLauncher(KnownAumids, Log);
+        Router.Register<AppFocusCommand>("app.focus", c =>
+        {
+            _launcher.Focus(c.Aumid);
+            return Task.CompletedTask;
+        });
+        Router.Register<OpenNotificationSettingsCommand>("system.openNotificationSettings", _ =>
+        {
+            _launcher.OpenNotificationSettings();
+            return Task.CompletedTask;
+        });
+
+        _hotkeys.Pressed += action =>
+        {
+            if (action == "focusPanel") Shell.BringToFrontNoActivate();
+            else Events.Send("hotkey.pressed", new HotkeyPressedEvent(action));
+        };
+        _hotkeys.Register(HotkeyService.DefaultHidden, HotkeyService.DefaultNextProfile, HotkeyService.DefaultFocusPanel);
+        Router.Register<HotkeysSetCommand>("hotkeys.set", c =>
+        {
+            Events.Send("hotkeys.status", _hotkeys.Register(c.Hidden, c.NextProfile, c.FocusPanel));
+            return Task.CompletedTask;
+        });
+
+        Router.Register<AutostartSetCommand>("autostart.set", c =>
+        {
+            try
+            {
+                AutoStart.Set(c.Enabled);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
+            {
+                Log.Error("Windows ile baslama ayarlanamadi", ex);
+            }
+            return Task.CompletedTask;
+        });
+
+        _tray = new TrayMenu(
+            onAction: (action, id) => Events.Send("tray.action", new TrayActionEvent(action, id)),
+            onPause: SetAutoPaused,
+            onBringToFront: Shell.BringToFrontNoActivate,
+            onExit: RequestExit);
+        Router.Register<TraySetProfilesCommand>("tray.setProfiles", c =>
+        {
+            _tray.SetProfiles(c.Items, c.ActiveId);
+            return Task.CompletedTask;
+        });
+        Router.Register<TraySetHiddenCommand>("tray.setHidden", c =>
+        {
+            _tray.SetHidden(c.On);
+            return Task.CompletedTask;
+        });
+        Placement.VisibilityChanged += visible => _tray.SetTip(visible ? null : "Panel gizli: ekran bağlı değil");
+        Shell.UiStopped += () => _tray.SetTip("Arayüz durdu, yeniden başlatın");
+        Shell.CloseRequested += RequestExit;
+
+        _ = Shell.InitializeAsync().ContinueWith(
+            t => Log.Error("Arayuz baslatilamadi", t.Exception?.GetBaseException()),
+            TaskContinuationOptions.OnlyOnFaulted); // beklenmeyen hata da kayda dussun (inceleme M4)
+        Log.Info("godbless basladi");
+    }
+
+    private readonly ExitHandshake _exit;
+    private readonly System.Windows.Forms.Timer _exitTimer = new() { Interval = (int)ExitHandshake.Timeout.TotalMilliseconds };
+
+    private void RequestExit() => _exit.Request(Shell.IsUiReady);
+
+    private readonly GameDetector _game = new(GameDetector.DefaultExceptions, TimeSpan.FromSeconds(5));
+    private readonly System.Windows.Forms.Timer _gameTimer = new() { Interval = 1000 };
+    private readonly PerfModeApplier _perfApplier;
+    private readonly AppLauncher _launcher;
+    private readonly HotkeyService _hotkeys = new();
+    private readonly TrayMenu _tray;
+    private GameState _lastGame = new(false, null);
+    private readonly ReassertSchedule _reassert = new();
+    private bool _topmostLogged;
+    private bool _stripLowered;
+    private PerfMode _appliedMode = PerfMode.Normal;
+
+    // Oyun modu degisince (Gorev 8: medya zaman cizelgesi) dinleyenler.
+    public event Action<PerfSettings>? PerfChanged;
+
+    public PerfModePolicy Perf { get; } = new();
+
+    public PerfSettings CurrentPerf => PerfModePolicy.For(_appliedMode);
+
+    public KnownAumids KnownAumids { get; } = new();
+
+    public MediaAdapter Media { get; }
+
+    // Tepsi "Otomatik gecisi duraklat" (Gorev 9).
+    public void SetAutoPaused(bool paused)
+    {
+        Perf.AutoPaused = paused;
+        Events.Send("auto.paused", new AutoPausedEvent(paused));
+        ApplyPerfIfChanged();
+    }
+
+    private void PollGame()
+    {
+        // Oyun modunda Chromium'un geri aldigi oncelikleri 5 sn'de bir yeniden dusur.
+        if (_reassert.Due(DateTimeOffset.Now, _appliedMode)) _perfApplier.Reassert();
+        // Serit en ustte kalmali, ekrani kaplayan tam ekran pencere varken de arkasina gecmeli (ZOrderPolicy).
+        switch (Shell.ApplyZOrderPolicy())
+        {
+            case ZOrderAction.Lower:
+                _stripLowered = true;
+                Log.Info("Serit: ekrani tam ekran bir pencere kapliyor; arkaya alindi");
+                break;
+            case ZOrderAction.Raise when _stripLowered:
+                _stripLowered = false;
+                Log.Info("Serit: tam ekran bitti; yeniden en ustte");
+                break;
+            case ZOrderAction.Raise when !_topmostLogged:
+                _topmostLogged = true; // kayip sahada ne siklikla oluyor, oturumda bir kez yazilir
+                Log.Info("Serit en ustte degildi; yeniden en uste alindi");
+                break;
+        }
+
+        GameState state;
+        try
+        {
+            state = _game.Update(GameSignalSource.Read(), GameSignalSource.IsAlive);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Log.Error("Oyun durumu okunamadi", ex);
+            return;
+        }
+
+        if (state == _lastGame) return;
+        _lastGame = state;
+        Log.Info(state.Active ? $"Oyun basladi ({state.Process})" : "Oyun bitti");
+        Events.Send("game.state", new GameStateEvent(state.Active, state.Process));
+        Perf.GameActive = state.Active;
+        ApplyPerfIfChanged();
+    }
+
+    private void ApplyPerfIfChanged()
+    {
+        var mode = Perf.Effective;
+        if (mode == _appliedMode) return;
+        _appliedMode = mode;
+        var settings = PerfModePolicy.For(mode);
+        _perfApplier.Apply(settings);
+        Log.Info($"Performans modu: {ModeName(mode)}");
+        Events.Send("perf.mode", new PerfModeEvent(ModeName(mode)));
+        PerfChanged?.Invoke(settings);
+    }
+
+    private static string ModeName(PerfMode mode) => mode == PerfMode.Game ? "game" : "normal";
+
+    public NotificationSource Notifications { get; }
+
+    public event Action? UiReady;
+
+    public RollingLog Log { get; }
+
+    public JsonStore Store { get; }
+
+    public CommandRouter Router { get; } = new();
+
+    public ShellForm Shell { get; }
+
+    public PlacementController Placement { get; }
+
+    public IEventSink Events => Shell;
+
+    protected override void ExitThreadCore()
+    {
+        Log.Info("godbless kapaniyor");
+        _gameTimer.Dispose();
+        _exitTimer.Dispose();
+        _tray.Dispose();
+        _hotkeys.Dispose();
+        Media.Dispose();
+        Notifications.Dispose();
+        Placement.Dispose();
+        Shell.Dispose(); // AppBar'i da birakir
+        base.ExitThreadCore();
+    }
+}

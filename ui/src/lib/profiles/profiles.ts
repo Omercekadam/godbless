@@ -1,0 +1,97 @@
+import type { CommandMap, Edge, Layout, PerfModeName, Screen } from '../bridge/types'
+
+// Profiller (spec 5.4): hangi ekranda, hangi duzende, hangi modullerle ve hangi performans modunda.
+
+export type ModuleId = 'clock' | 'notifications' | 'media'
+export type ModuleSize = 's' | 'm' | 'l'
+
+// Tepsi menusu en fazla 20 profil kabul eder (TraySetProfilesCommand); fazlasinda tepsi sessizce guncellenmez (inceleme M16).
+export const MAX_PROFILES = 20
+
+export type Profile = {
+  id: string
+  name: string
+  perfMode: PerfModeName
+  layout: Layout
+  screenId: string | null
+  edge: Edge
+  width: number
+  modules: { id: ModuleId; size: ModuleSize }[]
+}
+
+export type ProfilesState = {
+  activeId: string
+  gameProfileId: string
+  previousId: string | null
+  items: Profile[]
+}
+
+export function defaultProfiles(screens: Screen[]): ProfilesState {
+  const screen = screens.find((s) => !s.primary) ?? screens.find((s) => s.primary) ?? screens[0]
+  const screenId = screen?.id ?? null
+  return {
+    activeId: 'calisma',
+    gameProfileId: 'oyun',
+    previousId: null,
+    items: [
+      {
+        id: 'calisma',
+        name: 'Çalışma',
+        perfMode: 'normal',
+        layout: 'full',
+        screenId,
+        edge: 'right',
+        width: 400,
+        // Tam izgarada 8 + 4 sutun; bildirimler iki satir, medya ve saat sagda alt alta.
+        modules: [
+          { id: 'notifications', size: 'l' },
+          { id: 'media', size: 's' },
+          { id: 'clock', size: 's' },
+        ],
+      },
+      {
+        id: 'oyun',
+        name: 'Oyun',
+        perfMode: 'game',
+        layout: 'strip',
+        screenId,
+        edge: 'right',
+        width: 400,
+        modules: [
+          { id: 'clock', size: 's' },
+          { id: 'notifications', size: 'l' },
+          { id: 'media', size: 's' },
+        ],
+      },
+    ],
+  }
+}
+
+export function activeProfile(s: ProfilesState): Profile {
+  return s.items.find((p) => p.id === s.activeId) ?? s.items[0]
+}
+
+// Elle secim, oyun sirasinda yapilsa bile oyun bitisindeki geri donusu iptal eder.
+export function selectProfile(s: ProfilesState, id: string): ProfilesState {
+  if (!s.items.some((p) => p.id === id)) return s
+  return { ...s, activeId: id, previousId: null }
+}
+
+export function nextProfile(s: ProfilesState): ProfilesState {
+  const index = s.items.findIndex((p) => p.id === s.activeId)
+  return selectProfile(s, s.items[(index + 1) % s.items.length].id)
+}
+
+export function onGameState(s: ProfilesState, active: boolean): ProfilesState {
+  if (active) {
+    if (s.activeId === s.gameProfileId || !s.items.some((p) => p.id === s.gameProfileId)) return s
+    return { ...s, previousId: s.activeId, activeId: s.gameProfileId }
+  }
+  if (s.activeId !== s.gameProfileId || s.previousId === null) return s
+  return { ...s, activeId: s.previousId, previousId: null }
+}
+
+export function toShellApply(p: Profile): CommandMap['shell.apply'] | null {
+  if (p.screenId === null) return null
+  return { screenId: p.screenId, layout: p.layout, edge: p.edge, width: p.width }
+}

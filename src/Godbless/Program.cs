@@ -1,0 +1,70 @@
+using System.Diagnostics;
+using Godbless.Shell;
+
+namespace Godbless;
+
+internal static class Program
+{
+    private const string RestartedFlag = "--restarted";
+    private static AppHost? _host;
+    private static bool _restarted;
+
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        _restarted = args.Contains(RestartedFlag);
+        using var mutex = new Mutex(initiallyOwned: true, @"Local\godbless", out var created);
+        if (!created && !(_restarted && WaitForPreviousInstance(mutex))) return 0;
+
+        NativeMethods.SetCurrentProcessExplicitAppUserModelID("godbless.panel");
+        ApplicationConfiguration.Initialize();
+        NativeMethods.ConsumeStartupShowCommand();
+
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, e) => OnFatal(e.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => OnFatal(e.ExceptionObject as Exception);
+
+        _host = new AppHost();
+        Application.Run(_host);
+        return 0;
+    }
+
+    // Cokme sonrasi kendini yeniden baslatan yeni surec, eski surec kilidi birakana kadar kisa sure bekler.
+    private static bool WaitForPreviousInstance(Mutex mutex)
+    {
+        try
+        {
+            return mutex.WaitOne(TimeSpan.FromSeconds(5));
+        }
+        catch (AbandonedMutexException)
+        {
+            return true;
+        }
+    }
+
+    // Cekirdek coktu: kayda yaz, daha once yeniden baslatilmadiysa bir kez yeniden basla, cik.
+    private static void OnFatal(Exception? ex)
+    {
+        _host?.Log.Error("Cekirdek coktu", ex);
+        try
+        {
+            _host?.Shell.ReleaseAppBar(); // ayrilan ekran alani bos kalmasin
+        }
+        catch (Exception)
+        {
+            // cokme sirasinda en iyi caba
+        }
+        if (!_restarted && Environment.ProcessPath is { } exe)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(exe, RestartedFlag) { UseShellExecute = false });
+            }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                // yeniden baslatilamadi; kayit zaten yazildi
+            }
+        }
+        Environment.Exit(1);
+    }
+}

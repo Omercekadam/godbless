@@ -1,6 +1,6 @@
 # godbless — Ölçüm denemesi bulguları
 
-Deneme kodu (`spike/olcum/`) atılacak; bu dosya ve `spike/ornekler/` kalır.
+Deneme kodu (`spike/olcum/`) atılacak; bu dosya kalır; anonim örnekler `ui/src/lib/notifications/fixtures/bildirimler.json`e taşındı.
 Ham kayıtlar (`spike/kayitlar/`) mesaj içeriği içerdiği için commit edilmez ve deneme bitince silinir.
 
 Makine: Ryzen 5 5500 (6C/12T), RTX 3060, 32 GB, Windows 11 (26200), .NET SDK 10.0.101, WebView2 155.
@@ -12,8 +12,8 @@ Ekranlar: DISPLAY1 2560×1440 birincil; DISPLAY2 1920×1080 (S22D300) ana ekran�
 | 2 | WhatsApp/Discord okununca bildirimi siliyor mu? | ✅ Ölçüldü |
 | 3 | Ryzen CPU sıcaklığı | ✅ Karar: dahil edilmiyor |
 | 4 | Tam ekran oyun algılama | ✅ Ölçüldü |
-| 5 | Sahte panelin kaynak kullanımı + oyunda kare süreleri | 🟡 Kaynak ölçüldü, kare süreleri tekrar |
-| 6 | Odak çalmayan pencere + WebView2 | 🟡 Büyük ölçüde doğrulandı, oyun içi tık tekrar |
+| 5 | Sahte panelin kaynak kullanımı + oyunda kare süreleri | ✅ Kaynak ölçüldü; kare süreleri kullanıcı kararıyla ölçülmedi |
+| 6 | Odak çalmayan pencere + WebView2 | ✅ Doğrulandı; oyun içi tık Faz 1 elle testlerinde |
 | 7 | Gerçek bildirim formatları | ✅ Ölçüldü |
 | 8 | Temaların TN panelde görünümü | ✅ A seçildi |
 
@@ -74,7 +74,7 @@ A temalı sahte panel (WebView2, saniyede bir güncelleme, oyun modu iyileştirm
 - Özel bellek (çekirdek + tüm WebView2 süreçleri): **167–198 MB**. En büyük pay WebView2 GPU süreci (~70 MB).
 - Normal mod bütçesinin (CPU %2, RAM 300 MB) rahatça altında; oyun modu bütçesinin (CPU %0,5, RAM 200 MB) sınırında ama altında. Oyun modundaki düşük bellek hedefi ve düşük öncelik henüz uygulanmadı; bunlarla daha da düşmesi beklenir.
 
-**Kare süreleri:** İlk deneme geçersiz. Kayıt sırasında oyun büyük ölçüde arka plandaydı (CS2 odakta değilken FPS'ini ~30-40'a düşürüyor; kayıtların çoğu bu seviyede) ve iki kayıt da erken kesildi. Betik 30 sn'lik kayıtlarla ve "CS2 önde mi" uyarısıyla yeniden yazıldı; tekrar ölçülecek.
+**Kare süreleri:** İlk deneme geçersizdi (kayıt sırasında oyun büyük ölçüde arka plandaydı; CS2 odakta değilken FPS'ini ~30-40'a düşürüyor). **2026-10-26: Kullanıcı kare süresi ölçümünden vazgeçti.** Tasarımdaki önlemler (animasyon yok, saniyede bir güncelleme, oyun modunda düşük öncelik ve verimlilik modu) yerinde kalır; panel oyunda takılma yaratırsa kullanım sırasında fark edilip ele alınır.
 
 ## 6. Odak çalmayan pencere (2026-10-26)
 
@@ -82,7 +82,9 @@ A temalı sahte panel (WebView2, saniyede bir güncelleme, oyun modu iyileştirm
 
 - 30'dan fazla tıklamada sistemin öndeki penceresi **hiç değişmedi** (Opera ve Claude önde kaldı).
 - Sadece ilk tıklamada formun kendi iş parçacığı içinde bir `Activated` olayı oluştu, ama ön plan değişmedi.
-- Kullanıcı gözlemi: oyunda panele tıklayınca oyun odağı kaybetmedi. Kayıtta CS2 öndeyken yapılmış bir tık görünmüyor; tekrar ölçümde doğrulanacak.
+- Kullanıcı gözlemi: oyunda panele tıklayınca oyun odağı kaybetmedi. Kayıtta CS2 öndeyken yapılmış bir tık görünmüyor; bu kontrol Faz 1'in elle test listesinde (plan Görev 18) gerçek panelle yapılır.
+
+Deneme kodu (`spike/olcum/`, `spike/olcum-kare.ps1`) ve ham kayıtlar 2026-10-26'da silindi.
 
 ## 8. TN panelde temalar (2026-10-26)
 
@@ -90,7 +92,7 @@ Kullanıcı üç temayı S22D300'de oturduğu yerden karşılaştırdı: **A (Sa
 
 ## 7. Bildirim formatları (2026-10-26)
 
-Anonim örnekler ve olay dizileri: `spike/ornekler/bildirimler.json` (çözümleyici testlerinin girdisi olacak).
+Anonim örnekler ve olay dizileri: `ui/src/lib/notifications/fixtures/bildirimler.json` (çözümleyici testlerinin girdisi).
 
 | Uygulama / tür | metin[0] | metin[1] |
 |---|---|---|

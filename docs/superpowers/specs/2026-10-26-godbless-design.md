@@ -3,7 +3,7 @@
 - **Tarih:** 2026-10-26
 - **Durum:** Kullanıcı incelemesinde
 - **Ölçüm bulguları:** [`spike/BULGULAR.md`](../../../spike/BULGULAR.md)
-- **Anonim bildirim örnekleri:** [`spike/ornekler/bildirimler.json`](../../../spike/ornekler/bildirimler.json)
+- **Anonim bildirim örnekleri:** [`ui/src/lib/notifications/fixtures/bildirimler.json`](../../../ui/src/lib/notifications/fixtures/bildirimler.json)
 
 ---
 
@@ -58,6 +58,9 @@ Windows bildirim merkezi **"ne oldu?"** sorusunu cevaplar (zamana göre sıralı
 - **Ağ:** modeme ve internete ping, indirme/yükleme hızı.
 - **Kartlar:** yapışkan not + mini kanban (Bugün / Sırada / Bitti), hızlı not kısayolu, bildirimden "göreve çevir".
 - **Zamanlayıcı / pomodoro.**
+- **Yayında göstergesi:** mikrofonu ve kamerayı şu an hangi uygulamanın kullandığı (ör. "Mikrofon açık · Discord"); sürücüsüz, kayıt defterinden (bkz. 7.1).
+- **Claude Code oturumları:** cevap bekleyen oturumlar "bekleyenler" mantığıyla gösterilir; yalnızca Claude Code'un kendi durum dosyaları okunur, konuşma içeriği okunmaz (bkz. 7.1).
+- **`godbless notify`:** betiklerin ve Claude Code hook'larının panele kart düşürebildiği komut satırı girişi; yerel adlandırılmış kanal, HTTP yok (bkz. 7.1).
 - **Tema editörü:** 8 renk rolü, canlı kontrast kontrolü, kayıtlı temalar, dosyayla dışa/içe aktarma, profil başına tema.
 
 ### Faz 3
@@ -70,6 +73,8 @@ Windows bildirim merkezi **"ne oldu?"** sorusunu cevaplar (zamana göre sıralı
 - Albüm kapağından otomatik vurgu rengi (sadece normal mod).
 - Bilgisayarda yüklü fontların seçilebilmesi.
 - Kartların telefonla senkronu.
+- **Otomasyon kuralları:** oyun → profil kuralının genelleşmiş hali (saat aralığı, mikrofon açık, CPU yüksek → profil değiştir / vurgula). Model olarak PhoneBox `RuleEngine`: koşulun sürme süresi, bırakma gecikmesi (titremeyi önler), tekrar bekleme süresi, "koşul sürdükçe" geri alma, toplu duraklatma.
+- **ICS takvim bağlantısı:** Google girişi gerektirmeden "sıradaki etkinlik / ders" (bir ICS adresinden okunur).
 
 ### Kapsam dışı (bilinçli)
 
@@ -85,6 +90,8 @@ Windows bildirim merkezi **"ne oldu?"** sorusunu cevaplar (zamana göre sıralı
 | Oyun FPS göstergesi | Şimdilik değil. |
 | Discord'un kendi sustur durumu | Discord onaylı uygulama izni gerektiriyor. |
 | Tıklayınca belirli sohbete gitmek | Mümkün değil; uygulama öne getirilir. |
+| Claude / Codex kullanım kotaları | Claude giriş anahtarını diskten okuyup belgelenmemiş bir adrese istek atmayı gerektiriyor; kimlik bilgisine dokunmaya değmez. |
+| Panelden Claude izin sorusuna "İzin ver" | Yerel HTTP sunucusu gerektirir; yanlış bir tık tehlikeli bir komutu onaylayabilir. Panel izin bekleyen oturumu yalnızca gösterir. |
 
 ---
 
@@ -200,35 +207,53 @@ flowchart TB
 
 Tüm mesajlar JSON'dur: `{ "type": "...", "data": { ... } }`.
 
+Alan adları camelCase. Faz 1 sözleşmesi aşağıdadır (uygulama planı Görev 2 ile genişletildi); C# karşılıkları `src/Godbless.Core/Bridge/`.
+
 **Çekirdekten arayüze (olaylar):**
 
-| Tür | İçerik |
+| Tür | Veri |
 |---|---|
-| `notifications.snapshot` | Açılışta ve arayüz yeniden yüklenince merkezdeki tüm bildirimler |
-| `notifications.tick` | Bir yoklama turundaki değişiklikler: `{ added: [...], removed: [ids] }` — **aynı turdaki ekleme ve silme birlikte gelir** (yer değiştirme kuralı bunu gerektirir) |
-| `media.state` | Oturum, uygulama, başlık, sanatçı, durum, süre/konum |
-| `media.art` | Parça değişince küçültülmüş kapak (data URL, ~128 px) |
+| `notifications.access` | `{ status: "allowed" \| "denied" \| "unspecified" }` |
+| `notifications.snapshot` | `{ items: RawNotification[] }` — açılışta ve arayüz yeniden yüklenince merkezdeki tüm bildirimler |
+| `notifications.tick` | `{ added: RawNotification[], removed: number[] }` — **aynı turdaki ekleme ve silme birlikte gelir** (yer değiştirme kuralı bunu gerektirir) |
+| `media.state` | `{ sessionId, app, title, artist, status: "playing" \| "paused" \| "stopped", positionMs, durationMs, isCurrent }` |
+| `media.removed` | `{ sessionId }` |
+| `media.art` | `{ sessionId, dataUrl }` — parça değişince küçültülmüş kapak (~128 px) |
 | `game.state` | `{ active, process }` |
-| `perf.mode` | Geçerli mod |
-| `display.changed` | Ekran listesi |
-| `hotkey.pressed` | Eylem adı |
+| `perf.mode` | `{ mode: "game" \| "normal" }` |
+| `auto.paused` | `{ paused }` |
+| `display.changed` | `{ screens: Screen[] }` — `Screen = { id, index, name, bounds, workArea, primary, scale }`, `index` soldan sağa 1'den |
+| `shell.status` | `{ visible, reason: "screen-missing" \| null }` |
+| `shell.dropped` | `{ screenId, edge }` |
+| `hotkey.pressed` | `{ action: "hidden" \| "nextProfile" }` |
+| `hotkeys.status` | `{ hidden, nextProfile, focusPanel }` — kayıt başarılı mı |
+| `tray.action` | `{ action: "profile" \| "hidden" \| "settings", id }` |
+| `store.data` | `{ key, json \| null, restoredFromBackup }` |
+| `power.resumed` | `{}` |
 | `system.sample` (F2) | CPU yükü, GPU yükü/sıcaklık/VRAM, RAM, açık kalma süresi |
 | `network.sample` (F2) | Ping'ler, hızlar |
 
-Bildirim öğesi: `{ id, aumid, app, template, texts: string[], createdAt }`.
+`RawNotification = { id, aumid, app, template, texts: string[], createdAt /* ISO 8601 */ }`.
 
 **Arayüzden çekirdeğe (komutlar, beyaz liste):**
 
-| Komut | İçerik |
+| Komut | Veri ve kurallar |
 |---|---|
-| `ui.ready` | Arayüz yüklendi; çekirdek `snapshot` gönderir |
-| `app.focus` | `{ aumid }` — uygulamayı öne getir |
-| `media.command` | `{ action: playPause \| next \| previous }` |
-| `shell.apply` | `{ screenId, layout: strip \| full, edge: left \| right, width }` |
-| `shell.keyboard` | `{ want: true \| false }` — klavye gereken alan odaklandı/bıraktı |
+| `ui.ready` | — ; çekirdek başlangıç olaylarını gönderir |
+| `app.focus` | `{ aumid }` — uygulamayı öne getir; yalnızca görülmüş AUMID'ler |
+| `media.command` | `{ action: playPause \| next \| previous, sessionId }` |
+| `shell.apply` | `{ screenId, layout: strip \| full, edge: left \| right, width: 320–560 }` |
+| `shell.keyboard` | `{ want }` — klavye gereken alan odaklandı/bıraktı |
+| `shell.identify` | — ; her ekranda numara gösterir |
+| `shell.dragStart` | — ; paneli sürüklemeyi başlatır |
 | `perf.setMode` | `{ mode: game \| normal }` (elle geçiş) |
-| `store.load` / `store.save` | `{ key, json }` — anahtarlar sabit liste: `settings`, `profiles`, `rules`, `snoozes`; F2'de `themes`, `cards` |
-| `hotkeys.set` | Kısayol eşlemeleri |
+| `store.load` / `store.save` | `{ key }` / `{ key, json ≤ 1 MB }` — anahtarlar sabit liste: `settings`, `profiles`, `rules`, `snoozes`; F2'de `themes`, `cards` |
+| `hotkeys.set` | `{ hidden, nextProfile, focusPanel }` — `Ctrl+Alt+H` biçimi |
+| `game.setExceptions` | `{ processes }` — ≤ 100, her biri `^[A-Za-z0-9._-]{1,64}$` |
+| `autostart.set` | `{ enabled }` |
+| `tray.setProfiles` | `{ items: { id, name }[], activeId }` |
+| `tray.setHidden` | `{ on }` |
+| `system.openNotificationSettings` | — ; sabit `ms-settings:privacy-notifications` |
 
 Bilinmeyen komut veya şemaya uymayan veri reddedilir ve kayda (içeriksiz) yazılır. Dosya yolu, komut satırı gibi serbest metin kabul eden bir komut **yoktur**.
 
@@ -336,7 +361,7 @@ Girdi: `texts[]`. Çıktı: `{ conversation, sender, text, isGroup, isReply, men
 | Discord sunucu | `texts[0]` = `⁨gönderen⁩ (⁨#kanal⁩, ⁨Sunucu⁩)`; sohbet = `Sunucu #kanal`; `⁨@Ad⁩` etiketleri `mention` |
 | Genel (diğer) | `texts[0]` = sohbet, kalan satırlar birleşik = mesaj |
 
-Türkçe ve İngilizce kalıplar tanınır; tanınmayan kalıpta metin olduğu gibi gösterilir. Test girdileri: `spike/ornekler/bildirimler.json`.
+Türkçe ve İngilizce kalıplar tanınır; tanınmayan kalıpta metin olduğu gibi gösterilir. Test girdileri: `ui/src/lib/notifications/fixtures/bildirimler.json`.
 
 ### 6.3 Gruplama ve sayaç
 
@@ -413,6 +438,22 @@ Notlar:
 - **Kartlar:** model `{ id, text, color, column?: today | next | done, remindAt? }`; sütunsuz kart yapışkan nottur. "Bitti" sütunu 7 günden eskileri arşivler. Hızlı not kutusu panelin bulunduğu ekranda açılır ve klavye için odak alır (oyunda bu kabul edildi).
 - **Zamanlayıcı:** bitince kart vurgulanır, isteğe bağlı kısa ses; Windows bildirimi yok.
 - **Ses:** varsayılan cihazı değiştirmek belgelenmemiş bir Windows arayüzü gerektirir (SoundSwitch/EarTrumpet de kullanıyor); Windows güncellemesiyle bozulabilir — Faz 3'te olmasının bir nedeni.
+
+### 7.1 PhoneBox'tan alınanlar (2026-11-08)
+
+[PhoneBox](https://github.com/ersinkoc/phonebox) (MIT) eski bir Android telefonu masaüstü paneline çeviren, .NET 10 ajanlı bir proje. Windows bildirimlerini okumaz; sistem, medya, ses, kısayol ve Claude Code tarafında kodu uyarlanabilir. Kod alındığında `THIRD-PARTY-NOTICES.md`'ye MIT telif notu eklenir. Onların barındırma yapısı (`BackgroundService`, HTTP + SSE) bize uymadığı için doğrudan kopya değil uyarlama yapılır.
+
+**Faz 1 (Görev 8, medya):** Spotify kapağı geç verdiği için kapak gelene kadar en fazla 8 deneme; çalma konumu `LastUpdatedTime`'dan geçen süre eklenerek hesaplanır (boş tarihe karşı yıl > 2000 koruması); oturum yokken oynat/duraklat medya tuşuna düşer (kayıtlı olmayan oynatıcıyı uyandırır); medya yöneticisi hata verirse yeniden istenir.
+
+**Faz 2 teknikleri:** CPU yükü `GetSystemTimes` farkıyla, RAM `GlobalMemoryStatusEx` ile; ağ hızında sanal bağdaştırıcılar (Hyper-V, vEthernet, WSL, VMware, TAP, Bluetooth) dışarıda, hız ölçülen gerçek süreyle; en çok kaynak kullanan işlemler yalnızca ekranda istenirken örneklenir; ping'te son 5 dk ortalaması ve kayıp yüzdesi.
+
+**Faz 3 teknikleri:** ses için NuGet'siz COM (`IMMDeviceEnumerator`, `IAudioEndpointVolume`), varsayılan cihazın 10 sn'de bir yeniden alınması; kısayol makroları (tuş, yazı, bekleme, başka kısayol; iç içe derinlik ≤ 3, bekleme ≤ 10 sn) ve yerleşik eylemler (kilitle, **ekranı kapat**, sessize al).
+
+**Yayında göstergesi (F2):** `HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone` ve `\webcam`; bir uygulama `LastUsedTimeStop == 0` ve `LastUsedTimeStart > 0` ise kullanıyordur. Masaüstü uygulamaları `NonPackaged` altında yol adıyla durur; yalnızca o isimde çalışan bir süreç varsa sayılır. Mağaza uygulamaları için son 12 saat sınırı (çöken uygulamanın kalıntısı). 2 sn yoklama; normal modda görünür, oyun modunda yalnızca durum değişince.
+
+**Claude Code oturumları (F2):** `%USERPROFILE%\.claude\sessions\*.json` — Claude Code'un oturum başına kendisinin yazdığı durum dosyaları (bu bilgisayarda var olduğu 2026-11-08'de doğrulandı; alanlar arasında `pid`, `cwd`, `name`, `status`, `statusUpdatedAt`). Yalnızca bu alanlar okunur, konuşma dökümleri açılmaz; `pid` yaşamıyorsa oturum yok sayılır. Bekleyen oturum bir "bekleyenler" kartı olur: "Claude Code · <proje> · cevap bekliyor" ve bekleme süresi; oturum yeniden çalışınca kart düşer. Bu dosyalar Claude Code'un iç biçimidir; değişirse modül sessizce "veri yok" der.
+
+**`godbless notify` (F2):** `godbless.exe notify --title "…" --text "…" [--app "…"]`. Uygulama zaten açıksa ikinci süreç mesajı yalnız geçerli kullanıcıya açık `\\.\pipe\godbless` kanalından gönderip çıkar; panel bunu "Yerel" uygulamalı bir kart olarak gösterir (düz metin, uzunluk sınırlı). Claude Code'un `Notification` / `Stop` hook'ları ve derleme betikleri bununla panele haber verebilir.
 
 ---
 
@@ -492,10 +533,10 @@ TN panelde göz kontrolü: **A en okunaklı** (ölçüldü).
 
 ## 11. Test ve doğrulama
 
-### 11.1 Faz 1 başlamadan önce kapatılacak açık ölçümler
+### 11.1 Faz 1 öncesi açık ölçümler
 
-1. **Kare süreleri (deneme #5):** CS2, tam ekran ve tam ekran pencereli; panel gizli/görünür; 30 sn × 2 tur. Kabul: 1% low farkı < %2. Kötü çıkarsa 5.7 ve 3.3 gözden geçirilir.
-2. **Oyun içi tık (deneme #6):** CS2 öndeyken panele tıklama; ön plan cs2 kalmalı.
+1. **Kare süreleri (deneme #5):** 2026-10-26'da kullanıcı kararıyla **ölçülmedi**. 3.3'teki 1% low hedefi bir kabul ölçütü değil, takip edilecek bir hedef olarak kalır; oyunda takılma fark edilirse 5.7 ve 3.3 gözden geçirilir.
+2. **Oyun içi tık (deneme #6):** Faz 1'in elle test listesinde gerçek panelle doğrulanır (CS2 öndeyken panele tıklama; ön plan cs2 kalmalı).
 
 ### 11.2 Faz 1 içinde doğrulanacak riskler
 
@@ -504,7 +545,7 @@ TN panelde göz kontrolü: **A en okunaklı** (ölçüldü).
 
 ### 11.3 Otomatik testler
 
-- **Vitest (çoğunluk):** çözümleyiciler (girdi: `spike/ornekler/bildirimler.json`), gruplama, yer değiştirme/okundu kuralları (olay dizileri), bekleme eşikleri, 24 sa kuralı, erteleme (sahte zaman), öncelik/anahtar kelime, oyun algılama durum makinesi ve 5 sn bekleme, profil uygulama.
+- **Vitest (çoğunluk):** çözümleyiciler (girdi: `ui/src/lib/notifications/fixtures/bildirimler.json`), gruplama, yer değiştirme/okundu kuralları (olay dizileri), bekleme eşikleri, 24 sa kuralı, erteleme (sahte zaman), öncelik/anahtar kelime, oyun algılama durum makinesi ve 5 sn bekleme, profil uygulama.
 - **xUnit:** köprü şeması ve beyaz liste (bilinmeyen komut reddi), atomik yazma ve yedekten dönüş.
 - **Güvenlik:** `<img src=x onerror=…>` içeren mesaj düz metin görünmeli; köprü serbest yol çalıştırma isteğini reddetmeli.
 
@@ -523,7 +564,7 @@ Monitör kablosunu çıkarıp takma, Windows Gezgini'ni yeniden başlatma, uyku/
 - Tıklayınca belirli sohbete gidilemez; uygulama öne gelir.
 - Yeniden başlatmadan sonra WhatsApp kart sayacı 1'den başlar.
 - Uygulama Windows bildirimi üretmezse (sohbet açıkken, bildirimler kapalıyken) panel de görmez.
-- Discord'un kendi sustur durumu görünmez.
+- Discord'un kendi sustur durumu görünmez (F2'deki yayında göstergesi mikrofonu Discord'un kullanıp kullanmadığını gösterir).
 - Varsayılan ses cihazı değiştirme belgelenmemiş API'ye dayanır (F3).
 
 ---
@@ -543,3 +584,5 @@ Monitör kablosunu çıkarıp takma, Windows Gezgini'ni yeniden başlatma, uyku/
 | 2026-10-26 | Paketsiz uygulama + 1 sn yoklama (ölçüldü) |
 | 2026-10-26 | CPU sıcaklığı kapsam dışı (FACEIT/PawnIO riski); yönetici yetkili yardımcı kaldırıldı |
 | 2026-10-26 | Proje adı: godbless |
+| 2026-10-26 | Kare süresi ölçümü kullanıcı kararıyla yapılmadı |
+| 2026-11-08 | PhoneBox incelemesi: F2'ye yayında göstergesi, Claude Code oturumları, `godbless notify`; "ileride"ye otomasyon kuralları ve ICS takvim; kota ve panelden izin onayı kapsam dışı; PhoneBox kodu MIT notuyla uyarlanabilir |
