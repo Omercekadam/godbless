@@ -59,19 +59,30 @@ internal sealed class LyricsService : IDisposable
     {
         if (string.IsNullOrWhiteSpace(track.Title) || string.IsNullOrWhiteSpace(track.Artist)) return;
         var now = DateTimeOffset.UtcNow;
+        bool changed, schedule;
         lock (_lock)
         {
             // Baska oturum ancak daha oncelikliyse ya da hedef 10 sn'dir guncellenmiyorsa (kapanmis) hedef olur;
             // esit oncelikli iki oturum arasinda gidip gelinmez.
             if (_target is { } cur && cur.SessionId != track.SessionId && Score(track) <= Score(cur)
                 && now - _targetSeen < TimeSpan.FromSeconds(10)) return;
+            var prev = _target;
             _target = track;
             _targetSeen = now;
-            if (track.Key == _sentKey) return;
+            changed = prev is null || prev.SessionId != track.SessionId || prev.Playing != track.Playing;
             // Ag hatasindan sonra ayni parca 60 sn tekrar denenmez (konum guncellemeleri sik gelir).
-            if (track.Key == _failedKey && now - _failedAt < TimeSpan.FromSeconds(60)) return;
+            schedule = track.Key != _sentKey && !(track.Key == _failedKey && now - _failedAt < TimeSpan.FromSeconds(60));
         }
-        if (_active) Schedule(track, Debounce);
+        // Vurus yakalama hedefi izler (oturum ya da calma durumu degisince).
+        if (changed) TargetChanged?.Invoke(track);
+        if (schedule && _active) Schedule(track, Debounce);
+    }
+
+    public event Action<MediaTrack?>? TargetChanged;
+
+    public MediaTrack? Target
+    {
+        get { lock (_lock) return _target; }
     }
 
     private static int Score(MediaTrack t) => (t.Playing ? 2 : 0) + (t.IsCurrent ? 1 : 0);

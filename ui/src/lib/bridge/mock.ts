@@ -51,6 +51,14 @@ export function mockTransport(): Transport {
           plain: null,
           lines: Array.from({ length: 60 }, (_, i) => ({ t: i * 4000, text: i % 9 === 8 ? '' : `Örnek söz satırı ${i + 1}` })),
         })
+        // Soz karti isigi: ornek vurus (500 ms) ve yavas degisen seviye.
+        emit('media.beatSource', { status: 'listening' })
+        let beats = 0
+        setInterval(() => {
+          beats++
+          emit('media.beat', { strength: beats % 4 === 0 ? 0.9 : 0.4 })
+          if (beats % 2 === 0) emit('media.level', { level: 0.35 + 0.3 * Math.sin(beats / 20) })
+        }, 500)
         emit('perf.mode', { mode: 'normal' })
         emit('theme.background', { image: sampleBg(12), blurred: sampleBg(30), luminance: 0.4 })
         emit('privacy.inUse', { microphone: ['Discord'], webcam: [] })

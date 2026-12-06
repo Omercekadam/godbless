@@ -53,9 +53,26 @@ internal sealed class AppHost : ApplicationContext
             UiReady?.Invoke();
             return Task.CompletedTask;
         });
+        _flush = new FlushGate(() =>
+        {
+            Events.Send("app.exiting", new AppExitingEvent());
+            _flushTimer.Start();
+        });
+        _flushTimer.Tick += (_, _) =>
+        {
+            _flushTimer.Stop();
+            if (_flush.Pending) Log.Warn("Arayuz bosaltmaya cevap vermedi; beklemeden yeniden kuruluyor");
+            _flush.TimedOut();
+        };
         Router.Register<AppExitReadyCommand>("app.exitReady", _ =>
         {
-            _exit.UiDone();
+            // Ayni cevap iki el sikismasinda kullanilir: cikis bekliyorsa cikis, yoksa mod gecisi oncesi bosaltma.
+            if (_exit.Pending) _exit.UiDone();
+            else
+            {
+                _flushTimer.Stop();
+                _flush.UiDone();
+            }
             return Task.CompletedTask;
         });
         Router.Register<ShellApplyCommand>("shell.apply", c =>
@@ -125,6 +142,9 @@ internal sealed class AppHost : ApplicationContext
         Notifications.Start();
 
         _perfApplier = new PerfModeApplier(Shell, Log);
+        // Son uygulanan mod: ekran karti ayari tarayici kurulurken verilir, oyun profiliyle acilista cift kurulum olmasin.
+        _modeFile = Path.Combine(root, "data", GpuPolicy.ModeFileName);
+        _browserMode = _appliedMode = Perf.Requested = ReadModeFile() ?? PerfMode.Normal;
         Router.Register<PerfSetModeCommand>("perf.setMode", c =>
         {
             Perf.Requested = c.Mode == "game" ? PerfMode.Game : PerfMode.Normal;
@@ -153,6 +173,14 @@ internal sealed class AppHost : ApplicationContext
         Media.TimelineWanted = () => _lyrics.Active;
         UiReady += _lyrics.OnUiReady;
         Router.Register<LyricsSubscribeCommand>("lyrics.subscribe", c => Done(() => _lyrics.Subscribe(c.On)));
+        // Soz karti isigi: sozlerin hedefi olan oturumun surec sesinden vurus.
+        _beat = new BeatCapture(Events, Log);
+        _lyrics.TargetChanged += _beat.SetTarget;
+        Router.Register<BeatSubscribeCommand>("beat.subscribe", c => Done(() =>
+        {
+            if (c.On) _beat.SetTarget(_lyrics.Target);
+            _beat.SetWanted(c.On);
+        }));
 
         // Faz 2: sistem, ag, yayinda gostergesi, Claude oturumlari ve yerel bildirim kanali.
         _monitors = new MonitorHub(Events, Log, () => _appliedMode == PerfMode.Game);
@@ -277,7 +305,7 @@ internal sealed class AppHost : ApplicationContext
         Shell.UiStopped += () => _tray.SetTip("Arayüz durdu, yeniden başlatın");
         Shell.CloseRequested += RequestExit;
 
-        _ = Shell.InitializeAsync().ContinueWith(
+        _ = Shell.InitializeAsync(GpuPolicy.BrowserArgs(_browserMode)).ContinueWith(
             t => Log.Error("Arayuz baslatilamadi", t.Exception?.GetBaseException()),
             TaskContinuationOptions.OnlyOnFaulted); // beklenmeyen hata da kayda dussun (inceleme M4)
         Log.Info("godbless basladi");
@@ -288,6 +316,63 @@ internal sealed class AppHost : ApplicationContext
 
     private void RequestExit() => _exit.Request(Shell.IsUiReady);
 
+    private readonly FlushGate _flush;
+    private readonly System.Windows.Forms.Timer _flushTimer = new() { Interval = (int)FlushGate.Timeout.TotalMilliseconds };
+    private readonly ModeSwitchQueue _switches = new();
+    private readonly string _modeFile;
+    private PerfMode _browserMode;
+
+    private PerfMode? ReadModeFile()
+    {
+        try
+        {
+            return File.Exists(_modeFile) ? GpuPolicy.ReadModeFile(File.ReadAllText(_modeFile)) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private void WriteModeFile(PerfMode mode)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_modeFile)!);
+            var tmp = _modeFile + ".tmp";
+            File.WriteAllText(tmp, GpuPolicy.ModeFileText(mode));
+            File.Move(tmp, _modeFile, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Warn($"Mod dosyasi yazilamadi ({ex.GetType().Name})");
+        }
+    }
+
+    // Tarayici argumani moda uymuyorsa: once arayuz kayitlarini bosaltir, sonra yeniden kurar. Gecis surerken
+    // gelen istekler kuyruga alinir; bitince yalnizca son hedef uygulanir.
+    private void StartGpuSwitch(PerfMode mode)
+    {
+        if (mode == _browserMode && !_switches.Busy) return;
+        if (!_switches.TryStart(mode)) return;
+        _flush.Request(Shell.IsUiReady, () => _ = RecreateForAsync(mode));
+    }
+
+    private async Task RecreateForAsync(PerfMode mode)
+    {
+        Log.Info($"Arayuz yeniden kuruluyor (gpu {(mode == PerfMode.Game ? "kapali" : "acik")})");
+        try
+        {
+            await Shell.RecreateAsync(GpuPolicy.BrowserArgs(mode));
+            _browserMode = mode;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Log.Error("Arayuz yeniden kurulamadi", ex);
+        }
+        if (_switches.Finish() is { } next && next != _browserMode) StartGpuSwitch(next);
+    }
+
     private readonly System.Windows.Forms.Timer _shellTimer = new() { Interval = 1000 };
     private readonly PerfModeApplier _perfApplier;
     private readonly AppLauncher _launcher;
@@ -295,6 +380,7 @@ internal sealed class AppHost : ApplicationContext
     private readonly NotifyServer _notify;
     private readonly AudioService _audio;
     private readonly LyricsService _lyrics;
+    private readonly BeatCapture _beat;
     private readonly ShortcutService _shortcuts;
     private readonly Theme.BackgroundService _background;
     private readonly AppIconService _icons;
@@ -360,6 +446,8 @@ internal sealed class AppHost : ApplicationContext
         Log.Info($"Performans modu: {ModeName(mode)}");
         Events.Send("perf.mode", new PerfModeEvent(ModeName(mode)));
         PerfChanged?.Invoke(settings);
+        WriteModeFile(mode);
+        StartGpuSwitch(mode);
     }
 
     private static string ModeName(PerfMode mode) => mode == PerfMode.Game ? "game" : "normal";
@@ -385,9 +473,11 @@ internal sealed class AppHost : ApplicationContext
         Log.Info("godbless kapaniyor");
         _shellTimer.Dispose();
         _exitTimer.Dispose();
+        _flushTimer.Dispose();
         _tray.Dispose();
         _hotkeys.Dispose();
         Media.Dispose();
+        _beat.Dispose();
         _lyrics.Dispose();
         _monitors.Dispose();
         _notify.Dispose();

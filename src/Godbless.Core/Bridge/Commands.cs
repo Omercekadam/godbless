@@ -247,3 +247,9 @@ public sealed record OpenTaskManagerCommand() : ICommand
 {
     public bool IsValid() => true;
 }
+
+// Soz karti isigi: arayuz vurus akisini ister/birakir. Hangi surecin dinlenecegini cekirdek secer (pid alinmaz).
+public sealed record BeatSubscribeCommand(bool On) : ICommand
+{
+    public bool IsValid() => true;
+}

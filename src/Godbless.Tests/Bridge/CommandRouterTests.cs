@@ -92,4 +92,14 @@ public sealed class CommandRouterTests
 
         Assert.Equal(RouteResult.InvalidData, result);
     }
+
+    [Fact]
+    public async Task Beat_subscribe_accepts_on_and_rejects_extra_fields()
+    {
+        var router = new CommandRouter();
+        router.Register<BeatSubscribeCommand>("beat.subscribe", _ => Task.CompletedTask);
+
+        Assert.Equal(RouteResult.Handled, await router.RouteAsync(Envelope("beat.subscribe", "{\"on\":true}")));
+        Assert.Equal(RouteResult.InvalidData, await router.RouteAsync(Envelope("beat.subscribe", "{\"on\":true,\"pid\":4}")));
+    }
 }

@@ -6,6 +6,7 @@
   import CardsModule from './CardsModule.svelte'
   import ClaudeUsageModule from './ClaudeUsageModule.svelte'
   import ClockModule from './ClockModule.svelte'
+  import LyricsHalo from './LyricsHalo.svelte'
   import LyricsModule from './LyricsModule.svelte'
   import MediaModule from './MediaModule.svelte'
   import NetworkModule from './NetworkModule.svelte'
@@ -138,6 +139,7 @@
       data-module={module.id}
       class:grow={GROWS.includes(module.id)}
       class:dragging={dragId === module.id}
+      class:halo-host={module.id === 'lyrics' && app.state.settings.lyricsGlow}
       role="listitem"
       draggable={editing}
       ondragstart={(e) => {
@@ -167,6 +169,7 @@
           >
         </div>
       {/if}
+      {#if module.id === 'lyrics'}<LyricsHalo {app} compact={profile.layout === 'strip'} />{/if}
       <Module {app} size={module.size} layout={profile.layout} />
     </div>
   {/snippet}
@@ -358,6 +361,11 @@
     border: var(--border-width) solid color-mix(in srgb, var(--text) 18%, transparent);
     border-radius: var(--radius);
     overflow: hidden;
+  }
+  /* Soz karti isigi: hale yuvanin disina tasar ve butun kartlarin arkasinda kalir (LyricsHalo, z-index -1). */
+  .slot.halo-host {
+    position: relative;
+    overflow: visible;
   }
   .strip .slot.grow {
     flex: 1;
