@@ -1,9 +1,7 @@
 using Godbless.Audio;
 using Godbless.Core.Bridge;
-using Godbless.Core.Game;
 using Godbless.Core.Logging;
 using Godbless.Core.Perf;
-using Godbless.Game;
 using Godbless.Hotkeys;
 using Godbless.Icons;
 using Godbless.Launch;
@@ -133,16 +131,9 @@ internal sealed class AppHost : ApplicationContext
             ApplyPerfIfChanged();
             return Task.CompletedTask;
         });
-        Router.Register<GameSetExceptionsCommand>("game.setExceptions", c =>
-        {
-            _game.SetExceptions(c.Processes);
-            return Task.CompletedTask;
-        });
         UiReady += () =>
         {
-            Events.Send("game.state", new GameStateEvent(_lastGame.Active, _lastGame.Process));
             Events.Send("perf.mode", new PerfModeEvent(ModeName(_appliedMode)));
-            Events.Send("auto.paused", new AutoPausedEvent(Perf.AutoPaused));
         };
         Shell.WebViewReady += () =>
         {
@@ -150,8 +141,8 @@ internal sealed class AppHost : ApplicationContext
             if (Shell.WebViewEnvironment is { } env)
                 env.ProcessInfosChanged += (_, _) => _perfApplier.Apply(PerfModePolicy.For(_appliedMode));
         };
-        _gameTimer.Tick += (_, _) => PollGame();
-        _gameTimer.Start();
+        _shellTimer.Tick += (_, _) => PollShell();
+        _shellTimer.Start();
 
         Media = new MediaAdapter(Events, KnownAumids, Log, () => CurrentPerf).Start();
         UiReady += Media.OnUiReady;
@@ -270,7 +261,6 @@ internal sealed class AppHost : ApplicationContext
 
         _tray = new TrayMenu(
             onAction: (action, id) => Events.Send("tray.action", new TrayActionEvent(action, id)),
-            onPause: SetAutoPaused,
             onBringToFront: Shell.BringToFrontNoActivate,
             onExit: RequestExit);
         Router.Register<TraySetProfilesCommand>("tray.setProfiles", c =>
@@ -298,8 +288,7 @@ internal sealed class AppHost : ApplicationContext
 
     private void RequestExit() => _exit.Request(Shell.IsUiReady);
 
-    private readonly GameDetector _game = new(GameDetector.DefaultExceptions, TimeSpan.FromSeconds(5));
-    private readonly System.Windows.Forms.Timer _gameTimer = new() { Interval = 1000 };
+    private readonly System.Windows.Forms.Timer _shellTimer = new() { Interval = 1000 };
     private readonly PerfModeApplier _perfApplier;
     private readonly AppLauncher _launcher;
     private readonly MonitorHub _monitors;
@@ -320,7 +309,6 @@ internal sealed class AppHost : ApplicationContext
     }
     private readonly HotkeyService _hotkeys = new();
     private readonly TrayMenu _tray;
-    private GameState _lastGame = new(false, null);
     private readonly ReassertSchedule _reassert = new();
     private bool _topmostLogged;
     private bool _stripLowered;
@@ -337,15 +325,7 @@ internal sealed class AppHost : ApplicationContext
 
     public MediaAdapter Media { get; }
 
-    // Tepsi "Otomatik gecisi duraklat" (Gorev 9).
-    public void SetAutoPaused(bool paused)
-    {
-        Perf.AutoPaused = paused;
-        Events.Send("auto.paused", new AutoPausedEvent(paused));
-        ApplyPerfIfChanged();
-    }
-
-    private void PollGame()
+    private void PollShell()
     {
         // Oyun modunda Chromium'un geri aldigi oncelikleri 5 sn'de bir yeniden dusur.
         if (_reassert.Due(DateTimeOffset.Now, _appliedMode)) _perfApplier.Reassert();
@@ -366,23 +346,8 @@ internal sealed class AppHost : ApplicationContext
                 break;
         }
 
-        GameState state;
-        try
-        {
-            state = _game.Update(GameSignalSource.Read(), GameSignalSource.IsAlive);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            Log.Error("Oyun durumu okunamadi", ex);
-            return;
-        }
-
-        if (state == _lastGame) return;
-        _lastGame = state;
-        Log.Info(state.Active ? $"Oyun basladi ({state.Process})" : "Oyun bitti");
-        Events.Send("game.state", new GameStateEvent(state.Active, state.Process));
-        Perf.GameActive = state.Active;
-        ApplyPerfIfChanged();
+        // Oyun algilama kaldirildi (kullanici karari, 2026-12-06): oyun modu yalnizca elle, oyun profiline
+        // gecilerek acilir (perf.setMode). Bu dongu yalnizca oncelik ve serit katmani icin calisir.
     }
 
     private void ApplyPerfIfChanged()
@@ -418,7 +383,7 @@ internal sealed class AppHost : ApplicationContext
     protected override void ExitThreadCore()
     {
         Log.Info("godbless kapaniyor");
-        _gameTimer.Dispose();
+        _shellTimer.Dispose();
         _exitTimer.Dispose();
         _tray.Dispose();
         _hotkeys.Dispose();

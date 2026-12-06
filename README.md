@@ -1,8 +1,8 @@
 # godbless
 
-Yan ekranda sürekli açık duran küçük bir pano. WhatsApp, Discord ve diğer uygulamaların Windows bildirimlerini bir akış olarak değil, **"cevap bekleyenler" listesi** olarak gösterir. Çalan medyayı gösterir ve kontrol eder. Oyun açılınca kendiliğinden ince bir şeride geçer ve kaynak kullanımını kısar.
+Yan ekranda sürekli açık duran küçük bir pano. WhatsApp, Discord ve diğer uygulamaların Windows bildirimlerini bir akış olarak değil, **"cevap bekleyenler" listesi** olarak gösterir. Çalan medyayı gösterir ve kontrol eder. Oyun modunu açınca (üst çubuktaki oyun kolu düğmesi ya da tepsi) ince bir şeride geçer ve kaynak kullanımını kısar.
 
-Faz 1 kapsamı: bildirim panosu (öncelik, erteleme, gizli mod), medya, saat, profiller (şerit / tam ekran, ekran seçimi), oyun algılama ve performans modu, tepsi menüsü, genel kısayollar, üç tema iskeleti. Ayrıntılı tasarım: [docs/superpowers/specs/2026-10-26-godbless-design.md](docs/superpowers/specs/2026-10-26-godbless-design.md).
+Faz 1 kapsamı: bildirim panosu (öncelik, erteleme, gizli mod), medya, saat, profiller (şerit / tam ekran, ekran seçimi), oyun algılama ve performans modu (oyun algılama 2026-12-06'da kaldırıldı; oyun modu artık elle), tepsi menüsü, genel kısayollar, üç tema iskeleti. Ayrıntılı tasarım: [docs/superpowers/specs/2026-10-26-godbless-design.md](docs/superpowers/specs/2026-10-26-godbless-design.md).
 
 ## Gereksinimler
 
@@ -64,11 +64,12 @@ Performans ölçümü (uygulama açıkken): `./tools/olcum.ps1 -Label normal`. S
 - **Bildirim logoları:** kartta bildirimi gönderen uygulamanın simgesi görünür.
 - **Claude kullanımı:** 5 saatlik ve haftalık limit yüzdesi ve sıfırlanma saati. Veri Claude Code statusLine'ından (`godbless.exe usage`) ya da yoksa Claude Code girişiyle 5 dakikada bir gelir; ayrıntı `docs/faz-4-kararlar.md`.
 - **CarPlay ve Cam temaları:** Ayarlar → Tema. CarPlay: siyah zemin, çerçevesiz yuvarlak kartlar, büyük kalın rakamlar. Cam: kartlar buzlu cam, arkada kendi seçtiğin görsel. "Arka plan görseli seç…" ile görsel uygulamaya küçültülüp kopyalanır (JPG/PNG/BMP, en fazla 30 MB); karartma ve göster/gizle ayarı var. Bu iki temada kısayollar CarPlay ana ekranı gibi simge olarak görünür; her kısayola "Simge…" ile kendi PNG/JPG simgeni atayabilirsin.
-- **Şarkı sözleri:** çalan parçanın sözleri şarkıyla senkron akar, o anki satır vurgulanır (şeritte tek satır, tamda birkaç satır). Sözler [LRCLIB](https://lrclib.net)'ten gelir: yalnızca modül görünürken ve parça değişince parça adı, sanatçı, albüm ve süre lrclib.net'e gönderilir. Sözler yalnızca bellekte tutulur. Spotify'ın kendi sözleri kullanılmaz (resmi API yok, hesap çerezi gerekirdi). Senkron söz yoksa düz metin ya da "bulunamadı" görünür. Modülü kaldırmak için Ayarlar → Profiller.
+- **Şarkı sözleri:** çalan parçanın sözleri şarkıyla senkron akar, o anki satır vurgulanır (şeritte tek satır, tamda birkaç satır). Satır değişirken eski satır yukarı süzülüp kaybolur, liste yumuşakça kayar. Sözler [LRCLIB](https://lrclib.net)'ten gelir (modülde kaynak yazısı gösterilmez): yalnızca modül görünürken ve parça değişince parça adı, sanatçı, albüm ve süre lrclib.net'e gönderilir. Sözler yalnızca bellekte tutulur. Spotify'ın kendi sözleri kullanılmaz (resmi API yok, hesap çerezi gerekirdi). Senkron söz yoksa düz metin ya da "bulunamadı" görünür. Modülü kaldırmak için Ayarlar → Profiller.
 - **Tema editörü:** Ayarlar → Tema (yalnızca normal modda): 8 renk, canlı kontrast uyarısı, dosyaya dışa/içe aktarma, profil başına tema.
-- **Ses:** çıkış cihazını değiştirme, çıkış ve mikrofon sesi/sessizliği, uygulama bazında ses. Şeritte cihaz adı ve mikrofon durumu.
+- **Ses:** çıkış cihazını değiştirme, çıkış ve mikrofon sesi/sessizliği, uygulama bazında ses. Şeritte cihaz adı, ses ve mikrofon düğmeleri, altında çıkış, mikrofon ve uygulama kaydırıcıları.
 - **Kısayol paneli:** uygulama (Başlat menüsünden ya da dosyadan), klasör, betik, site, hazır eylemler (kilitle, ekranı kapat, mikrofonu/sesi kapat-aç) ve gruplar (ör. "Beach Game": Unity Hub + GitHub + Claude tek tıkla). Uygulama zaten açıksa yeniden açılmaz, penceresi öne gelir (tepsiye küçülmüş uygulamalar yeniden başlatılır, tek örnekliyse kendini öne getirir). İlk açılışta Beach Game, YouTube, Claude ve Spotify hazır gelir. Ayarlar → Kısayol paneli. Dosya yolları yalnızca Windows dosya seçicisiyle eklenir; betikler argümansız çalışır.
-- **Tepsi simgesi:** profil seçimi, gizli mod, otomatik (oyun) geçişini duraklatma, paneli öne getirme, Ayarlar, çıkış.
+- **Oyun modu:** üst çubuktaki oyun kolu düğmesi ya da tepsideki "Oyun modu (aç/kapat)". Açınca oyun profiline (varsayılan: şerit + performans modu) geçer, tekrar basınca önceki profile döner. Hangi profilin kullanılacağı Ayarlar → Profiller'de "Oyun modunda bu profil kullanılsın". Otomatik oyun algılama yok.
+- **Tepsi simgesi:** profil seçimi, gizli mod, oyun modu, paneli öne getirme, Ayarlar, çıkış.
 
 Varsayılan kısayollar (Ayarlar'dan değişir):
 

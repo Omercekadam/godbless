@@ -93,15 +93,13 @@ export type EventMap = {
   'media.removed': { sessionId: string }
   'media.art': { sessionId: string; dataUrl: string }
   'media.lyrics': LyricsData
-  'game.state': { active: boolean; process: string | null }
   'perf.mode': { mode: PerfModeName }
-  'auto.paused': { paused: boolean }
   'display.changed': { screens: Screen[] }
   'shell.status': { visible: boolean; reason: 'screen-missing' | null }
   'shell.dropped': { screenId: string; edge: Edge }
   'hotkey.pressed': { action: 'hidden' | 'nextProfile' | 'quickNote' }
   'hotkeys.status': { hidden: boolean; nextProfile: boolean; focusPanel: boolean; quickNote: boolean }
-  'tray.action': { action: 'profile' | 'hidden' | 'settings'; id: string | null }
+  'tray.action': { action: 'profile' | 'hidden' | 'settings' | 'gameMode'; id: string | null }
   'store.data': { key: StoreKey; json: string | null; restoredFromBackup: boolean }
   'power.resumed': Record<string, never>
   'app.exiting': Record<string, never>
@@ -132,7 +130,6 @@ export type CommandMap = {
   'store.load': { key: StoreKey }
   'store.save': { key: StoreKey; json: string }
   'hotkeys.set': { hidden: string; nextProfile: string; focusPanel: string; quickNote: string }
-  'game.setExceptions': { processes: string[] }
   'autostart.set': { enabled: boolean }
   'tray.setProfiles': { items: { id: string; name: string }[]; activeId: string }
   'tray.setHidden': { on: boolean }

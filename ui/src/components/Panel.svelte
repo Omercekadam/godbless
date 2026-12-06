@@ -43,6 +43,7 @@
 
   const profile = $derived(activeProfile(app.state.profiles!))
   const canEdit = $derived(app.state.perfMode === 'normal')
+  const gameOn = $derived(app.state.profiles!.activeId === app.state.profiles!.gameProfileId)
   const editing = $derived(canEdit && app.state.editing)
   // Gorevler, notlar ve kisayollar seritte gorunmez (spec 7).
   const modules = $derived(profile.modules.filter((m) => !(STRIP_HIDDEN.includes(m.id) && profile.layout === 'strip')))
@@ -79,6 +80,22 @@
     {#each onAir as line (line)}<span class="onair" title="Şu an kullanılıyor"><span class="dot" aria-hidden="true"></span>{line}</span>{/each}
     <span class="spacer"></span>
     <ProfileSwitcher {app} />
+    <!-- Oyun modu elle (otomatik algilama yok): oyun profiline gecer, tekrar basinca geri doner. -->
+    <button
+      type="button"
+      class="icon"
+      class:on={gameOn}
+      aria-pressed={gameOn}
+      aria-label="Oyun modu"
+      title={gameOn ? 'Oyun modunu kapat' : 'Oyun modunu aç'}
+      onclick={app.toggleGameMode}
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true"
+        ><path
+          d="M4.5 4h7a3.5 3.5 0 0 1 3.4 4.3l-.6 2.6a1.9 1.9 0 0 1-3.3.8L9.8 10H6.2l-1.2 1.7a1.9 1.9 0 0 1-3.3-.8l-.6-2.6A3.5 3.5 0 0 1 4.5 4zM4.25 5.75v1h-1v1.5h1v1h1.5v-1h1v-1.5h-1v-1zM10.5 6.4a.85.85 0 1 0 0 1.7.85.85 0 0 0 0-1.7zm1.6 1.6a.85.85 0 1 0 0 1.7.85.85 0 0 0 0-1.7z"
+        /></svg
+      >
+    </button>
     {#if canEdit}
       <button
         type="button"

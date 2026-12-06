@@ -125,6 +125,17 @@ export function onGameState(s: ProfilesState, active: boolean): ProfilesState {
   return { ...s, activeId: s.previousId, previousId: null }
 }
 
+// Oyun modu elle (kullanici karari, 2026-12-06): oyun profiline gecer; kapatinca onceki profile ya da
+// oyun profili disindaki ilk profile doner. Otomatik oyun algilama yok.
+export function setGameMode(s: ProfilesState, on: boolean): ProfilesState {
+  if (on) return onGameState(s, true)
+  if (s.activeId !== s.gameProfileId) return s
+  const back = (s.previousId && s.items.some((p) => p.id === s.previousId) ? s.previousId : null)
+    ?? s.items.find((p) => p.id !== s.gameProfileId)?.id
+    ?? null
+  return back ? { ...s, activeId: back, previousId: null } : s
+}
+
 export function toShellApply(p: Profile): CommandMap['shell.apply'] | null {
   if (p.screenId === null) return null
   return { screenId: p.screenId, layout: p.layout, edge: p.edge, width: p.width }

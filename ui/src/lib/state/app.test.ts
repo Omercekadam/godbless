@@ -23,14 +23,14 @@ async function started(clock: { now: number }) {
 }
 
 describe('app state', () => {
-  test('startup sends placement, perf mode, hotkeys, exceptions and tray profiles', async () => {
+  test('startup sends placement, perf mode, hotkeys and tray profiles', async () => {
     const { host } = await started({ now: T0 })
 
     expect(host.sent('ui.ready')).toHaveLength(1)
     expect(host.sent('shell.apply').at(-1)?.data).toEqual({ screenId: 'yan', layout: 'full', edge: 'right', width: 400 })
     expect(host.sent('perf.setMode').at(-1)?.data).toEqual({ mode: 'normal' })
     expect(host.sent('hotkeys.set')).toHaveLength(1)
-    expect(host.sent('game.setExceptions')).toHaveLength(1)
+    expect(host.sent('game.setExceptions')).toHaveLength(0) // oyun algilama yok
     expect(host.sent('tray.setProfiles').at(-1)?.data.activeId).toBe('calisma')
     // Ilk acilis bitmeden Windows ile baslama yazilmaz.
     expect(host.sent('autostart.set')).toHaveLength(0)
@@ -91,17 +91,18 @@ describe('app state', () => {
     expect(app.state.reminders.due.map((s) => s.conversation)).toEqual(['Ahmet'])
   })
 
-  test('game.state switches profile and sends shell.apply and perf.setMode', async () => {
+  test('game mode is manual: toggle and tray switch profile, shell and perf mode', async () => {
     const { host, app } = await started({ now: T0 })
 
-    host.emit('game.state', { active: true, process: 'cs2' })
-
+    app.toggleGameMode()
+    expect(app.gameModeOn()).toBe(true)
     expect(app.state.profiles?.activeId).toBe('oyun')
     expect(host.sent('shell.apply').at(-1)?.data).toEqual({ screenId: 'yan', layout: 'strip', edge: 'right', width: 400 })
     expect(host.sent('perf.setMode').at(-1)?.data).toEqual({ mode: 'game' })
 
-    host.emit('game.state', { active: false, process: null })
+    host.emit('tray.action', { action: 'gameMode', id: null })
     expect(app.state.profiles?.activeId).toBe('calisma')
+    expect(host.sent('perf.setMode').at(-1)?.data).toEqual({ mode: 'normal' })
   })
 
   test('perf.mode game sets game-mode class on root', async () => {

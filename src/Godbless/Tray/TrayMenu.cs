@@ -2,7 +2,7 @@ using Godbless.Core.Bridge;
 
 namespace Godbless.Tray;
 
-// Sistem tepsisi: profiller, gizli mod, otomatik gecisi duraklat, paneli one getir, ayarlar, cikis.
+// Sistem tepsisi: profiller, gizli mod, oyun modu (elle), paneli one getir, ayarlar, cikis.
 internal sealed class TrayMenu : IDisposable
 {
     private const string BaseTip = "godbless";
@@ -10,17 +10,17 @@ internal sealed class TrayMenu : IDisposable
     private readonly NotifyIcon _icon;
     private readonly ContextMenuStrip _menu = new();
     private readonly ToolStripMenuItem _hidden = new("Gizli mod");
-    private readonly ToolStripMenuItem _pause = new("Otomatik geçişi duraklat") { CheckOnClick = true };
+    private readonly ToolStripMenuItem _game = new("Oyun modu (aç/kapat)");
     private readonly ToolStripSeparator _profileSeparator = new();
     private readonly List<ToolStripMenuItem> _profiles = [];
 
-    public TrayMenu(Action<string, string?> onAction, Action<bool> onPause, Action onBringToFront, Action onExit)
+    public TrayMenu(Action<string, string?> onAction, Action onBringToFront, Action onExit)
     {
         _hidden.Click += (_, _) => onAction("hidden", null);
-        _pause.CheckedChanged += (_, _) => onPause(_pause.Checked);
+        _game.Click += (_, _) => onAction("gameMode", null);
         _menu.Items.Add(_profileSeparator);
         _menu.Items.Add(_hidden);
-        _menu.Items.Add(_pause);
+        _menu.Items.Add(_game);
         _menu.Items.Add(new ToolStripMenuItem("Paneli öne getir", null, (_, _) => onBringToFront()));
         _menu.Items.Add(new ToolStripMenuItem("Ayarlar", null, (_, _) => onAction("settings", null)));
         _menu.Items.Add(new ToolStripSeparator());

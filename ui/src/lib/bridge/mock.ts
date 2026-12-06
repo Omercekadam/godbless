@@ -51,10 +51,8 @@ export function mockTransport(): Transport {
           plain: null,
           lines: Array.from({ length: 60 }, (_, i) => ({ t: i * 4000, text: i % 9 === 8 ? '' : `Örnek söz satırı ${i + 1}` })),
         })
-        emit('game.state', { active: false, process: null })
         emit('perf.mode', { mode: 'normal' })
         emit('theme.background', { image: sampleBg(12), blurred: sampleBg(30), luminance: 0.4 })
-        emit('auto.paused', { paused: false })
         emit('privacy.inUse', { microphone: ['Discord'], webcam: [] })
         emit('audio.state', {
           outputs: [

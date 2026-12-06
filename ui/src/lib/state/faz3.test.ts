@@ -63,6 +63,12 @@ describe('faz 3', () => {
     const view = render(AudioModule, { app, size: 's', layout: 'strip' })
     flushSync()
     expect(view.getByText('Mikrofon kapalı')).toBeTruthy()
+    // Seritte de kaydiricilar var.
+    await fireEvent.change(view.getByLabelText('Çıkış sesi'), { target: { value: '55' } })
+    expect(host.sent('audio.setVolume').at(-1)?.data).toEqual({ target: 'output', appId: null, volume: 0.55 })
+    await fireEvent.change(view.getByLabelText('Discord sesi'), { target: { value: '20' } })
+    expect(host.sent('audio.setVolume').at(-1)?.data).toEqual({ target: 'app', appId: '42', volume: 0.2 })
+    expect(view.getByLabelText('Mikrofon sesi')).toBeTruthy()
   })
 
   test('shortcut buttons run by id only', async () => {

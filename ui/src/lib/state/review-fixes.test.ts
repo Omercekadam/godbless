@@ -20,45 +20,6 @@ async function started(stored: Record<string, unknown> = {}) {
   return { host, app }
 }
 
-describe('auto-switch pause (I1)', () => {
-  test('game.state does not switch profile while auto-switch is paused', async () => {
-    const { host, app } = await started()
-    host.emit('auto.paused', { paused: true })
-    const perfBefore = host.sent('perf.setMode').length
-
-    host.emit('game.state', { active: true, process: 'cs2' })
-    await flush()
-
-    expect(app.state.profiles!.activeId).toBe('calisma')
-    expect(host.sent('perf.setMode')).toHaveLength(perfBefore)
-  })
-
-  test('pausing during an automatic game switch returns to the previous profile', async () => {
-    const { host, app } = await started()
-    host.emit('game.state', { active: true, process: 'cs2' })
-    await flush()
-    expect(app.state.profiles!.activeId).toBe('oyun')
-
-    host.emit('auto.paused', { paused: true })
-    await flush()
-
-    expect(app.state.profiles!.activeId).toBe('calisma')
-    expect(host.sent('perf.setMode').at(-1)?.data).toEqual({ mode: 'normal' })
-  })
-
-  test('resuming while the game still runs applies the game profile', async () => {
-    const { host, app } = await started()
-    host.emit('auto.paused', { paused: true })
-    host.emit('game.state', { active: true, process: 'cs2' })
-    await flush()
-
-    host.emit('auto.paused', { paused: false })
-    await flush()
-
-    expect(app.state.profiles!.activeId).toBe('oyun')
-  })
-})
-
 describe('screen-missing rescue (I2)', () => {
   test('tray settings while the panel is hidden for a missing screen opens it on the primary screen', async () => {
     const { host, app } = await started()
