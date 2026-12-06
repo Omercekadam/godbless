@@ -129,7 +129,7 @@
   - `src/Godbless/Shortcuts/ShortcutService.cs`
   - `src/Godbless.Core/Bridge/Commands.cs`: `ShortcutsPickIconCommand(string Id)` ve `ShortcutsClearIconCommand(string Id)`, ikisi de `ShortcutIdCommand.IdPattern`.
   - `src/Godbless/AppHost.cs`
-  - `src/Godbless/Icons/AppIconService.cs`: `Request(string aumid, bool allowShortcut)`. Ek izin kaynağı: `Func<string,bool> isShortcutApp` (kayıtlı `startApp` hedefleri).
+  - `src/Godbless/Icons/AppIconService.cs`: yeni `RequestFor(string key, string appId)`. Bilinen AUMID kontrolünü atlar, çünkü yalnızca çekirdek çağırır ve `appId` kayıtlı bir kısayolun hedefidir. Olayı `key` ile gönderir.
 - Create: `src/Godbless.Core/Shortcuts/ShortcutIcons.cs`
   - `static string FileName(string id)`: `"<id>.png"`; id `^k[0-9]{1,6}$` değilse `ArgumentException`.
   - `static IEnumerable<string> Orphans(IEnumerable<string> files, IEnumerable<string> ids)`
@@ -139,9 +139,7 @@
 - Consumes: Task 1 (`ImageRules.IsIconFile`, `Fit`), Task 2 (`GdiImage`, `BackgroundFiles.ToDataUrl` örüntüsü, PNG data URL için `ToPngDataUrl`).
 - Produces:
   - `shortcuts.list` öğelerinde `icon: string | null` (özel simge data URL'si).
-  - `startApp` kısayolları için `app.icon` olayı. Mevcut olay, AUMID olarak kısayolun hedefini taşır. Arayüze hedef zaten gitmediği için `ShortcutView`'a `appIcon` yerine `iconKey` eklenir: `startApp` ise `"app:" + sıra`. Çekirdek `app.icon` olayını `"shortcut:<id>"` anahtarıyla gönderir.
-    - Karar: `AppIconEvent.Aumid` alanına `"shortcut:k5"` yazılır.
-    - `AppIconCommand` yalnız AUMID kabul eder. Kısayol simgesi istemek için yeni bir komut gerekmez: çekirdek, `SendList` sırasında `startApp` simgelerini kendisi okuyup gönderir (önbellekli).
+  - `startApp` kısayollarının logosu: çekirdek `SendList` sırasında her `startApp` için `RequestFor("shortcut:<id>", target)` çağırır (önbellekli). Olay `app.icon` `{aumid:"shortcut:<id>", dataUrl}` olarak gelir; hedef arayüze gitmez.
 - **Silme:** kısayol silinince `<id>.png` silinir. Açılışta `Orphans` ile listede olmayan simge dosyaları temizlenir.
 
 - [ ] **Step 1: Testleri yaz.**
