@@ -35,3 +35,25 @@ Kapsam: kullanıcı geri bildirimi (2026-12-06). Arayüzdeki boşluklar, çalı�
 - **Hazır kısayollar:** ilk açılışta bir kez eklenir (`shortcutsSeed`). Yalnızca bu makinede bulunan uygulamalar eklenir; silinenler geri gelmez.
 - **Doğrulanan:** C# 206/206, arayüz 196/196. Yalıtılmış çalıştırmada 254 Başlat menüsü öğesi okundu, hazır kısayollar eklendi. Açık Claude penceresinin süreç AUMID'i kayıtla birebir eşleşiyor (salt okuma ile denendi).
 - **Elle test:** öne getirme gerçek tıklamayla denenmedi (odak çalmamak için). Unity Hub penceresinin exe yoluyla bulunması da doğrulanmadı.
+
+## Ek: CarPlay ve Cam temaları (2026-12-06, `tema-carplay-cam` dalı)
+
+Tasarım: `docs/superpowers/specs/2026-12-06-godbless-carplay-cam-tema-design.md`. Plan: `docs/superpowers/plans/2026-12-06-godbless-carplay-cam-tema.md`.
+
+- **Yeni iskeletler:** `carplay` ve `cam`. Mevcut üç tema değişmedi; rakam kalınlığı yeni `--weight-num` değişkeniyle yalnızca yeni temalarda 700.
+- **Cam efekti:** arka planın 1/8 boyutta önceden bulanıklaştırılmış kopyası kart zemini olur (`background-attachment: fixed`). `backdrop-filter` kullanılmadı, çünkü GPU kapalıyken her çizimde işlemciyi yorardı.
+  - Cam temasının `--card` değeri opak `#1A1D24`'tür; menüler ve hızlı not bunu kullanır. Cam katmanı sabit %10 beyazdır.
+- **Arka plan:** çekirdek Windows dosya seçicisiyle aldırır, uzun kenarı 2560'a küçültür (JPEG 85) ve bulanık kopya üretir; EXIF yönü uygulanır. Dosyalar önce `.tmp` olarak yazılıp sonra yerine taşınır. Orijinal yol saklanmaz.
+- **Kısayol simgesi:** 128 px PNG, saydamlık korunur. Kısayol silinince simgesi de silinir; açılışta sahipsiz simgeler temizlenir.
+  - Başlat menüsü kısayollarının logosu çekirdekten `app.icon` `shortcut:<id>` anahtarıyla gelir.
+- **Ölçüm** (oyun modu, şerit, 2560×1440 test görseli, 60 sn):
+
+  | Durum | CPU | Bellek |
+  |---|---|---|
+  | Arka plan var | %0,90 | 169 MB |
+  | Arka plan yok | %0,82 | 167–191 MB |
+
+  Fark gürültü içinde, 25 MB bütçesinin çok altında.
+- **Elle test:**
+  - Dosya seçiciyle gerçek bir fotoğraf seçmek (EXIF yönlü telefon fotoğrafı dahil) ve simge seçmek. Çekirdekteki çözme ve kodlama yolu yalnızca derlemeyle doğrulandı.
+  - Açık renkli bir duvar kağıdında okunurluk.
