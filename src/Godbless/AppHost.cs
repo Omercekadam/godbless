@@ -173,6 +173,14 @@ internal sealed class AppHost : ApplicationContext
         Media.TimelineWanted = () => _lyrics.Active;
         UiReady += _lyrics.OnUiReady;
         Router.Register<LyricsSubscribeCommand>("lyrics.subscribe", c => Done(() => _lyrics.Subscribe(c.On)));
+        // Soz karti isigi: sozlerin hedefi olan oturumun surec sesinden vurus.
+        _beat = new BeatCapture(Events, Log);
+        _lyrics.TargetChanged += _beat.SetTarget;
+        Router.Register<BeatSubscribeCommand>("beat.subscribe", c => Done(() =>
+        {
+            if (c.On) _beat.SetTarget(_lyrics.Target);
+            _beat.SetWanted(c.On);
+        }));
 
         // Faz 2: sistem, ag, yayinda gostergesi, Claude oturumlari ve yerel bildirim kanali.
         _monitors = new MonitorHub(Events, Log, () => _appliedMode == PerfMode.Game);
@@ -372,6 +380,7 @@ internal sealed class AppHost : ApplicationContext
     private readonly NotifyServer _notify;
     private readonly AudioService _audio;
     private readonly LyricsService _lyrics;
+    private readonly BeatCapture _beat;
     private readonly ShortcutService _shortcuts;
     private readonly Theme.BackgroundService _background;
     private readonly AppIconService _icons;
@@ -468,6 +477,7 @@ internal sealed class AppHost : ApplicationContext
         _tray.Dispose();
         _hotkeys.Dispose();
         Media.Dispose();
+        _beat.Dispose();
         _lyrics.Dispose();
         _monitors.Dispose();
         _notify.Dispose();
