@@ -14,6 +14,15 @@ export function mockTransport(): Transport {
   const wa = '5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App'
   const dc = 'com.squirrel.Discord.Discord'
 
+  // Onizleme: ?tema=carplay|cam ilk acilis ekranini atlar ve o temayla acar; ornek arka plan svg gradyandir.
+  const preview = new URLSearchParams(globalThis.location?.search ?? '').get('tema')
+  const sampleBg = (blur: number) =>
+    'data:image/svg+xml;base64,' +
+    btoa(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90" preserveAspectRatio="none"><filter id="b"><feGaussianBlur stdDeviation="${blur}"/></filter>` +
+        '<rect width="160" height="90" fill="#1a2a8c"/><g filter="url(#b)"><circle cx="25" cy="20" r="40" fill="#ff8c28"/>' +
+        '<circle cx="130" cy="70" r="45" fill="#1ec8dc"/><circle cx="90" cy="10" r="30" fill="#8c3ce6"/><circle cx="45" cy="80" r="32" fill="#fa5a3c"/></g></svg>',
+    )
   return {
     post(json) {
       const { type, data } = JSON.parse(json) as { type: string; data: { key?: string } }
@@ -36,6 +45,7 @@ export function mockTransport(): Transport {
         emit('media.state', { sessionId: 'Spotify.exe', app: 'Spotify', title: 'Şarkı adı', artist: 'Sanatçı', status: 'playing', positionMs: 60_000, durationMs: 200_000, isCurrent: true })
         emit('game.state', { active: false, process: null })
         emit('perf.mode', { mode: 'normal' })
+        emit('theme.background', { image: sampleBg(12), blurred: sampleBg(30), luminance: 0.4 })
         emit('auto.paused', { paused: false })
         emit('privacy.inUse', { microphone: ['Discord'], webcam: [] })
         emit('audio.state', {
@@ -76,6 +86,8 @@ export function mockTransport(): Transport {
         }
         tick()
         setInterval(tick, 1000)
+      } else if (type === 'store.load' && data.key === 'settings' && preview) {
+        emit('store.data', { key: 'settings', json: JSON.stringify({ firstRunDone: true, skeleton: preview }), restoredFromBackup: false })
       } else if (type === 'store.load' && data.key) {
         emit('store.data', { key: data.key as EventMap['store.data']['key'], json: null, restoredFromBackup: false })
       }

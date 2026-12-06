@@ -34,6 +34,8 @@ describe('ozel arka plan ve cam tema', () => {
     expect(root.style.getPropertyValue('--bg-image')).toContain('AAAA')
     expect(root.style.getPropertyValue('--bg-blur')).toContain('BBBB')
     expect(root.style.getPropertyValue('--bg-dim')).toBe('0.35')
+    // body kendi zeminiyle arka plani ortmesin
+    expect(root.classList.contains('has-bg')).toBe(true)
   })
 
   test('hiding_background_removes_variables', async () => {
@@ -42,6 +44,7 @@ describe('ozel arka plan ve cam tema', () => {
     app.setBackground({ backgroundOn: false })
     flushSync()
     expect(root.style.getPropertyValue('--bg-image')).toBe('')
+    expect(root.classList.contains('has-bg')).toBe(false)
     app.setBackground({ backgroundOn: true, backgroundDim: 50 })
     flushSync()
     expect(root.style.getPropertyValue('--bg-dim')).toBe('0.5')

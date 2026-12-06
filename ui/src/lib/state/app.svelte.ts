@@ -238,9 +238,10 @@ export function createAppState(
       root.style.setProperty('--bg-blur', `url("${bg.blurred}")`)
       root.style.setProperty('--bg-dim', String(state.settings.backgroundDim / 100))
       root.classList.toggle('bg-bright', bg.luminance > 0.6)
+      root.classList.add('has-bg')
     } else {
       for (const v of ['--bg-image', '--bg-blur', '--bg-dim']) root.style.removeProperty(v)
-      root.classList.remove('bg-bright')
+      root.classList.remove('bg-bright', 'has-bg')
     }
   }
   function setBackground(patch: Partial<Pick<Settings, 'backgroundOn' | 'backgroundDim'>>) {

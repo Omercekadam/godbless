@@ -39,6 +39,11 @@ body {
   height: 100%;
 }
 
+/* Ozel arka plan varken body kendi zeminini cizmez: Panel.svelte .backdrop (z-index -1) yalnizca tuvalin ustunde kalir. */
+html.has-bg body {
+  background: transparent;
+}
+
 .num {
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
