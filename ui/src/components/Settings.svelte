@@ -186,6 +186,10 @@
         <input type="number" min="1" max="120" value={s.systemThresholds.gpuTempC} use:keyboardFocus={app.keyboard} onchange={(e) => saveSystem('gpuTempC', Number(e.currentTarget.value))} />
       </label>
     </div>
+    <label class="field">
+      <span>Hava durumu şehri (boş: kapalı)</span>
+      <input type="text" maxlength="60" placeholder="ör. İstanbul" value={s.weatherCity} use:keyboardFocus={app.keyboard} onchange={(e) => app.updateSettings({ weatherCity: e.currentTarget.value.trim() })} />
+    </label>
     <label class="check">
       <input type="checkbox" checked={s.timerSound} onchange={(e) => app.updateSettings({ timerSound: e.currentTarget.checked })} />
       <span>Zamanlayıcı bitince kısa ses</span>

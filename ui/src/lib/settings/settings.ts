@@ -25,6 +25,8 @@ export type Settings = {
   backgroundOn: boolean
   // Soz kartinin cevresinde kapak renginde, muzige atan isik.
   lyricsGlow: boolean
+  // Saat kartinda hava durumu icin sehir; bos: kapali.
+  weatherCity: string
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -44,6 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
   backgroundDim: 35,
   backgroundOn: true,
   lyricsGlow: true,
+  weatherCity: '',
 }
 
 
@@ -98,5 +101,6 @@ export function withDefaults(loaded: unknown): Settings {
       typeof s.backgroundDim === 'number' && Number.isFinite(s.backgroundDim) ? Math.min(70, Math.max(0, Math.round(s.backgroundDim))) : d.backgroundDim,
     backgroundOn: flag(s.backgroundOn, d.backgroundOn),
     lyricsGlow: flag(s.lyricsGlow, d.lyricsGlow),
+    weatherCity: typeof s.weatherCity === 'string' ? s.weatherCity.trim().slice(0, 60) : d.weatherCity,
   }
 }
