@@ -9,17 +9,17 @@ public sealed class EventsTests
     [Fact]
     public void Event_uses_camel_case_envelope()
     {
-        var json = EventEnvelope.Serialize("game.state", new GameStateEvent(true, "cs2"));
+        var json = EventEnvelope.Serialize("media.art", new MediaArtEvent("Spotify.exe", "data:x"));
 
-        Assert.Equal("{\"type\":\"game.state\",\"data\":{\"active\":true,\"process\":\"cs2\"}}", json);
+        Assert.Equal("{\"type\":\"media.art\",\"data\":{\"sessionId\":\"Spotify.exe\",\"dataUrl\":\"data:x\"}}", json);
     }
 
     [Fact]
     public void Null_fields_are_written_as_null()
     {
-        var json = EventEnvelope.Serialize("game.state", new GameStateEvent(false, null));
+        var json = EventEnvelope.Serialize("theme.background", new ThemeBackgroundEvent(null, null, 0.5));
 
-        Assert.Equal("{\"type\":\"game.state\",\"data\":{\"active\":false,\"process\":null}}", json);
+        Assert.Equal("{\"type\":\"theme.background\",\"data\":{\"image\":null,\"blurred\":null,\"luminance\":0.5}}", json);
     }
 
     [Fact]

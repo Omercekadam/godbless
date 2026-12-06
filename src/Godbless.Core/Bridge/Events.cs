@@ -32,11 +32,9 @@ public sealed record MediaArtEvent(string SessionId, string DataUrl);
 // Calan parcanin sozleri; arayuz baslik + sanatciyla eslestirir. Metin yalnizca bellekte, diske yazilmaz.
 public sealed record LyricsEvent(string Title, string Artist, string Status, IReadOnlyList<Godbless.Core.Media.LyricLine>? Lines, string? Plain);
 
-public sealed record GameStateEvent(bool Active, string? Process);
 
 public sealed record PerfModeEvent(string Mode);
 
-public sealed record AutoPausedEvent(bool Paused);
 
 public sealed record DisplayChangedEvent(IReadOnlyList<ScreenInfo> Screens);
 

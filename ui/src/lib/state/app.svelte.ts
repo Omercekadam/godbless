@@ -28,7 +28,7 @@ import {
   activeProfile,
   defaultProfiles,
   nextProfile,
-  onGameState,
+  setGameMode,
   selectProfile as selectProfileIn,
   toShellApply,
   addFaz2Modules,
@@ -88,13 +88,11 @@ export function createAppState(
     perfMode: 'normal' as PerfModeName,
     hidden: readHidden(),
     rescue: false,
-    autoPaused: false,
     // 'unknown': cekirdek henuz bildirmedi; uyari gosterilmez (inceleme M9).
     access: 'unknown' as EventMap['notifications.access']['status'] | 'unknown',
     shellVisible: true,
     restoredFromBackup: false,
     hotkeyStatus: { hidden: true, nextProfile: true, focusPanel: true, quickNote: true },
-    gameActive: false,
     now: clock(),
     // --- Faz 2 ---
     system: null as SystemStats | null,
@@ -389,25 +387,9 @@ export function createAppState(
           requestIcons()
         }),
       ),
-      bridge.on('game.state', (d) =>
-        whenLoaded(() => {
-          state.gameActive = d.active
-          // "Otomatik gecisi duraklat" aciksa oyun algilama profili degistirmez (inceleme I1, spec 5.6).
-          if (state.profiles && !state.autoPaused) setProfiles(onGameState(state.profiles, d.active))
-        }),
-      ),
       bridge.on('perf.mode', (d) => {
         state.perfMode = d.mode
         root.classList.toggle('game-mode', d.mode === 'game')
-      }),
-      bridge.on('auto.paused', (d) => {
-        state.autoPaused = d.paused
-        whenLoaded(() => {
-          if (!state.profiles) return
-          // Duraklatinca otomatik gecis geri alinir; devam edince oyun suruyorsa yeniden uygulanir.
-          if (d.paused) setProfiles(onGameState(state.profiles, false))
-          else if (state.gameActive) setProfiles(onGameState(state.profiles, true))
-        })
       }),
       bridge.on('shell.status', (d) => (state.shellVisible = d.visible)),
       bridge.on('shell.dropped', (d) =>
@@ -433,6 +415,7 @@ export function createAppState(
       bridge.on('tray.action', (d) =>
         whenLoaded(() => {
           if (d.action === 'hidden') toggleHidden()
+          else if (d.action === 'gameMode') toggleGameMode()
           else if (d.action === 'settings') {
             state.view = 'settings'
             if (!state.shellVisible) {
@@ -525,7 +508,6 @@ export function createAppState(
 
     applyProfile()
     bridge.send('hotkeys.set', { ...state.settings.hotkeys })
-    bridge.send('game.setExceptions', { processes: [...state.settings.gameExceptions] })
     if (state.settings.firstRunDone) bridge.send('autostart.set', { enabled: state.settings.autostart })
     bridge.send('tray.setHidden', { on: state.hidden })
 
@@ -724,9 +706,11 @@ export function createAppState(
     applyTheme()
   }
 
-  function setExceptions(processes: string[]) {
-    updateSettings({ gameExceptions: processes })
-    bridge.send('game.setExceptions', { processes: [...processes] })
+  // Oyun modu elle acilip kapanir (otomatik algilama kaldirildi).
+  const gameModeOn = () => !!state.profiles && state.profiles.activeId === state.profiles.gameProfileId
+  function toggleGameMode() {
+    if (!state.profiles) return
+    setProfiles(setGameMode(state.profiles, !gameModeOn()))
   }
 
   function setHotkeys(hotkeys: Settings['hotkeys']) {
@@ -843,7 +827,8 @@ export function createAppState(
     setBackground,
     pickBackground,
     clearBackground,
-    setExceptions,
+    toggleGameMode,
+    gameModeOn,
     setHotkeys,
     setAutostart,
     finishFirstRun,

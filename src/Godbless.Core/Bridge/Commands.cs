@@ -78,14 +78,6 @@ public sealed record HotkeysSetCommand(string Hidden, string NextProfile, string
         && HotkeyParser.TryParse(QuickNote, out _);
 }
 
-public sealed partial record GameSetExceptionsCommand(string[] Processes) : ICommand
-{
-    public bool IsValid() => Processes.Length <= 100 && Processes.All(p => ProcessName().IsMatch(p));
-
-    [GeneratedRegex("^[A-Za-z0-9._-]{1,64}$")]
-    private static partial Regex ProcessName();
-}
-
 public sealed record AutostartSetCommand(bool Enabled) : ICommand
 {
     public bool IsValid() => true;

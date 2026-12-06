@@ -3,8 +3,8 @@
   import type { ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
 
-  // Ses (spec 7, Faz 3): seritte cikis cihazi + mikrofon durumu; tamda cihaz degistirme, cikis ve mikrofon sesi,
-  // uygulama bazinda ses. Mikrofon kapaliyken yazi + kenar cizgisiyle belirtilir (yalniz renk degil).
+  // Ses (spec 7, Faz 3): seritte cikis cihazi + mikrofon durumu ve altinda kaydiricilar (kullanici istegi);
+  // tamda cihaz degistirme, cikis ve mikrofon sesi, uygulama bazinda ses. Mikrofon kapaliyken yazi + kenar cizgisiyle belirtilir (yalniz renk degil).
   let { app, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
 
   const a = $derived(app.state.audio)
@@ -20,10 +20,24 @@
   }
 </script>
 
+{#snippet slider(label: string, target: AudioTarget, volume: number, appId: string | null)}
+  <input
+    type="range"
+    min="0"
+    max="100"
+    aria-label="{label} sesi"
+    value={pct(volume)}
+    oninput={(e) => slide(target, Number(e.currentTarget.value), appId, false)}
+    onchange={(e) => slide(target, Number(e.currentTarget.value), appId, true)}
+  />
+  <span class="num muted">{pct(volume)}</span>
+{/snippet}
+
 <section class="module" class:strip={layout === 'strip'}>
   {#if !a}
     <p class="muted">Ses bilgisi bekleniyor</p>
   {:else if layout === 'strip'}
+    <!-- Seritte cihaz adi + sessiz dugmeleri, altinda kaydiricilar (sessize alma ust satirdaki dugmelerle). -->
     <div class="row">
       <span class="device" title={a.output?.name ?? ''}>{a.output?.name ?? 'Çıkış yok'}</span>
       {#if a.output}
@@ -37,6 +51,31 @@
         </button>
       {/if}
     </div>
+    {#if a.output}
+      <div class="line compact" class:off={a.output.muted}>
+        <span class="label">Çıkış</span>
+        {@render slider('Çıkış', 'output', a.output.volume, null)}
+      </div>
+    {/if}
+    {#if a.input}
+      <div class="line compact" class:off={a.input.muted}>
+        <span class="label">Mikrofon</span>
+        {@render slider('Mikrofon', 'input', a.input.volume, null)}
+      </div>
+    {/if}
+    {#each a.apps as ap (ap.id)}
+      <div class="line compact" class:off={ap.muted}>
+        <button
+          type="button"
+          class="label link"
+          aria-pressed={ap.muted}
+          aria-label="{ap.name} {ap.muted ? 'aç' : 'kapat'}"
+          title={ap.muted ? `${ap.name} kapalı` : ap.name}
+          onclick={() => app.audio.setMute('app', !ap.muted, ap.id)}>{ap.name}</button
+        >
+        {@render slider(ap.name, 'app', ap.volume, ap.id)}
+      </div>
+    {/each}
   {:else}
     {#if a.outputs.length > 0}
       <select aria-label="Çıkış cihazı" value={a.outputs.find((o) => o.isDefault)?.id ?? ''} onchange={(e) => app.audio.setDefault(e.currentTarget.value)}>
@@ -54,16 +93,7 @@
             aria-label="{line.label} {line.ep.muted ? 'aç' : 'kapat'}"
             onclick={() => app.audio.setMute(line.target, !line.ep!.muted)}>{line.ep.muted ? `${line.label} kapalı` : line.label}</button
           >
-          <input
-            type="range"
-            min="0"
-            max="100"
-            aria-label="{line.label} sesi"
-            value={pct(line.ep.volume)}
-            oninput={(e) => slide(line.target, Number(e.currentTarget.value), null, false)}
-            onchange={(e) => slide(line.target, Number(e.currentTarget.value), null, true)}
-          />
-          <span class="num muted">{pct(line.ep.volume)}</span>
+          {@render slider(line.label, line.target, line.ep.volume, null)}
         </div>
       {/if}
     {/each}
@@ -79,16 +109,7 @@
             aria-label="{ap.name} {ap.muted ? 'aç' : 'kapat'}"
             onclick={() => app.audio.setMute('app', !ap.muted, ap.id)}>{ap.muted ? `${ap.name} kapalı` : ap.name}</button
           >
-          <input
-            type="range"
-            min="0"
-            max="100"
-            aria-label="{ap.name} sesi"
-            value={pct(ap.volume)}
-            oninput={(e) => slide('app', Number(e.currentTarget.value), ap.id, false)}
-            onchange={(e) => slide('app', Number(e.currentTarget.value), ap.id, true)}
-          />
-          <span class="num muted">{pct(ap.volume)}</span>
+          {@render slider(ap.name, 'app', ap.volume, ap.id)}
         </div>
       {/each}
     {/if}
@@ -140,6 +161,31 @@
     grid-template-columns: minmax(90px, 40%) 1fr 30px;
     align-items: center;
     gap: 8px;
+  }
+  .line.compact {
+    grid-template-columns: minmax(56px, 30%) 1fr 28px;
+    gap: 6px;
+  }
+  .label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .label.link {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .off .label {
+    color: var(--warn);
+    text-decoration: line-through;
   }
   .mute {
     overflow: hidden;

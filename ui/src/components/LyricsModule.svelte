@@ -1,11 +1,15 @@
 <script lang="ts">
-  import { lineAt, lyricsKey, pickSession, untilNext, windowAround } from '../lib/media/lyrics'
+  import { cubicOut } from 'svelte/easing'
+  import { fly } from 'svelte/transition'
+  import { lineAt, lyricsKey, pickSession, untilNext } from '../lib/media/lyrics'
   import type { ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
 
   // Sarki sozleri: calan parcanin LRCLIB'deki senkron sozleri, su anki satir vurgulu.
   // Konum medya durumundan gelir ve yerel olarak ilerletilir; zamanlayici yalnizca bir sonraki satirin
   // basladigi ana kurulur (surekli yenileme yok), bu yuzden oyun modunda da calisir.
+  // Animasyon: tek satirda eski satir yukari suzulup kaybolur, yenisi asagidan gelir. Cok satirda tum liste
+  // yumusakca kayar ve o anki satir ortada buyur; yalnizca transform/opacity (GPU kapali, surekli animasyon yok).
   let { app, size, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
 
   const COUNT: Record<'strip' | 'full', Record<ModuleSize, number>> = {
@@ -35,8 +39,16 @@
     session?.positionMs == null ? null : session.positionMs + (playing ? Math.max(0, tickNow - receivedAt) : 0),
   )
   const index = $derived(position === null ? -1 : lineAt(lines, position))
-  const range = $derived(windowAround(lines.length, index, count))
-  const shown = $derived(lines.slice(range[0], range[1]))
+
+  // Cok satirli gorunum: su anki satirin ortasi pencerenin ortasina gelecek kadar kaydirma.
+  let viewportH = $state(0)
+  let items = $state<HTMLElement[]>([])
+  let offset = $state(0)
+  $effect(() => {
+    const el = items[Math.max(0, index)]
+    void lines
+    offset = el ? viewportH / 2 - (el.offsetTop + el.offsetHeight / 2) : 0
+  })
 
   $effect(() => {
     if (!playing || position === null || lines.length === 0) return
@@ -71,16 +83,28 @@
     <p class="hint">Bu şarkıda yalnızca senkronsuz söz var</p>
     <div class="plain">{data.plain}</div>
   {:else if count === 1}
-    <p class="one" class:wait={index < 0}>{index < 0 ? '♪' : text(lines[index].text)}</p>
+    <div class="one-box">
+      {#key index}
+        <p
+          class="one"
+          class:wait={index < 0}
+          in:fly={{ y: 14, duration: 450, easing: cubicOut }}
+          out:fly={{ y: -14, duration: 300, easing: cubicOut }}
+        >
+          {index < 0 ? '♪' : text(lines[index].text)}
+        </p>
+      {/key}
+    </div>
   {:else}
-    <ol class="lines">
-      {#each shown as line, i (range[0] + i)}
-        <li class:now={range[0] + i === index} class:past={range[0] + i < index}>{text(line.text)}</li>
-      {/each}
-    </ol>
-  {/if}
-  {#if layout === 'full' && session && data && data.status !== 'loading'}
-    <span class="source">Sözler: LRCLIB</span>
+    <div class="viewport" style:--lines={count} bind:clientHeight={viewportH}>
+      <ol class="lines" style:transform="translateY({offset}px)">
+        {#each lines as line, i (i)}
+          <li bind:this={items[i]} class:now={i === index} class:past={i < index} class:gap={!line.text.trim()}>
+            {text(line.text)}
+          </li>
+        {/each}
+      </ol>
+    </div>
   {/if}
 </section>
 
@@ -97,7 +121,15 @@
     font-size: 11px;
     margin-bottom: 4px;
   }
+  /* Tek satir: eski ve yeni satir ayni hucrede ust uste gecer. */
+  .one-box {
+    display: grid;
+    min-height: 2.6em;
+    align-items: center;
+    overflow: hidden;
+  }
   .one {
+    grid-area: 1 / 1;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     line-clamp: 2;
@@ -111,29 +143,49 @@
   .one.wait {
     color: var(--muted);
   }
+  /* Cok satir: liste pencerede kayar, ust ve alt kenar yumusakca solar. */
+  .viewport {
+    position: relative;
+    height: calc(var(--lines) * 1.75em + 0.5em);
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+    mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+  }
   .lines {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 0.45em;
     margin: 0;
     padding: 0;
     list-style: none;
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
   }
+  /* Hepsi ayni kalinlikta: vurgu yalnizca opaklik ve olcekle, boylece satirlar yeniden kirilip ziplamaz. */
   .lines li {
-    color: var(--muted);
+    color: var(--text);
+    font-weight: 600;
+    opacity: 0.42;
     overflow-wrap: anywhere;
-    transition: color 0.2s;
+    transform: scale(0.94);
+    transform-origin: left center;
+    transition:
+      opacity 0.5s ease,
+      transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .lines li.past {
-    opacity: 0.55;
+    opacity: 0.22;
   }
   .lines li.now {
-    color: var(--text);
-    font-size: 15px;
-    font-weight: 600;
+    opacity: 1;
+    transform: scale(1);
   }
-  .full .lines li.now {
-    font-size: 18px;
+  .lines li.gap {
+    letter-spacing: 0.3em;
+  }
+  /* Pencere yuksekligi em ile; yazi boyu pencerede verilir ki satir sayisi tutsun. */
+  .full .viewport {
+    font-size: 16px;
   }
   .plain {
     max-height: 260px;
@@ -148,11 +200,10 @@
   .module[data-size='l'] .plain {
     max-height: 420px;
   }
-  .source {
-    display: block;
-    margin-top: 6px;
-    color: var(--muted);
-    font-size: 10px;
-    letter-spacing: var(--label-spacing);
+  @media (prefers-reduced-motion: reduce) {
+    .lines,
+    .lines li {
+      transition: none;
+    }
   }
 </style>

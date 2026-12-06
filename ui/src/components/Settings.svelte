@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import { keyboardFocus } from '../lib/actions/keyboard'
-  import { isValidHotkey, PROCESS_NAME } from '../lib/settings/hotkey'
+  import { isValidHotkey } from '../lib/settings/hotkey'
   import type { Settings } from '../lib/settings/settings'
   import type { AppState } from '../lib/state/app.svelte'
   import { SKELETONS } from '../lib/theme/skeletons'
@@ -33,8 +33,6 @@
   const s = $derived(app.state.settings)
 
   // Taslaklar acilistaki degerle baslar; kullanici yazarken disaridan ezilmez.
-  let exceptionsText = $state(untrack(() => app.state.settings.gameExceptions.join('\n')))
-  let invalidLines = $state<string[]>([])
   let hotkeyDraft = $state(untrack(() => ({ ...app.state.settings.hotkeys })))
   let hotkeyInvalid = $state<Record<string, boolean>>({})
 
@@ -44,15 +42,6 @@
       (c) => c.aumid.startsWith('5319275A.WhatsAppDesktop') && /^(Yeni mesaj|New message)$/i.test(c.lastText),
     ),
   )
-
-  function saveExceptions() {
-    const lines = exceptionsText
-      .split('\n')
-      .map((l) => l.trim())
-      .filter(Boolean)
-    invalidLines = lines.filter((l) => !PROCESS_NAME.test(l))
-    app.setExceptions(lines.filter((l) => PROCESS_NAME.test(l)).slice(0, 100))
-  }
 
   function saveHotkey(key: keyof Settings['hotkeys']) {
     const valid = isValidHotkey(hotkeyDraft[key])
@@ -205,21 +194,6 @@
   </section>
 
   <section>
-    <h3>Oyun algılama</h3>
-    <label class="field">
-      <span>Oyun sayılmayacak uygulamalar (satır başına bir süreç)</span>
-      <textarea
-        rows="5"
-        aria-label="Oyun sayılmayacak uygulamalar"
-        bind:value={exceptionsText}
-        use:keyboardFocus={app.keyboard}
-        onchange={saveExceptions}
-      ></textarea>
-    </label>
-    {#if invalidLines.length > 0}<p class="warn">Geçersiz: {invalidLines.join(', ')}</p>{/if}
-  </section>
-
-  <section>
     <h3>Kısayollar</h3>
     {#each HOTKEYS as h (h.key)}
       <label class="field">
@@ -296,8 +270,7 @@
     gap: 8px;
   }
   input[type='text'],
-  input[type='number'],
-  textarea {
+  input[type='number'] {
     min-width: 0;
     padding: 6px 8px;
     border: 1px solid color-mix(in srgb, var(--text) 20%, transparent);
@@ -305,10 +278,6 @@
     background: var(--bg);
     color: var(--text);
     font: inherit;
-  }
-  textarea {
-    resize: vertical;
-    font-family: var(--font-num);
   }
   .row {
     display: flex;

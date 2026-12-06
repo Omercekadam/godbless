@@ -92,18 +92,4 @@ public sealed class CommandRouterTests
 
         Assert.Equal(RouteResult.InvalidData, result);
     }
-
-    [Theory]
-    [InlineData("C:\\\\x.exe")]
-    [InlineData("..\\\\a")]
-    [InlineData("a b")]
-    public async Task Game_exceptions_reject_path_like_names(string process)
-    {
-        var router = new CommandRouter();
-        router.Register<GameSetExceptionsCommand>("game.setExceptions", _ => Task.CompletedTask);
-
-        var result = await router.RouteAsync(Envelope("game.setExceptions", $"{{\"processes\":[\"cs2\",\"{process}\"]}}"));
-
-        Assert.Equal(RouteResult.InvalidData, result);
-    }
 }

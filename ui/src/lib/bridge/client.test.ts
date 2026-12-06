@@ -22,12 +22,12 @@ describe('bridge client', () => {
     const bridge = createBridge(t.transport)
     const game = vi.fn()
     const perf = vi.fn()
-    bridge.on('game.state', game)
+    bridge.on('media.removed', game)
     bridge.on('perf.mode', perf)
 
-    t.emit('{"type":"game.state","data":{"active":true,"process":"cs2"}}')
+    t.emit('{"type":"media.removed","data":{"sessionId":"x"}}')
 
-    expect(game).toHaveBeenCalledWith({ active: true, process: 'cs2' })
+    expect(game).toHaveBeenCalledWith({ sessionId: 'x' })
     expect(perf).not.toHaveBeenCalled()
   })
 
@@ -35,10 +35,10 @@ describe('bridge client', () => {
     const t = fakeTransport()
     const bridge = createBridge(t.transport)
     const game = vi.fn()
-    const off = bridge.on('game.state', game)
+    const off = bridge.on('perf.mode', game)
 
     off()
-    t.emit('{"type":"game.state","data":{"active":true,"process":"cs2"}}')
+    t.emit('{"type":"perf.mode","data":{"mode":"game"}}')
 
     expect(game).not.toHaveBeenCalled()
   })
@@ -56,7 +56,7 @@ describe('bridge client', () => {
     const t = fakeTransport()
     const bridge = createBridge(t.transport)
     const game = vi.fn()
-    bridge.on('game.state', game)
+    bridge.on('perf.mode', game)
 
     expect(() => {
       t.emit('{')

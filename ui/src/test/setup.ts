@@ -11,3 +11,21 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
     disconnect() {}
   } as unknown as typeof ResizeObserver
 }
+
+// jsdom'da Web Animations yok; Svelte gecisleri (sarki sozleri) icin aninda biten sahte animasyon.
+if (typeof Element !== 'undefined' && !Element.prototype.animate) {
+  Element.prototype.animate = function () {
+    const animation = {
+      onfinish: null as null | (() => void),
+      currentTime: 0,
+      cancel() {},
+      finish() {},
+      play() {},
+      pause() {},
+      reverse() {},
+      effect: null,
+    }
+    queueMicrotask(() => animation.onfinish?.())
+    return animation as unknown as Animation
+  }
+}

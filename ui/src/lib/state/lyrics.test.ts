@@ -47,7 +47,7 @@ describe('lyrics module', () => {
     expect(view.getByText('birinci satır')).toBeTruthy()
     vi.advanceTimersByTime(2000)
     flushSync()
-    expect(view.container.querySelector('.one')!.textContent).toBe('♪') // bos satir ara
+    expect(view.container.querySelector('.one:last-child')!.textContent!.trim()).toBe('♪') // bos satir ara
     vi.advanceTimersByTime(1000)
     flushSync()
     expect(view.getByText('üçüncü satır')).toBeTruthy()
@@ -62,8 +62,9 @@ describe('lyrics module', () => {
     flushSync()
     vi.advanceTimersByTime(10_000)
     flushSync()
-    expect(view.container.querySelector('li.now')!.textContent).toBe('birinci satır')
-    expect(view.getByText('Sözler: LRCLIB')).toBeTruthy()
+    expect(view.container.querySelector('li.now')!.textContent!.trim()).toBe('birinci satır')
+    expect(view.container.querySelectorAll('li.past')).toHaveLength(0)
+    expect(view.container.textContent).not.toContain('LRCLIB')
   })
 
   test('status messages and other songs', async () => {

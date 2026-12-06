@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { Screen } from '../bridge/types'
-import { activeProfile, defaultProfiles, nextProfile, onGameState, selectProfile, toShellApply } from './profiles'
+import { activeProfile, defaultProfiles, nextProfile, onGameState, selectProfile, setGameMode, toShellApply } from './profiles'
 
 const side: Screen = {
   id: 'yan',
@@ -80,5 +80,16 @@ describe('profiles', () => {
 
     expect(toShellApply(p)).toBeNull()
     expect(toShellApply(activeProfile(s))).toEqual({ screenId: 'yan', layout: 'full', edge: 'right', width: 400 })
+  })
+
+  test('setGameMode returns to the previous profile, or the first other one', () => {
+    const base = defaultProfiles([main, side])
+    const on = setGameMode(base, true)
+    expect(on.activeId).toBe('oyun')
+    expect(setGameMode(on, false).activeId).toBe('calisma')
+    // Oyun profili elle secildiyse (onceki yok) oyun disindaki ilk profile doner.
+    const picked = selectProfile(base, 'oyun')
+    expect(setGameMode(picked, false).activeId).toBe('calisma')
+    expect(setGameMode(base, false)).toBe(base)
   })
 })

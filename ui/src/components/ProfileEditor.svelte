@@ -95,7 +95,7 @@
       <div class="actions">
         <label class="check">
           <input type="radio" name="game-profile" checked={p.id === profiles.gameProfileId} onchange={() => app.setGameProfile(p.id)} />
-          <span>Oyun başlayınca bu profile geç</span>
+          <span>Oyun modunda bu profil kullanılsın</span>
         </label>
         {#if profiles.items.length > 1}
           <button type="button" class="link danger" onclick={() => app.deleteProfile(p.id)}>Sil</button>

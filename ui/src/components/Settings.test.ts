@@ -23,16 +23,10 @@ async function setup(stored: Record<string, unknown> = {}) {
 }
 
 describe('settings', () => {
-  test('invalid exception lines are not sent', async () => {
-    const { host, app } = await setup()
-    const { getByLabelText } = render(Settings, { app })
-    const area = getByLabelText('Oyun sayılmayacak uygulamalar') as HTMLTextAreaElement
-
-    await fireEvent.input(area, { target: { value: 'cs2\nC:\\x.exe' } })
-    await fireEvent.change(area)
-
-    expect(host.sent('game.setExceptions').at(-1)?.data).toEqual({ processes: ['cs2'] })
-    expect(app.state.settings.gameExceptions).toEqual(['cs2'])
+  test('game detection settings are gone', async () => {
+    const { app } = await setup()
+    const view = render(Settings, { app })
+    expect(view.queryByLabelText('Oyun sayılmayacak uygulamalar')).toBeNull()
   })
 
   test('focusing a text field requests keyboard and blur releases it', async () => {
