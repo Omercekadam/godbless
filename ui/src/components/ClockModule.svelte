@@ -31,6 +31,7 @@
   }
   .time {
     font-family: var(--font-clock);
+    font-weight: var(--weight-num);
     font-size: var(--clock-size);
     line-height: 1;
   }

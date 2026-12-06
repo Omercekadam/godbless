@@ -1,6 +1,6 @@
 import { contrastRatio } from './contrast'
 import { SKELETONS } from './skeletons'
-import type { SkeletonId } from './types'
+import { SKELETON_IDS, type SkeletonId } from './types'
 
 // Tema editoru (spec 8.4): 8 renk rolu, canli kontrast kontrolu (uyarir, engellemez), kayitli temalar,
 // dosyayla disa/ice aktarma, profil basina tema. Ara tonlar CSS'te color-mix ile bu rollerden turetilir.
@@ -26,7 +26,6 @@ export type ThemesState = { version: 1; items: CustomTheme[] }
 export const EMPTY_THEMES: ThemesState = { version: 1, items: [] }
 export const MAX_THEMES = 50
 const HEX = /^#[0-9a-fA-F]{6}$/
-const SKELETON_IDS: SkeletonId[] = ['sakin', 'kokpit', 'sicak']
 
 export function colorsOf(skeleton: SkeletonId): Colors {
   const s = SKELETONS[skeleton]

@@ -19,6 +19,8 @@
     { id: 'sakin', name: 'Sakin' },
     { id: 'kokpit', name: 'Kokpit' },
     { id: 'sicak', name: 'Sıcak' },
+    { id: 'carplay', name: 'CarPlay' },
+    { id: 'cam', name: 'Cam' },
   ]
   const HOTKEYS: { key: keyof Settings['hotkeys']; label: string }[] = [
     { key: 'hidden', label: 'Gizli mod kısayolu' },

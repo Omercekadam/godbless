@@ -17,6 +17,7 @@ export const TOKENS = [
   '--border-width',
   '--clock-size',
   '--label-spacing',
+  '--weight-num',
 ] as const
 
 export type Token = (typeof TOKENS)[number]
@@ -43,6 +44,7 @@ export const SKELETONS: Record<SkeletonId, Record<Token, string>> = {
     '--border-width': '0px',
     '--clock-size': '34px',
     '--label-spacing': '0',
+    '--weight-num': '400',
   },
   kokpit: {
     '--bg': '#07090A',
@@ -60,6 +62,7 @@ export const SKELETONS: Record<SkeletonId, Record<Token, string>> = {
     '--border-width': '1px',
     '--clock-size': '30px',
     '--label-spacing': '0.08em',
+    '--weight-num': '400',
   },
   sicak: {
     '--bg': '#1B1916',
@@ -77,6 +80,45 @@ export const SKELETONS: Record<SkeletonId, Record<Token, string>> = {
     '--border-width': '0px',
     '--clock-size': '46px',
     '--label-spacing': '0',
+    '--weight-num': '400',
+  },
+  // CarPlay: opak siyah, cercevesiz kartlar, buyuk kalin rakamlar (Apple koyu mod sistem renkleri).
+  carplay: {
+    '--bg': '#000000',
+    '--card': '#1C1C1E',
+    '--text': '#FFFFFF',
+    '--muted': '#8E8E93',
+    '--important': '#FF453A',
+    '--warn': '#FFD60A',
+    '--ok': '#30D158',
+    '--accent': '#0A84FF',
+    '--font-text': INTER,
+    '--font-num': INTER,
+    '--font-clock': INTER,
+    '--radius': '22px',
+    '--border-width': '0px',
+    '--clock-size': '52px',
+    '--label-spacing': '0',
+    '--weight-num': '700',
+  },
+  // Cam: kartlar arka planin bulanik kopyasi + %10 beyaz katman (Panel.svelte, data-skeleton="cam").
+  cam: {
+    '--bg': '#0B0D12',
+    '--card': '#FFFFFF',
+    '--text': '#FFFFFF',
+    '--muted': '#C7CBD1',
+    '--important': '#FF453A',
+    '--warn': '#FFD60A',
+    '--ok': '#30D158',
+    '--accent': '#64D2FF',
+    '--font-text': INTER,
+    '--font-num': INTER,
+    '--font-clock': INTER,
+    '--radius': '22px',
+    '--border-width': '0px',
+    '--clock-size': '52px',
+    '--label-spacing': '0',
+    '--weight-num': '700',
   },
 }
 

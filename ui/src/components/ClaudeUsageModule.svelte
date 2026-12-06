@@ -113,6 +113,7 @@
   .value {
     text-align: right;
     font-family: var(--font-num);
+    font-weight: var(--weight-num);
   }
   .warn .value,
   .line .warn {
