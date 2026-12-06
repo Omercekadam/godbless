@@ -54,11 +54,15 @@ Performans ölçümü (uygulama açıkken): `./tools/olcum.ps1 -Label normal`. S
 - **İlk açılış:** anahtar kelimeler (adınız, takma adınız; bir mesajda geçerse o sohbet en üste çıkar), ekran kontrolü ve "Windows açılınca başlat" onayı sorulur.
 - **Bildirim erişimi:** Windows ilk açılışta izin ister. Kapalıysa Ayarlar → Kurulum → "Çöz".
 - **Kartlar:** tıklayınca uygulama öne gelir ve kart düşer. Sağ tık menüsünde öncelik (sabitle / normal / sessiz) ve erteleme var.
-- **Düzenleme modu:** üst çubuktaki kalem simgesi (yalnızca normal modda). Modülleri sürükleyerek sıralayın, S/M/L ile boyutlandırın, "Paneli taşı" ile paneli başka ekrana sürükleyin.
-- **Sistem / Ağ:** CPU, GPU (yük, sıcaklık, VRAM; NVIDIA sürücüsüyle), RAM, açık kalma süresi; modem ve internet ping'i, indirme/yükleme. Eşik aşılınca değer uyarı rengine ve "▲" işaretine döner, tam düzende en çok CPU kullanan 3 işlem görünür. Eşikler Ayarlar → Sistem.
+- **Yerleşim:** tam düzen genişliğe göre 1–3 sütun; uzayan modüller boşluğu S/M/L oranında paylaşır. Üst çubuktaki şerit düğmesi normal modda paneli şeride indirir, tekrar basınca tam düzene döner.
+- **Düzenleme modu:** üst çubuktaki kalem simgesi (yalnızca normal modda). Modülleri sürükleyerek sıralayın ya da başka sütuna taşıyın, S/M/L ile boyutlandırın, "Paneli taşı" ile paneli başka ekrana sürükleyin.
+- **Sistem / Ağ:** sistem kartına tıklamak Görev Yöneticisi'ni açar. CPU, GPU (yük, sıcaklık, VRAM; NVIDIA sürücüsüyle), RAM, açık kalma süresi; modem ve internet ping'i, indirme/yükleme. Eşik aşılınca değer uyarı rengine ve "▲" işaretine döner, tam düzende en çok CPU kullanan 3 işlem görünür. Eşikler Ayarlar → Sistem.
 - **Yayında göstergesi:** mikrofonu ya da kamerayı kullanan uygulama üst çubukta yazar ("Mikrofon · Discord").
 - **Claude Code:** cevap ya da izin bekleyen oturumlar bildirimlerin üstünde görünür; oturum yeniden çalışınca düşer.
-- **Kartlar ve zamanlayıcı:** Notlar / Bugün / Sırada / Bitti (yalnızca tam düzende), sürükle-bırak, çift tıkla düzenle. Bildirim menüsündeki "Göreve çevir" yalnızca sohbet adıyla görev açar. Zamanlayıcıda hazır süreler ve pomodoro 25/5; ses isteğe bağlı.
+- **Görevler ve zamanlayıcı:** Bugün / Sırada / Bitti (yalnızca tam düzende), sürükle-bırak, çift tıkla düzenle. Bildirim menüsündeki "Göreve çevir" yalnızca sohbet adıyla görev açar. Zamanlayıcıda hazır süreler, pomodoro 25/5 ve "Özel" (saat + dakika, en fazla 24 sa); ses isteğe bağlı.
+- **Not duvarı:** renkli not kutucukları; tıklayınca not defteri açılır (başlık, içerik, renk). Başlık boşsa ilk cümle başlık olur.
+- **Bildirim logoları:** kartta bildirimi gönderen uygulamanın simgesi görünür.
+- **Claude kullanımı:** 5 saatlik ve haftalık limit yüzdesi ve sıfırlanma saati. Veri Claude Code statusLine'ından (`godbless.exe usage`) ya da yoksa Claude Code girişiyle 5 dakikada bir gelir; ayrıntı `docs/faz-4-kararlar.md`.
 - **Tema editörü:** Ayarlar → Tema (yalnızca normal modda): 8 renk, canlı kontrast uyarısı, dosyaya dışa/içe aktarma, profil başına tema.
 - **Ses:** çıkış cihazını değiştirme, çıkış ve mikrofon sesi/sessizliği, uygulama bazında ses. Şeritte cihaz adı ve mikrofon durumu.
 - **Kısayol paneli:** uygulama, klasör, betik, site ve hazır eylemler (kilitle, ekranı kapat, mikrofonu/sesi kapat-aç). Ayarlar → Kısayol paneli. Uygulama/klasör/betik yalnızca Windows dosya seçicisiyle eklenir; betikler argümansız çalışır.
@@ -85,12 +89,12 @@ godbless.exe notify --title "Derleme" --text "bitti" --app "build"
 
 | Ne | Nerede |
 |---|---|
-| Ayarlar, profiller, kurallar, ertelemeler, kartlar, zamanlayıcı, temalar, kısayollar | `%APPDATA%\godbless\data\*.json` (her birinin `.bak` yedeği var) |
+| Ayarlar, profiller, kurallar, ertelemeler, kartlar ve notlar, zamanlayıcı, temalar, kısayollar | `%APPDATA%\godbless\data\*.json` (her birinin `.bak` yedeği var) |
 | Uygulama günlüğü | `%APPDATA%\godbless\logs\godbless.log` (en fazla 3 × 5 MB) |
 | WebView2 verisi | `%LOCALAPPDATA%\godbless\WebView2` |
 | Windows ile başlama | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\godbless` (yalnızca onay verilirse) |
 
-**Mesaj içerikleri hiçbir zaman diske veya günlüğe yazılmaz.** Ertelemeler ve "Göreve çevir" yalnızca sohbet adını saklar. Claude Code için yalnızca `%USERPROFILE%\.claude\sessions\*.json` durum dosyalarının pid/klasör/ad/durum alanları okunur.
+**Mesaj içerikleri hiçbir zaman diske veya günlüğe yazılmaz.** Ertelemeler ve "Göreve çevir" yalnızca sohbet adını saklar. Claude Code için yalnızca `%USERPROFILE%\.claude\sessions\*.json` durum dosyalarının pid/klasör/ad/durum alanları okunur. Kullanım limiti için `.credentials.json` içinden yalnızca erişim anahtarı okunur, hiçbir yere yazılmaz.
 
 ## Bilinen sınırlar
 
@@ -101,6 +105,7 @@ godbless.exe notify --title "Derleme" --text "bitti" --app "build"
 - Varsayılan ses cihazını değiştirmek belgelenmemiş bir Windows arabirimiyle yapılır; bir Windows güncellemesi bozabilir (diğer ses ayarları etkilenmez).
 - CPU sıcaklığı bilinçli olarak yok (çekirdek sürücüsü gerekir). GPU bilgisi yalnızca NVIDIA'da.
 - Claude Code oturum dosyaları Claude Code'un iç biçimidir; değişirse modül sessizce boş kalır.
+- Claude kullanım yedek yolu belgelenmemiş bir Anthropic adresi kullanır; değişirse modül "alınamıyor" yazar. Giriş anahtarının süresi dolmuşsa terminalde bir kez `claude` çalıştırmak gerekir. Masaüstü uygulamasının Code sekmesi statusLine çalıştırmaz.
 - Oyun içi kare süresi etkisi ölçülmedi (kullanıcı kararı, 2026-10-26); takılma fark edilirse performans modu gözden geçirilir.
 
 ## Lisans ve teşekkür
