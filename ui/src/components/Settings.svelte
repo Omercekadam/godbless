@@ -5,6 +5,7 @@
   import type { Settings } from '../lib/settings/settings'
   import type { AppState } from '../lib/state/app.svelte'
   import { SKELETONS } from '../lib/theme/skeletons'
+  import BackgroundEditor from './BackgroundEditor.svelte'
   import type { SkeletonId } from '../lib/theme/types'
   import ProfileEditor from './ProfileEditor.svelte'
   import ShortcutsEditor from './ShortcutsEditor.svelte'
@@ -121,6 +122,7 @@
         >
       {/each}
     </div>
+    <BackgroundEditor {app} />
     {#if app.state.perfMode === 'normal'}
       <ThemeEditor {app} />
     {:else}

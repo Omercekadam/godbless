@@ -110,6 +110,8 @@ export type EventMap = {
   'audio.state': AudioState
   'shortcuts.list': { items: ShortcutView[] }
   'shortcuts.startApps': { items: StartAppItem[] }
+  // Ozel arka plan (CarPlay/Cam temalari): data URL'ler; yoksa null.
+  'theme.background': { image: string | null; blurred: string | null; luminance: number }
   'claude.usage': ClaudeUsage
   'app.icon': { aumid: string; dataUrl: string }
 }
@@ -149,6 +151,8 @@ export type CommandMap = {
   'shortcuts.addStartApp': { token: string }
   'app.icon': { aumid: string }
   'system.openTaskManager': Record<string, never>
+  'theme.pickBackground': Record<string, never>
+  'theme.clearBackground': Record<string, never>
 }
 
 export type EventType = keyof EventMap

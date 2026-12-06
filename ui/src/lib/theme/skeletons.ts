@@ -104,7 +104,7 @@ export const SKELETONS: Record<SkeletonId, Record<Token, string>> = {
   // Cam: kartlar arka planin bulanik kopyasi + %10 beyaz katman (Panel.svelte, data-skeleton="cam").
   cam: {
     '--bg': '#0B0D12',
-    '--card': '#FFFFFF',
+    '--card': '#1A1D24', // menuler ve acilir pencereler icin opak; cam katmani Panel.svelte'de
     '--text': '#FFFFFF',
     '--muted': '#C7CBD1',
     '--important': '#FF453A',

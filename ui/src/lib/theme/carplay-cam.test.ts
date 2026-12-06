@@ -16,12 +16,13 @@ describe('carplay ve cam iskeletleri', () => {
       '--important': '#FF453A', '--warn': '#FFD60A', '--ok': '#30D158', '--accent': '#0A84FF',
       '--radius': '22px', '--border-width': '0px', '--clock-size': '52px', '--weight-num': '700',
     })
-    expect(SKELETONS.cam).toMatchObject({ '--bg': '#0B0D12', '--card': '#FFFFFF', '--muted': '#C7CBD1', '--accent': '#64D2FF', '--radius': '22px' })
+    expect(SKELETONS.cam).toMatchObject({ '--bg': '#0B0D12', '--card': '#1A1D24', '--muted': '#C7CBD1', '--accent': '#64D2FF', '--radius': '22px' })
     expect(SKELETONS.sakin['--weight-num']).toBe('400')
   })
 
   test('carplay_contrast_meets_minimums', () => {
     expect(contrastWarnings(colorsOf('carplay')).low).toEqual([])
+    expect(contrastWarnings(colorsOf('cam')).low).toEqual([])
   })
 
   test('background_settings_are_clamped', () => {
