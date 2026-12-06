@@ -47,12 +47,17 @@
     lastSeq = seq
     if (!glow || reduced || !playing) return
     const peak = Math.min(1, base + 0.4 * beat.strength)
+    const at = (k: number) => base + (peak - base) * k
+    // 5 adimli sonme (yumusak cikis egrisine yakin): 60 kare/sn ara cizim yerine yalnizca 5 cizim. Surekli
+    // ara cizimde ekran karti sureci + arayuz ~%2,6 CPU ekliyordu (olcum 2026-12-06), adimli hali olcum gurultusu icinde.
     glow.animate(
       [
-        { opacity: peak, transform: 'scale(1.03)' },
-        { opacity: base, transform: 'scale(1)' },
+        { opacity: peak, transform: 'scale(1.03)', offset: 0 },
+        { opacity: at(0.45), transform: 'scale(1.013)', offset: 0.25 },
+        { opacity: at(0.15), transform: 'scale(1.004)', offset: 0.55 },
+        { opacity: base, transform: 'scale(1)', offset: 1 },
       ],
-      { duration: 400, easing: 'cubic-bezier(.2,.7,.3,1)' },
+      { duration: 400, easing: 'steps(5, end)' },
     )
   })
 </script>
@@ -76,22 +81,22 @@
   .halo.compact {
     --spread: 10px;
   }
-  .ring,
-  .glow {
+  .ring {
     position: absolute;
+    inset: -2px;
     border-radius: inherit;
     background: linear-gradient(120deg, var(--c1), var(--c2));
-    transition:
-      --c1 0.8s,
-      --c2 0.8s,
-      opacity 0.5s ease;
+    transition: opacity 0.5s ease;
   }
-  .ring {
-    inset: -2px;
-  }
+  /* Parilti: filtre yerine golge (bir kez cizilir; filter: blur her karede yeniden bulaniklasiyordu, olcum
+     2026-12-06). Taban parlakligi gecissiz degisir: seviye adimlari kucuk, surekli animasyon olmasin. */
   .glow {
-    inset: calc(var(--spread) * -0.4);
-    filter: blur(var(--spread));
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow:
+      calc(var(--spread) * -0.3) calc(var(--spread) * -0.2) var(--spread) calc(var(--spread) * 0.25) var(--c1),
+      calc(var(--spread) * 0.3) calc(var(--spread) * 0.2) var(--spread) calc(var(--spread) * 0.25) var(--c2);
     will-change: transform, opacity;
   }
   .breathe {
