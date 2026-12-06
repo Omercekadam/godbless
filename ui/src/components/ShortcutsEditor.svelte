@@ -21,6 +21,36 @@
 
   const items = $derived(app.state.shortcuts)
 
+  // Baslat menusu: liste cekirdekten istenir, ad ile suzulur; secilen belirtec gonderilir.
+  let pickingApp = $state(false)
+  let appFilter = $state('')
+  const startApps = $derived(
+    (app.state.startApps ?? []).filter((a) => a.name.toLocaleLowerCase('tr').includes(appFilter.trim().toLocaleLowerCase('tr'))).slice(0, 50),
+  )
+  function openAppPicker() {
+    pickingApp = true
+    appFilter = ''
+    app.shortcuts.loadStartApps()
+  }
+
+  // Grup: var olan kisayollardan en fazla 8 tanesi secilir; grup acilinca hepsi sirayla acilir.
+  const MAX_GROUP = 8
+  let grouping = $state(false)
+  let groupName = $state('')
+  let groupIds = $state<string[]>([])
+  const groupable = $derived(items.filter((s) => s.kind !== 'group'))
+  function toggleMember(id: string) {
+    groupIds = groupIds.includes(id) ? groupIds.filter((x) => x !== id) : groupIds.length < MAX_GROUP ? [...groupIds, id] : groupIds
+  }
+  function addGroup() {
+    const name = groupName.trim().slice(0, 40)
+    if (!name || groupIds.length === 0) return
+    app.shortcuts.addGroup(name, groupIds)
+    grouping = false
+    groupName = ''
+    groupIds = []
+  }
+
   function addSite() {
     let url = siteUrl.trim()
     if (url && !/^[a-z]+:/i.test(url)) url = `https://${url}`
@@ -64,7 +94,8 @@
 
   {#if items.length < MAX}
     <div class="row">
-      <button type="button" class="link" onclick={() => app.shortcuts.pick('app')}>Uygulama ekle…</button>
+      <button type="button" class="link" onclick={openAppPicker}>Başlat menüsünden ekle…</button>
+      <button type="button" class="link" onclick={() => app.shortcuts.pick('app')}>Uygulama dosyası ekle…</button>
       <button type="button" class="link" onclick={() => app.shortcuts.pick('folder')}>Klasör ekle…</button>
       <button type="button" class="link" onclick={() => app.shortcuts.pick('script')}>Betik ekle…</button>
       <select
@@ -80,6 +111,55 @@
         {#each ACTIONS as a (a.id)}<option value={a.id}>{a.name}</option>{/each}
       </select>
     </div>
+    {#if pickingApp}
+      <div class="picker">
+        <div class="row">
+          <input type="text" placeholder="Uygulama ara" aria-label="Uygulama ara" bind:value={appFilter} use:keyboardFocus={app.keyboard} />
+          <button type="button" class="link" onclick={() => (pickingApp = false)}>Kapat</button>
+        </div>
+        {#if app.state.startApps === null}
+          <p class="muted">Başlat menüsü okunuyor…</p>
+        {:else}
+          <ul class="apps">
+            {#each startApps as a (a.token)}
+              <li>
+                <button
+                  type="button"
+                  class="link"
+                  onclick={() => {
+                    app.shortcuts.addStartApp(a.token)
+                    pickingApp = false
+                  }}>{a.name}</button
+                >
+              </li>
+            {:else}
+              <li class="muted">Eşleşen uygulama yok</li>
+            {/each}
+          </ul>
+        {/if}
+      </div>
+    {/if}
+    {#if groupable.length > 0}
+      {#if grouping}
+        <div class="picker">
+          <div class="row">
+            <input type="text" maxlength="40" placeholder="Grup adı (ör. Beach Game)" aria-label="Grup adı" bind:value={groupName} use:keyboardFocus={app.keyboard} />
+            <button type="button" class="link" disabled={!groupName.trim() || groupIds.length === 0} onclick={addGroup}>Grubu kaydet</button>
+            <button type="button" class="link" onclick={() => (grouping = false)}>Vazgeç</button>
+          </div>
+          <ul class="apps">
+            {#each groupable as g (g.id)}
+              <li>
+                <label><input type="checkbox" checked={groupIds.includes(g.id)} onchange={() => toggleMember(g.id)} /> {g.name}</label>
+              </li>
+            {/each}
+          </ul>
+          <p class="muted">Seçilenler sırayla açılır; en fazla {MAX_GROUP}. Açık olan uygulama yeniden açılmaz, öne gelir.</p>
+        </div>
+      {:else}
+        <div class="row"><button type="button" class="link" onclick={() => (grouping = true)}>Grup oluştur…</button></div>
+      {/if}
+    {/if}
     <form
       class="row"
       onsubmit={(e) => {
@@ -95,7 +175,7 @@
   {:else}
     <p class="muted">En fazla {MAX} kısayol</p>
   {/if}
-  <p class="muted">Betikler argümansız çalışır; .ps1 dosyaları Windows'un betik çalıştırma ilkesine uyar.</p>
+  <p class="muted">Uygulama zaten açıksa penceresi öne getirilir. Betikler argümansız çalışır; .ps1 dosyaları Windows'un betik çalıştırma ilkesine uyar.</p>
 </div>
 
 <style>
@@ -134,6 +214,24 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .picker {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
+    border-radius: 6px;
+  }
+  .apps {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 220px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
   }
   .muted {
     margin: 0;

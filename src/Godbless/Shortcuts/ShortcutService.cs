@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -5,6 +6,7 @@ using Godbless.Audio;
 using Godbless.Core.Bridge;
 using Godbless.Core.Logging;
 using Godbless.Core.Shortcuts;
+using Shortcut = Godbless.Core.Shortcuts.Shortcut;
 using Godbless.Core.Store;
 using Godbless.Shell;
 
@@ -15,6 +17,11 @@ namespace Godbless.Shortcuts;
 internal sealed class ShortcutService
 {
     private const string Key = "shortcuts";
+    private const string SeedKey = "shortcutsSeed";
+    private const int SeedVersion = 1;
+    private readonly Lock _lock = new();
+    private readonly ConcurrentDictionary<string, string?> _exeOf = new(StringComparer.OrdinalIgnoreCase);
+    private List<StartMenu.App> _startApps = [];
     private readonly JsonStore _store;
     private readonly IEventSink _events;
     private readonly RollingLog _log;
@@ -24,7 +31,7 @@ internal sealed class ShortcutService
 
     public ShortcutService(string dataDir, IEventSink events, RollingLog log, AudioService audio, IWin32Window owner)
     {
-        _store = new JsonStore(dataDir, keys: [Key]);
+        _store = new JsonStore(dataDir, keys: [Key, SeedKey]);
         _events = events;
         _log = log;
         _audio = audio;
@@ -41,10 +48,106 @@ internal sealed class ShortcutService
         }
         if (read.RestoredFromBackup) log.Warn("Kisayollar yedekten geri yuklendi");
         _list = ShortcutList.FromJson(read.Json);
+        if (ReadSeedVersion() < SeedVersion) Sta(SeedPresets);
     }
 
-    public void SendList() =>
-        _events.Send("shortcuts.list", new ShortcutsListEvent([.. _list.Items.Select(ShortcutRules.View)]));
+    public void SendList()
+    {
+        ShortcutView[] items;
+        lock (_lock) items = [.. _list.Items.Select(ShortcutRules.View)];
+        _events.Send("shortcuts.list", new ShortcutsListEvent(items));
+    }
+
+    // --- Faz 5: Baslat menusu, gruplar, hazir kisayollar ---
+
+    public void SendStartApps() => Sta(() =>
+    {
+        var apps = SafeList();
+        lock (_lock) _startApps = apps;
+        _events.Send("shortcuts.startApps", new ShortcutsStartAppsEvent([.. apps.Select((a, i) => new StartAppItem($"s{i}", a.Name))]));
+    });
+
+    public void AddStartApp(string token)
+    {
+        lock (_lock)
+        {
+            if (!int.TryParse(token.AsSpan(1), out var i) || i < 0 || i >= _startApps.Count) return;
+            var app = _startApps[i];
+            if (_list.AddStartApp(app.Name, app.AppId) is null) return;
+        }
+        Changed();
+    }
+
+    public void AddGroup(string name, IEnumerable<string> ids)
+    {
+        lock (_lock)
+            if (_list.AddGroup(name, ids) is null) return;
+        Changed();
+    }
+
+    // Ilk acilista bir kez: makinede bulunan uygulamalarla hazir kisayollar (ShortcutPresets).
+    private void SeedPresets()
+    {
+        var apps = SafeList();
+        lock (_lock)
+        {
+            if (ReadSeedVersion() >= SeedVersion) return;
+            ShortcutPresets.Apply(_list, apps);
+            try
+            {
+                _store.Write(SeedKey, SeedVersion.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                _log.Error("Kisayol tohumu yazilamadi", ex);
+                return;
+            }
+        }
+        Changed();
+    }
+
+    private int ReadSeedVersion()
+    {
+        try
+        {
+            return int.TryParse(_store.Read(SeedKey).Json, out var v) ? v : 0;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return SeedVersion; // okunamiyorsa yeniden tohumlama (cift kayit) riskine girme
+        }
+    }
+
+    private List<StartMenu.App> SafeList()
+    {
+        try
+        {
+            return StartMenu.List();
+        }
+        catch (Exception ex) when (ex is COMException or InvalidCastException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+        {
+            _log.Warn($"Baslat menusu okunamadi: {ex.GetType().Name}");
+            return [];
+        }
+    }
+
+    // Kabuk COM'u STA ister; arayuz is parcacigi bekletilmez.
+    private void Sta(Action action)
+    {
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                _log.Error("Kisayol islemi basarisiz", ex);
+            }
+        }) { IsBackground = true, Name = "godbless-kisayol" };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+    }
 
     public void Pick(string kind)
     {
@@ -57,50 +160,88 @@ internal sealed class ShortcutService
             _ => null,
         };
         if (path is null || parsed is null) return;
-        if (_list.Add(parsed.Value, path) is null)
+        lock (_lock)
         {
-            _log.Warn("Kisayol eklenemedi (sinir ya da gecersiz secim)");
-            return;
+            if (_list.Add(parsed.Value, path) is null)
+            {
+                _log.Warn("Kisayol eklenemedi (sinir ya da gecersiz secim)");
+                return;
+            }
         }
         Changed();
     }
 
     public void AddSite(string name, string url)
     {
-        if (_list.Add(ShortcutKind.Site, url, name) is not null) Changed();
+        lock (_lock)
+            if (_list.Add(ShortcutKind.Site, url, name) is null) return;
+        Changed();
     }
 
     public void AddAction(string action)
     {
-        if (_list.Add(ShortcutKind.Action, action) is not null) Changed();
+        lock (_lock)
+            if (_list.Add(ShortcutKind.Action, action) is null) return;
+        Changed();
     }
 
     public void Rename(string id, string name)
     {
-        if (_list.Rename(id, name)) Changed();
+        lock (_lock)
+            if (!_list.Rename(id, name)) return;
+        Changed();
     }
 
     public void Remove(string id)
     {
-        if (_list.Remove(id)) Changed();
+        lock (_lock)
+            if (!_list.Remove(id)) return;
+        Changed();
     }
 
     public void Move(string id, int index)
     {
-        if (_list.Move(id, index)) Changed();
+        lock (_lock)
+            if (!_list.Move(id, index)) return;
+        Changed();
     }
 
     public void Run(string id)
     {
-        var s = _list.Find(id);
+        Shortcut? s;
+        lock (_lock) s = _list.Find(id);
         if (s is null) return;
+        // Pencere arama ve Baslat menusu COM'u STA ister; tiklama aninda arayuz bekletilmez.
+        Sta(() =>
+        {
+            if (s.Kind == ShortcutKind.Group)
+            {
+                foreach (var m in s.Items ?? []) RunOne(m);
+            }
+            else RunOne(s);
+        });
+    }
+
+    private void RunOne(Shortcut s)
+    {
         try
         {
             switch (s.Kind)
             {
                 case ShortcutKind.Site:
-                case ShortcutKind.App:
                     Start(new ProcessStartInfo(s.Target) { UseShellExecute = true });
+                    break;
+                case ShortcutKind.App:
+                    // Aciksa one getir (Faz 5); .lnk hedefi cozulur.
+                    var exe = s.Target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? s.Target
+                        : s.Target.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ? _exeOf.GetOrAdd(s.Target, WindowActivator.ResolveLink)
+                        : null;
+                    if (Focus(null, exe)) return;
+                    Start(new ProcessStartInfo(s.Target) { UseShellExecute = true });
+                    break;
+                case ShortcutKind.StartApp:
+                    if (Focus(s.Target, _exeOf.GetOrAdd(s.Target, TargetPathSafe))) return;
+                    Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { $"shell:AppsFolder\\{s.Target}" }, UseShellExecute = false });
                     break;
                 case ShortcutKind.Folder:
                     if (!Directory.Exists(s.Target)) { _log.Warn("Kisayol klasoru yok"); return; }
@@ -117,6 +258,25 @@ internal sealed class ShortcutService
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or FileNotFoundException)
         {
             _log.Error("Kisayol calistirilamadi", ex); // yol kayda yazilmaz; tur ve hata yeter
+        }
+    }
+
+    private static bool Focus(string? appId, string? exe)
+    {
+        var hwnd = WindowActivator.Find(appId, exe);
+        return hwnd != IntPtr.Zero && WindowActivator.Activate(hwnd);
+    }
+
+    private string? TargetPathSafe(string appId)
+    {
+        try
+        {
+            return StartMenu.TargetPath(appId);
+        }
+        catch (Exception ex) when (ex is COMException or InvalidCastException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+        {
+            _log.Warn($"Uygulama hedefi okunamadi: {ex.GetType().Name}");
+            return null;
         }
     }
 
@@ -177,7 +337,9 @@ internal sealed class ShortcutService
     {
         try
         {
-            _store.Write(Key, _list.ToJson());
+            string json;
+            lock (_lock) json = _list.ToJson();
+            _store.Write(Key, json);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {

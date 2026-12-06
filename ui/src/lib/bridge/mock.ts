@@ -57,6 +57,7 @@ export function mockTransport(): Transport {
             { id: 'k3', name: 'github.com', kind: 'site', detail: 'github.com' },
             { id: 'k4', name: 'Yedekle', kind: 'script', detail: 'yedek.ps1' },
             { id: 'k5', name: 'Kilitle', kind: 'action', detail: '' },
+            { id: 'k6', name: 'Beach Game', kind: 'group', detail: 'Unity Hub + GitHub + Claude' },
           ],
         })
         emit('claude.sessions', { items: [{ id: 'ornek', project: 'godbless', status: 'idle', since: now - 7 * 60_000 }] })
