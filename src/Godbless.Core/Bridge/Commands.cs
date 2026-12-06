@@ -123,6 +123,12 @@ public sealed record MonitorSetCommand(bool System, bool Top, bool Network, bool
     public bool IsValid() => true;
 }
 
+// Sarki sozleri modulu gorunurken cekirdek calan parcanin sozlerini arar (LRCLIB).
+public sealed record LyricsSubscribeCommand(bool On) : ICommand
+{
+    public bool IsValid() => true;
+}
+
 // --- Faz 3: ses ---
 
 public sealed record AudioSubscribeCommand(bool On) : ICommand

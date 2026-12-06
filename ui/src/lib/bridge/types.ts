@@ -1,3 +1,4 @@
+import type { LyricsData } from '../media/lyrics'
 // Kopru sozlesmesi: C# tarafi src/Godbless.Core/Bridge/ (plan Gorev 2). Alan adlari birebir ayni olmali.
 
 export type Rect = { x: number; y: number; width: number; height: number }
@@ -91,6 +92,7 @@ export type EventMap = {
   'media.state': MediaState
   'media.removed': { sessionId: string }
   'media.art': { sessionId: string; dataUrl: string }
+  'media.lyrics': LyricsData
   'game.state': { active: boolean; process: string | null }
   'perf.mode': { mode: PerfModeName }
   'auto.paused': { paused: boolean }
@@ -137,6 +139,7 @@ export type CommandMap = {
   'system.openNotificationSettings': Record<string, never>
   'monitor.set': { system: boolean; top: boolean; network: boolean; privacy: boolean; claude: boolean; claudeUsage: boolean }
   'audio.subscribe': { on: boolean }
+  'lyrics.subscribe': { on: boolean }
   'audio.setDefault': { deviceId: string }
   'audio.setVolume': { target: AudioTarget; appId: string | null; volume: number }
   'audio.setMute': { target: AudioTarget; appId: string | null; muted: boolean }

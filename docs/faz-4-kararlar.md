@@ -67,3 +67,13 @@ Tasarım: `docs/superpowers/specs/2026-12-06-godbless-carplay-cam-tema-design.md
   2. Dosyadaki bitiş zamanı ileri gitmediyse: `claude -p ok --safe-mode --strict-mcp-config --tools "" --system-prompt ... --model haiku --no-session-persistence`.
 - En fazla 30 dakikada bir denenir, her adım 60 sn'de kesilir. Olmazsa modül "otomatik yenilenemedi" yazar.
 - 401/403 (anahtar iptal) durumunda deneme yapılmaz: süre dolmadan geçersizleşen girişi CLI de yenileyemez.
+
+## Ek: Şarkı sözleri (2026-12-06)
+
+- Kaynak: LRCLIB (`lrclib.net`), ücretsiz, anahtarsız açık veritabanı. Spotify'ın kendi söz uç noktası seçilmedi: resmi API yok, `sp_dc` oturum çerezi (fiilen hesap girişi) gerekir ve büyük olasılıkla Spotify kurallarına aykırı (kullanıcı kararı).
+- Çekirdek arar (`LyricsService`), yalnızca "Şarkı sözleri" modülü görünürken (`lyrics.subscribe`). Parça değişince 800 ms beklenir (hızlı atlamada istek atılmaz). Sıra: albümlü tam eşleşme → albümsüz → eklerden arınmış adla arama → ilk sanatçıyla arama. Aramada ad aynı olmalı (arama bulanık: "Gel" → "Gel Kıyma") ve süre ±3 sn içinde olmalı. Son 30 parça bellekte; hata önbelleğe alınmaz.
+- Giden veri: parça adı, sanatçı, albüm, süre. Sözler diske ve günlüğe yazılmaz; günlüğe parça adı da geçmez.
+- Hedef parça: çalan oturum, ikisi de çalıyorsa Windows'un "şu anki" oturumu; arayüz aynı sırayla seçer.
+- Senkron: konum medya durumundan gelir, arayüz yerel olarak ilerletir. Zamanlayıcı yalnızca bir sonraki satırın başladığı ana kurulur (sürekli yenileme yok), bu yüzden oyun modunda da açık. Oyun modunda konum olayları normalde gönderilmez; sözler modülü görünürken ileri/geri sarmalar 2 sn'de bir toplanarak gönderilir.
+- Varsayılan: modül her profile medyanın hemen arkasına bir kez eklenir (tamda M, şeritte S; `modulesVersion` 5).
+- Doğrulama: gerçek panelde Spotify'daki parça için sözler geldi (parça duraklatılmıştı). Çalarken satır akışı yalnızca otomatik testle (sahte zamanla) doğrulandı; medya oynatma testte yapılmadı.

@@ -41,7 +41,14 @@ internal sealed class MediaAdapter(IEventSink events, KnownAumids known, Rolling
         public MediaStateEvent? LastState { get; set; }
         public string? LastArt { get; set; }
         public string? TrackKey { get; set; }
+        public int TimelinePending; // Interlocked
     }
+
+    // Sozler modulu icin: her durum gonderiminde parca bilgisi (album dahil, arayuze gitmez).
+    public event Action<MediaTrack>? TrackSeen;
+
+    // Oyun modunda konum olaylari gonderilmez; sozler modulu gorunurken 2 sn'de bir toplanarak gonderilir.
+    public Func<bool> TimelineWanted { get; set; } = () => false;
 
     // Yonetici bozulursa 30 sn'de bir yeniden istenir.
     public MediaAdapter Start()
@@ -179,7 +186,19 @@ internal sealed class MediaAdapter(IEventSink events, KnownAumids known, Rolling
             session.PlaybackInfoChanged += (_, _) => { if (Live()) _ = RunGatedAsync(() => SendAsync(id)); };
             session.TimelinePropertiesChanged += (_, _) =>
             {
-                if (Live() && perf().SendTimeline) _ = RunGatedAsync(() => SendAsync(id));
+                if (!Live()) return;
+                if (perf().SendTimeline)
+                {
+                    _ = RunGatedAsync(() => SendAsync(id));
+                    return;
+                }
+                if (!TimelineWanted() || Interlocked.Exchange(ref tracked.TimelinePending, 1) == 1) return;
+                _ = Task.Run(async () =>
+                {
+                    await Task.Delay(2000).ConfigureAwait(false);
+                    Interlocked.Exchange(ref tracked.TimelinePending, 0);
+                    if (Live()) await RunGatedAsync(() => SendAsync(id)).ConfigureAwait(false);
+                });
             };
         }
 
@@ -210,6 +229,8 @@ internal sealed class MediaAdapter(IEventSink events, KnownAumids known, Rolling
                 status, position, durationMs > 0 ? durationMs : null, id == _currentId);
             tracked.LastState = state;
             events.Send("media.state", state);
+            TrackSeen?.Invoke(new MediaTrack(id, state.Title, state.Artist, props?.AlbumTitle ?? string.Empty, state.DurationMs,
+                status == "playing", state.IsCurrent));
 
             var key = $"{id}|{state.Title}|{state.Artist}";
             if (key != tracked.TrackKey)
