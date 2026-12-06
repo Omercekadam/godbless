@@ -3,6 +3,8 @@ import { DEFAULT_SETTINGS, withDefaults } from '../settings/settings'
 import { colorsOf, contrastWarnings } from './custom'
 import { SKELETONS, TOKENS } from './skeletons'
 import { SKELETON_IDS } from './types'
+import panelSource from '../../components/Panel.svelte?raw'
+import shortcutsSource from '../../components/ShortcutsModule.svelte?raw'
 
 describe('carplay ve cam iskeletleri', () => {
   test('new_skeletons_define_every_token', () => {
@@ -34,5 +36,15 @@ describe('carplay ve cam iskeletleri', () => {
     expect(DEFAULT_SETTINGS.backgroundOn).toBe(true)
     expect(withDefaults({ skeleton: 'cam' }).skeleton).toBe('cam')
     expect(withDefaults({ skeleton: 'yok' }).skeleton).toBe('sakin')
+  })
+
+  test('cam_cards_are_dimmed_with_the_background', () => {
+    // Karartma kaydiricisi cam kartlara da ulasmali: parlak gorselde beyaz yazi okunur kalsin (son inceleme).
+    const rule = panelSource.slice(panelSource.indexOf(":global([data-skeleton='cam']) .slot {"))
+    expect(rule.slice(0, rule.indexOf('}'))).toContain('var(--bg-dim')
+  })
+
+  test('custom_icons_are_not_cropped_in_tiles', () => {
+    expect(shortcutsSource).toMatch(/\.tile \.glyph img\.custom \{[^}]*object-fit: contain/)
   })
 })

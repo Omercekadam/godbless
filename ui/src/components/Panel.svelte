@@ -204,6 +204,7 @@
   :global([data-skeleton='cam']) .slot {
     background:
       linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.1)),
+      linear-gradient(rgb(0 0 0 / var(--bg-dim, 0)), rgb(0 0 0 / var(--bg-dim, 0))),
       var(--bg-blur, linear-gradient(var(--card), var(--card))) center / cover fixed;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
     text-shadow: 0 1px 2px rgb(0 0 0 / 0.4);

@@ -67,4 +67,23 @@ public sealed class ShortcutIconsTests
         Assert.Null(ShortcutRules.View(s).Icon);
         Assert.Equal("data:x", ShortcutRules.View(s, "data:x").Icon);
     }
+    [Fact]
+    public void Cleanup_is_skipped_when_shortcut_list_was_not_read()
+    {
+        Assert.False(ShortcutIcons.ShouldCleanup(readOk: false, json: "[]"));
+        Assert.False(ShortcutIcons.ShouldCleanup(readOk: true, json: null));
+        Assert.False(ShortcutIcons.ShouldCleanup(readOk: true, json: "  "));
+        Assert.True(ShortcutIcons.ShouldCleanup(readOk: true, json: "[]"));
+    }
+
+    [Fact]
+    public void Cleanup_survives_unreadable_folder()
+    {
+        using var dir = new TempDir();
+        var notAFolder = dir.File("dosya");
+        File.WriteAllText(notAFolder, "x");
+        var store = new ShortcutIconStore(Path.Combine(notAFolder, "alt"));
+        store.Cleanup(["k1"]); // atmamali
+        Assert.True(File.Exists(notAFolder));
+    }
 }

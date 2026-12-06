@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using Godbless.Core.Bridge;
 using Godbless.Core.Logging;
 using Godbless.Core.Notifications;
+using Godbless.Core.Shortcuts;
 using Godbless.Shell;
 
 namespace Godbless.Icons;
@@ -13,7 +14,6 @@ namespace Godbless.Icons;
 // (shell:AppsFolder\<AUMID>); paketli ve masaustu uygulamalarinda ayni yol. Yalnizca bilinen AUMID'ler; onbellekte tutulur.
 internal sealed class AppIconService(KnownAumids known, IEventSink events, RollingLog log)
 {
-    private const int Size = 32;
     private readonly ConcurrentDictionary<string, string?> _cache = new();
     private readonly LogThrottle _throttle = new(TimeSpan.FromMinutes(10));
 
@@ -38,7 +38,7 @@ internal sealed class AppIconService(KnownAumids known, IEventSink events, Rolli
         // Kabuk COM'u STA ister: ayri bir STA is parcaciginda okunur, arayuz bekletilmez.
         var thread = new Thread(() =>
         {
-            var url = Load(aumid);
+            var url = Load(aumid, IconSizes.For(key));
             // Okunamadiysa onbellege yazilmaz: uygulama yeni kurulmus/kayitli olmayabilir, arayuz sonra yeniden ister.
             if (url is null) _cache.TryRemove(key, out _);
             else
@@ -51,7 +51,7 @@ internal sealed class AppIconService(KnownAumids known, IEventSink events, Rolli
         thread.Start();
     }
 
-    private string? Load(string aumid)
+    private string? Load(string aumid, int size)
     {
         IntPtr hbitmap = IntPtr.Zero;
         try
@@ -61,7 +61,7 @@ internal sealed class AppIconService(KnownAumids known, IEventSink events, Rolli
             if (hr != 0 || factory is null) return Fail($"oge 0x{hr:X8}");
             try
             {
-                var ir = factory.GetImage(new NativeSize(Size, Size), 0x0 /* SIIGBF_RESIZETOFIT */, out hbitmap);
+                var ir = factory.GetImage(new NativeSize(size, size), 0x0 /* SIIGBF_RESIZETOFIT */, out hbitmap);
                 if (ir != 0) return Fail($"resim 0x{ir:X8}");
             }
             finally

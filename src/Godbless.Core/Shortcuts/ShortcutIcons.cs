@@ -18,6 +18,9 @@ public static partial class ShortcutIcons
         return files.Where(f => f.EndsWith(".png", StringComparison.OrdinalIgnoreCase) && !keep.Contains(f));
     }
 
+    // Liste okunamadiysa (kilit, bozuk dosya + bozuk yedek) temizlik tum simgeleri silerdi: yalnizca okuma basariliysa.
+    public static bool ShouldCleanup(bool readOk, string? json) => readOk && !string.IsNullOrWhiteSpace(json);
+
     [GeneratedRegex("^k[0-9]{1,6}$")]
     private static partial Regex IdPattern();
 }
@@ -64,8 +67,16 @@ public sealed class ShortcutIconStore(string dir)
 
     public void Cleanup(IEnumerable<string> ids)
     {
-        if (!System.IO.Directory.Exists(dir)) return;
-        var files = System.IO.Directory.GetFiles(dir).Select(f => Path.GetFileName(f)!);
+        string[] files;
+        try
+        {
+            if (!System.IO.Directory.Exists(dir)) return;
+            files = [.. System.IO.Directory.GetFiles(dir).Select(f => Path.GetFileName(f)!)];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
         foreach (var f in ShortcutIcons.Orphans(files, ids).ToList())
         {
             try

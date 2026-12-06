@@ -56,7 +56,8 @@ internal sealed class ShortcutService
         }
         if (read.RestoredFromBackup) log.Warn("Kisayollar yedekten geri yuklendi");
         _list = ShortcutList.FromJson(read.Json);
-        _iconStore.Cleanup(_list.Items.Select(s => s.Id));
+        // Bos/okunamayan liste temizlige girmez: bozuk dosya yuzunden butun simgeler silinmesin (son inceleme).
+        if (ShortcutIcons.ShouldCleanup(readOk: _list.Items.Count > 0, read.Json)) _iconStore.Cleanup(_list.Items.Select(s => s.Id));
         if (ReadSeedVersion() < SeedVersion) Sta(SeedPresets);
     }
 

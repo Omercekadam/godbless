@@ -53,7 +53,8 @@ Tasarım: `docs/superpowers/specs/2026-12-06-godbless-carplay-cam-tema-design.md
   | Arka plan var | %0,90 | 169 MB |
   | Arka plan yok | %0,82 | 167–191 MB |
 
-  Fark gürültü içinde, 25 MB bütçesinin çok altında.
+  Cam teması etkinken (arka plan açık, oyun modu): CPU %0,83, bellek 171 MB. Fark gürültü içinde. Kullanıcı kararı: bellek için katı bütçe yok, ölçüt CPU (2026-12-06).
+- Son inceleme düzeltmeleri: karartma cam kartlara da uygulanır; liste okunamazsa simge temizliği yapılmaz; Başlat menüsü logoları 128 px istenir; özel simge karede kırpılmaz.
 - **Elle test:**
   - Dosya seçiciyle gerçek bir fotoğraf seçmek (EXIF yönlü telefon fotoğrafı dahil) ve simge seçmek. Çekirdekteki çözme ve kodlama yolu yalnızca derlemeyle doğrulandı.
   - Açık renkli bir duvar kağıdında okunurluk.

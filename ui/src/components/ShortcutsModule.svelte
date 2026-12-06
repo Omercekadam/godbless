@@ -35,7 +35,7 @@
         onclick={() => app.shortcuts.run(s.id)}
       >
         <span class="glyph kind-{s.kind}" class:has-img={icon !== null} aria-hidden="true">
-          {#if icon}<img src={icon} alt="" />{:else}{ICONS[s.kind]}{/if}
+          {#if icon}<img src={icon} alt="" class:custom={!!s.icon} />{:else}{ICONS[s.kind]}{/if}
         </span>
         <span class="name">{s.name}</span>
       </button>
@@ -139,6 +139,12 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+  /* Ozel simge orani korunur (kirpilmaz); uygulama logolari kareyi doldurur. */
+  .tile .glyph img.custom {
+    width: 80%;
+    height: 80%;
+    object-fit: contain;
   }
   .tile .name {
     font-size: 12px;
