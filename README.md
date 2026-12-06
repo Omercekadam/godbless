@@ -1,27 +1,151 @@
 # godbless
 
-Yan ekranda sürekli açık duran küçük bir pano. WhatsApp, Discord ve diğer uygulamaların Windows bildirimlerini bir akış olarak değil, **"cevap bekleyenler" listesi** olarak gösterir. Çalan medyayı gösterir ve kontrol eder. Oyun modunu açınca (üst çubuktaki oyun kolu düğmesi ya da tepsi) ince bir şeride geçer ve kaynak kullanımını kısar.
+**Yan ekranın için sürekli açık duran, sessiz bir kontrol paneli.**
 
-Faz 1 kapsamı: bildirim panosu (öncelik, erteleme, gizli mod), medya, saat, profiller (şerit / tam ekran, ekran seçimi), oyun algılama ve performans modu (oyun algılama 2026-12-06'da kaldırıldı; oyun modu artık elle), tepsi menüsü, genel kısayollar, üç tema iskeleti. Ayrıntılı tasarım: [docs/superpowers/specs/2026-10-26-godbless-design.md](docs/superpowers/specs/2026-10-26-godbless-design.md).
+WhatsApp, Discord ve diğer uygulamaların Windows bildirimlerini bir akış olarak değil, **"cevap bekleyenler" listesi** olarak gösterir. Çalan şarkıyı ve sözlerini, sistem durumunu, Claude Code oturumlarını, notlarını, zamanlayıcını ve kısayollarını tek ekranda toplar. Oyuna girerken tek tıkla ince bir şeride iner ve kaynak kullanımını kısar.
 
-## Gereksinimler
+![godbless — Cam teması, tam düzen](docs/gorseller/panel.jpg)
 
-- Windows 10 2004 (19041) veya üstü; Windows 11 önerilir
-- [.NET 10 SDK](https://dotnet.microsoft.com/download) (yalnızca çalıştırmak için .NET 10 Desktop Runtime yeter)
-- Node.js 24 (arayüz derlemesi için)
-- WebView2 Runtime (Windows 11'de hazır gelir)
+<sub>Ekran görüntüsündeki bildirimler ve şarkı örnek veridir.</sub>
 
-Yönetici izni gerekmez; uygulama hiçbir yerde yönetici yetkisi istemez.
+## İçindekiler
 
-## Derleme
+- [Özellikler](#özellikler)
+- [Kurulum](#kurulum)
+- [İlk açılış](#i̇lk-açılış)
+- [Kullanım](#kullanım)
+- [Gizlilik](#gizlilik)
+- [Kaynaktan derleme](#kaynaktan-derleme)
+- [Bilinen sınırlar](#bilinen-sınırlar)
+- [Lisans](#lisans)
+
+## Özellikler
+
+| | |
+|---|---|
+| 💬 **Bildirim panosu** | Mesajlar sohbet başına tek kart olur ve cevaplayana kadar durur. Bekleme süresi renkle yaşlanır; sabitleme, susturma, erteleme, gizli mod. Adın geçen mesaj en üste çıkar. |
+| 🎵 **Medya ve şarkı sözleri** | Çalan parça ve kontroller. Sözler şarkıyla senkron akar ([LRCLIB](https://lrclib.net)). |
+| ✨ **Söz kartında ışık** | Kartın çevresinde albüm kapağı renklerinde, müziğin gerçek vuruşuyla atan bir hale. Sakin bölümde kısık, nakaratta parlak. |
+| 🌤️ **Saat ve hava durumu** | Saat, tarih; sıcaklık, hissedilen, en yüksek/en düşük ve sıradaki yağmur ([Open-Meteo](https://open-meteo.com), anahtarsız). |
+| 🖥️ **Sistem ve ağ** | CPU, GPU (NVIDIA: yük, sıcaklık, VRAM), RAM; modem ve internet ping'i, indirme/yükleme. Eşik aşılınca uyarı. |
+| 🤖 **Claude Code** | Cevap ya da izin bekleyen oturumlar en üstte; 5 saatlik ve haftalık kullanım limitin. |
+| 🔊 **Ses** | Çıkış cihazı değiştirme, çıkış/mikrofon sesi ve uygulama bazında ses. |
+| ⚡ **Kısayollar** | Uygulama, klasör, site, betik, hazır eylemler (kilitle, ekranı kapat, mikrofonu kapat) ve tek tıkla açılan gruplar. |
+| 📝 **Notlar, görevler, zamanlayıcı** | Renkli not duvarı, Bugün/Sırada/Bitti panosu, pomodoro. |
+| 🎮 **Oyun modu** | Tek tıkla şeride iner, ekran kartını oyuna bırakır, arka plan işlerini kısar. |
+| 🎨 **Temalar** | Sakin, CarPlay ve Cam (kendi arka plan görselinle) iskeletleri; 8 renkli tema editörü. |
+
+## Kurulum
+
+### Gereksinimler
+
+- **Windows 10 2004 (19041)** veya üstü; Windows 11 önerilir. Süreç ses yakalama (söz kartı ışığı) Windows 10 2004+ ister.
+- **[.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)** (x64). İndirme sayfasında ".NET Desktop Runtime" başlığı altındadır.
+- **WebView2 Runtime.** Windows 11'de hazır gelir; Windows 10'da yoksa [buradan](https://developer.microsoft.com/microsoft-edge/webview2/) "Evergreen Bootstrapper" ile kurulur.
+
+Yönetici izni gerekmez.
+
+### Hazır sürümle
+
+1. [Releases](../../releases) sayfasından son `godbless-*-win-x64.zip` dosyasını indir.
+2. Zip'i kalıcı bir klasöre çıkar (ör. `%LOCALAPPDATA%\Programs\godbless`). İndirilenler klasöründe bırakma; Windows ile başlat ayarı bu yolu kullanır.
+3. `godbless.exe`'yi çalıştır. SmartScreen uyarı verirse "Ek bilgi → Yine de çalıştır" (uygulama imzasızdır).
+
+Güncellemek için uygulamayı tepsiden kapat, yeni zip'in içeriğini aynı klasöre yaz. Ayarların `%APPDATA%\godbless` altında olduğu için korunur.
+
+### Kaynaktan
+
+[Kaynaktan derleme](#kaynaktan-derleme) bölümüne bak; sonuç `publish\godbless.exe` olur.
+
+## İlk açılış
+
+1. **Anahtar kelimeler:** adın, takma adın. Bir mesajda geçerse o sohbet en üste çıkar.
+2. **Ekran:** panelin açılacağı ekranı ve kenarı seç (sonradan Düzenle → "Paneli taşı" ile değişir).
+3. **Windows açılınca başlat:** isteğe bağlı; yalnızca onay verirsen kayıt defterine yazılır.
+4. **Bildirim erişimi:** Windows izin ister; "İzin ver" de. Kaçırırsan Ayarlar → Kurulum → "Çöz".
+
+İsteğe bağlı ayarlar:
+
+- **Hava durumu:** Ayarlar → Sistem ve zamanlayıcı → "Hava durumu şehri" (yazıp Enter).
+- **Tema:** Ayarlar → Tema. Cam temasında "Arka plan görseli seç…" ile kendi görselin.
+- **Söz kartında ışık:** Ayarlar → Tema (varsayılan açık).
+
+## Kullanım
+
+### Üst çubuk
+
+| Düğme | İş |
+|---|---|
+| Profil adı ▾ | Profiller arasında geçiş (ör. Çalışma, Oyun) |
+| 🎮 | Oyun modu aç/kapat |
+| ⤡ | Şerit ↔ tam düzen |
+| ✎ | Düzenleme modu: modülleri sürükle, S/M/L boyutla, paneli başka ekrana taşı |
+| ⚙ | Ayarlar |
+
+### Bildirim kartları
+
+- Karta tıklayınca uygulama öne gelir ve kart düşer.
+- Sağ tık: sabitle / normal / sessiz, erteleme, "Göreve çevir".
+- Kart, uygulamada cevap verince ya da bildirim temizlenince kendiliğinden düşer.
+
+### Oyun modu
+
+Üst çubuktaki oyun kolu ya da tepsideki "Oyun modu (aç/kapat)". Oyun profiline geçer: ince şerit, ekran kartı kullanılmaz (`--disable-gpu`), izleyiciler seyrekleşir. Tekrar basınca önceki profile döner. Oyun algılama otomatik değildir; ne zaman gerektiğine sen karar verirsin.
+
+### Klavye kısayolları
+
+Ayarlar'dan değiştirilebilir.
+
+| Kısayol | İş |
+|---|---|
+| `Ctrl+Alt+H` | Gizli mod (mesaj metinleri gizlenir) |
+| `Ctrl+Alt+P` | Sıradaki profil |
+| `Ctrl+Alt+G` | Paneli öne getir |
+| `Ctrl+Alt+N` | Hızlı not (Enter kaydeder, Esc kapatır) |
+
+### Betiklerden kart düşürmek
+
+Panel açıkken komut satırından (yalnızca aynı kullanıcı):
 
 ```powershell
+godbless.exe notify --title "Derleme" --text "bitti" --app "build"
+```
+
+Çıkış kodu: `0` gönderildi, `1` panel açık değil, `2` hatalı argüman. Dakikada en fazla 30 kart.
+
+### Claude Code kullanım limiti
+
+Claude Code'a giriş yaptıysan modül 5 saatlik ve haftalık limit yüzdesini kendiliğinden gösterir. Claude Code statusLine'ına `godbless.exe usage` eklersen veri anlık gelir. Ayrıntı: [docs/faz-4-kararlar.md](docs/faz-4-kararlar.md).
+
+## Gizlilik
+
+- **Mesaj içerikleri hiçbir zaman diske veya günlüğe yazılmaz.** Ertelemeler yalnızca sohbet adını saklar.
+- **Söz kartı ışığı** yalnızca çalan müzik uygulamasının sesini bellekte işler; ses kaydedilmez, gönderilmez.
+- **Dışarıya giden istekler:** şarkı sözleri için parça adı/sanatçı/albüm/süre ([lrclib.net](https://lrclib.net)), hava durumu için şehir adı ve koordinat ([open-meteo.com](https://open-meteo.com)), ping için modem ve `1.1.1.1`. Claude kullanım limiti için Anthropic. Arayüzün güvenlik politikası (CSP) başka hiçbir adrese bağlantıya izin vermez.
+- **Claude Code:** `~/.claude/.credentials.json` içinden yalnızca erişim anahtarı okunur, hiçbir yere yazılmaz ve günlüğe geçmez.
+
+| Ne | Nerede |
+|---|---|
+| Ayarlar, profiller, notlar, temalar, kısayollar | `%APPDATA%\godbless\data\` (her dosyanın `.bak` yedeği var) |
+| Günlük | `%APPDATA%\godbless\logs\godbless.log` (en fazla 3 × 5 MB) |
+| WebView2 verisi | `%LOCALAPPDATA%\godbless\WebView2` |
+| Windows ile başlama | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\godbless` (yalnızca onayla) |
+
+Kaldırmak için: uygulamayı kapat, Ayarlar'dan "Windows açılınca başlat"ı kapat (ya da kayıt anahtarını sil), program klasörünü ve yukarıdaki iki `godbless` klasörünü sil.
+
+## Kaynaktan derleme
+
+Ek gereksinimler: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) ve Node.js 24.
+
+```powershell
+git clone https://github.com/Omercekadam/godbless.git
+cd godbless
 ./build.ps1
 ```
 
-Sırayla arayüz bağımlılıklarını kurar, lint ve testleri çalıştırır, arayüzü derler, C# testlerini çalıştırır ve `publish\` klasörüne yayın sürümünü çıkarır. Bir adım başarısız olursa durur. Sonuç: `publish\godbless.exe`.
+`build.ps1` sırayla arayüz bağımlılıklarını kurar, lint ve testleri çalıştırır, arayüzü derler, C# testlerini çalıştırır ve `publish\` klasörüne yayın sürümünü çıkarır. Panel açıksa önce kapat.
 
-## Geliştirme
+### Geliştirme
 
 Arayüzü Vite ile canlı geliştirmek için iki terminal:
 
@@ -33,11 +157,7 @@ npm --prefix ui run dev
 $env:GODBLESS_DEV_URL = 'http://localhost:5173'; dotnet run --project src/Godbless
 ```
 
-`GODBLESS_DEV_URL` yalnızca Debug derlemede okunur; Release her zaman paketlenmiş arayüzü (`wwwroot`) yükler. Arayüzü tek başına tarayıcıda açarsanız (`http://localhost:5173`) sahte verilerle çalışır.
-
-Şarkı sözleri kartının çevresinde, albüm kapağı renklerinde müziğin vuruşuyla atan bir ışık var (Ayarlar → Tema → "Söz kartında ışık"). Vuruş, yalnızca çalan müzik uygulamasının sesinden bellekte çıkarılır; ses kaydedilmez, hiçbir yere gönderilmez.
-
-WebView2 çalışma (normal) modunda ekran kartını kullanır, oyun modunda GPU'suz çalışır (`--disable-gpu`; panel oyunla ekran kartını paylaşmaz). Mod değişince arayüz bir kez yeniden yüklenir (bekleyen kayıtlar önce yazılır); son mod `data/perf-mode.txt` dosyasında tutulur, açılışta doğrudan doğru ayarla kurulur. Uzaktan hata ayıklama için `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` ortam değişkenini kullanırsanız bu ayarı her iki modda da ezer.
+Arayüzü tek başına tarayıcıda açarsan (`http://localhost:5173`) örnek verilerle çalışır; `?tema=cam` ilk açılışı atlar.
 
 Testler:
 
@@ -49,71 +169,27 @@ npm --prefix ui run test
 dotnet test godbless.sln
 ```
 
-Performans ölçümü (uygulama açıkken): `./tools/olcum.ps1 -Label normal`. Sonuçlar [docs/olcumler.md](docs/olcumler.md)'de.
+### Yapı
 
-## Kullanım
-
-- **İlk açılış:** anahtar kelimeler (adınız, takma adınız; bir mesajda geçerse o sohbet en üste çıkar), ekran kontrolü ve "Windows açılınca başlat" onayı sorulur.
-- **Bildirim erişimi:** Windows ilk açılışta izin ister. Kapalıysa Ayarlar → Kurulum → "Çöz".
-- **Kartlar:** tıklayınca uygulama öne gelir ve kart düşer. Sağ tık menüsünde öncelik (sabitle / normal / sessiz) ve erteleme var.
-- **Yerleşim:** tam düzen genişliğe göre 1–3 sütun; uzayan modüller boşluğu S/M/L oranında paylaşır. Üst çubuktaki şerit düğmesi normal modda paneli şeride indirir, tekrar basınca tam düzene döner.
-- **Düzenleme modu:** üst çubuktaki kalem simgesi (yalnızca normal modda). Modülleri sürükleyerek sıralayın ya da başka sütuna taşıyın, S/M/L ile boyutlandırın, "Paneli taşı" ile paneli başka ekrana sürükleyin.
-- **Sistem / Ağ:** sistem kartına tıklamak Görev Yöneticisi'ni açar. CPU, GPU (yük, sıcaklık, VRAM; NVIDIA sürücüsüyle), RAM, açık kalma süresi; modem ve internet ping'i, indirme/yükleme. Eşik aşılınca değer uyarı rengine ve "▲" işaretine döner, tam düzende en çok CPU kullanan 3 işlem görünür. Eşikler Ayarlar → Sistem.
-- **Yayında göstergesi:** mikrofonu ya da kamerayı kullanan uygulama üst çubukta yazar ("Mikrofon · Discord").
-- **Claude Code:** cevap ya da izin bekleyen oturumlar bildirimlerin üstünde görünür; oturum yeniden çalışınca düşer.
-- **Görevler ve zamanlayıcı:** Bugün / Sırada / Bitti (yalnızca tam düzende), sürükle-bırak, çift tıkla düzenle. Bildirim menüsündeki "Göreve çevir" yalnızca sohbet adıyla görev açar. Zamanlayıcıda hazır süreler, pomodoro 25/5 ve "Özel" (saat + dakika, en fazla 24 sa); ses isteğe bağlı.
-- **Not duvarı:** renkli not kutucukları; tıklayınca not defteri açılır (başlık, içerik, renk). Başlık boşsa ilk cümle başlık olur.
-- **Bildirim logoları:** kartta bildirimi gönderen uygulamanın simgesi görünür.
-- **Claude kullanımı:** 5 saatlik ve haftalık limit yüzdesi ve sıfırlanma saati. Veri Claude Code statusLine'ından (`godbless.exe usage`) ya da yoksa Claude Code girişiyle 5 dakikada bir gelir; ayrıntı `docs/faz-4-kararlar.md`.
-- **CarPlay ve Cam temaları:** Ayarlar → Tema. CarPlay: siyah zemin, çerçevesiz yuvarlak kartlar, büyük kalın rakamlar. Cam: kartlar buzlu cam, arkada kendi seçtiğin görsel. "Arka plan görseli seç…" ile görsel uygulamaya küçültülüp kopyalanır (JPG/PNG/BMP, en fazla 30 MB); karartma ve göster/gizle ayarı var. Bu iki temada kısayollar CarPlay ana ekranı gibi simge olarak görünür; her kısayola "Simge…" ile kendi PNG/JPG simgeni atayabilirsin.
-- **Şarkı sözleri:** çalan parçanın sözleri şarkıyla senkron akar, o anki satır vurgulanır (şeritte tek satır, tamda birkaç satır). Satır değişirken eski satır yukarı süzülüp kaybolur, liste yumuşakça kayar. Sözler [LRCLIB](https://lrclib.net)'ten gelir (modülde kaynak yazısı gösterilmez): yalnızca modül görünürken ve parça değişince parça adı, sanatçı, albüm ve süre lrclib.net'e gönderilir. Sözler yalnızca bellekte tutulur. Spotify'ın kendi sözleri kullanılmaz (resmi API yok, hesap çerezi gerekirdi). Senkron söz yoksa düz metin ya da "bulunamadı" görünür. Modülü kaldırmak için Ayarlar → Profiller.
-- **Tema editörü:** Ayarlar → Tema (yalnızca normal modda): 8 renk, canlı kontrast uyarısı, dosyaya dışa/içe aktarma, profil başına tema.
-- **Ses:** çıkış cihazını değiştirme, çıkış ve mikrofon sesi/sessizliği, uygulama bazında ses. Şeritte cihaz adı, ses ve mikrofon düğmeleri, altında çıkış, mikrofon ve uygulama kaydırıcıları.
-- **Kısayol paneli:** uygulama (Başlat menüsünden ya da dosyadan), klasör, betik, site, hazır eylemler (kilitle, ekranı kapat, mikrofonu/sesi kapat-aç) ve gruplar (ör. "Beach Game": Unity Hub + GitHub + Claude tek tıkla). Uygulama zaten açıksa yeniden açılmaz, penceresi öne gelir (tepsiye küçülmüş uygulamalar yeniden başlatılır, tek örnekliyse kendini öne getirir). İlk açılışta Beach Game, YouTube, Claude ve Spotify hazır gelir. Ayarlar → Kısayol paneli. Dosya yolları yalnızca Windows dosya seçicisiyle eklenir; betikler argümansız çalışır.
-- **Oyun modu:** üst çubuktaki oyun kolu düğmesi ya da tepsideki "Oyun modu (aç/kapat)". Açınca oyun profiline (varsayılan: şerit + performans modu) geçer, tekrar basınca önceki profile döner. Hangi profilin kullanılacağı Ayarlar → Profiller'de "Oyun modunda bu profil kullanılsın". Otomatik oyun algılama yok.
-- **Tepsi simgesi:** profil seçimi, gizli mod, oyun modu, paneli öne getirme, Ayarlar, çıkış.
-
-Varsayılan kısayollar (Ayarlar'dan değişir):
-
-| Kısayol | İş |
+| Klasör | İçerik |
 |---|---|
-| Ctrl+Alt+H | Gizli mod (mesaj metinleri gizlenir) |
-| Ctrl+Alt+P | Sıradaki profil |
-| Ctrl+Alt+G | Paneli öne getir |
-| Ctrl+Alt+N | Hızlı not (klavye odağı alır; Enter kaydeder, Esc kapatır) |
+| `src/Godbless` | Windows uygulaması: WinForms + WebView2 kabuğu, bildirim/medya/ses/sistem izleyicileri, tepsi, kısayollar |
+| `src/Godbless.Core` | Platformdan bağımsız mantık: köprü komutları, kurallar, vuruş dedektörü, LRC ayrıştırma |
+| `src/Godbless.Tests` | C# testleri (xUnit) |
+| `ui` | Svelte 5 + TypeScript arayüz |
+| `docs` | Tasarım belgeleri, faz kararları, ölçümler |
 
-Betiklerden ve Claude Code hook'larından panele kart düşürmek için (panel açıkken; yalnızca aynı kullanıcı):
-
-```powershell
-godbless.exe notify --title "Derleme" --text "bitti" --app "build"
-```
-
-Çıkış kodu: 0 gönderildi, 1 panel açık değil, 2 hatalı argüman. Kart düz metindir, diske yazılmaz; dakikada en fazla 30 kart.
-
-## Veri ve kayıtlar
-
-| Ne | Nerede |
-|---|---|
-| Ayarlar, profiller, kurallar, ertelemeler, kartlar ve notlar, zamanlayıcı, temalar, kısayollar, arka plan (`background*.jpg`), kısayol simgeleri (`shortcut-icons\`) | `%APPDATA%\godbless\data\*.json` (her birinin `.bak` yedeği var) |
-| Uygulama günlüğü | `%APPDATA%\godbless\logs\godbless.log` (en fazla 3 × 5 MB) |
-| WebView2 verisi | `%LOCALAPPDATA%\godbless\WebView2` |
-| Windows ile başlama | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\godbless` (yalnızca onay verilirse) |
-
-**Mesaj içerikleri hiçbir zaman diske veya günlüğe yazılmaz.** Ertelemeler ve "Göreve çevir" yalnızca sohbet adını saklar. Claude Code için yalnızca `%USERPROFILE%\.claude\sessions\*.json` durum dosyalarının pid/klasör/ad/durum alanları okunur. Kullanım limiti için `.credentials.json` içinden yalnızca erişim anahtarı okunur, hiçbir yere yazılmaz.
+Arayüz ile çekirdek yalnızca tanımlı bir mesaj köprüsüyle konuşur. Hiçbir komut serbest dosya yolu, komut satırı ya da süreç kimliği almaz. Dosyalar yalnızca Windows'un kendi dosya seçicisinden gelir.
 
 ## Bilinen sınırlar
 
 - Karta tıklayınca belirli sohbete gidilemez; yalnızca uygulama öne gelir.
-- Panel yeniden başlayınca WhatsApp kartlarının sayacı 1'den başlar (bildirim merkezinde yalnızca son mesaj durur).
 - Uygulama Windows bildirimi üretmezse (sohbet açıkken, bildirimleri kapalıyken) panel de görmez. WhatsApp'ta önizleme kapalıysa kartta yalnızca "Yeni mesaj" yazar.
-- Discord'un kendi sustur durumu görünmez.
-- Varsayılan ses cihazını değiştirmek belgelenmemiş bir Windows arabirimiyle yapılır; bir Windows güncellemesi bozabilir (diğer ses ayarları etkilenmez).
-- CPU sıcaklığı bilinçli olarak yok (çekirdek sürücüsü gerekir). GPU bilgisi yalnızca NVIDIA'da.
-- Claude Code oturum dosyaları Claude Code'un iç biçimidir; değişirse modül sessizce boş kalır.
-- Claude kullanım yedek yolu belgelenmemiş bir Anthropic adresi kullanır; değişirse modül "alınamıyor" yazar. Giriş anahtarının süresi dolunca (yaklaşık 8 saatte bir) panel senin `claude.exe` programını penceresiz çalıştırır ve yenilemeyi o yapar: önce ücretsiz `claude auth status`, o yetmezse araçsız, eklentisiz, haiku ile tek kelimelik bir istek (5 saatlik limitten çok küçük bir pay). En fazla 30 dakikada bir dener; olmazsa modül terminalde bir kez `claude` çalıştırmanı söyler. Yalnızca `~/.local/bin` ya da PATH'teki `claude.exe` aranır (npm'in `claude.cmd`'si kullanılmaz). Masaüstü uygulamasının Code sekmesi statusLine çalıştırmaz.
-- Şarkı sözleri topluluk veritabanından gelir: az bilinen parçalarda olmayabilir, bazen birkaç yüz ms kayık olabilir. Tarayıcıdaki videolarda (YouTube) başlık ve sanatçı çoğunlukla eşleşmez.
-- Oyun içi kare süresi etkisi ölçülmedi (kullanıcı kararı, 2026-10-26); takılma fark edilirse performans modu gözden geçirilir.
+- GPU bilgisi yalnızca NVIDIA'da; CPU sıcaklığı bilinçli olarak yok (çekirdek sürücüsü gerekir).
+- Varsayılan ses cihazını değiştirmek belgelenmemiş bir Windows arabirimiyle yapılır; bir Windows güncellemesi bozabilir.
+- Şarkı sözleri topluluk veritabanından gelir; az bilinen parçalarda olmayabilir. Tarayıcıdaki videolarda başlık ve sanatçı çoğunlukla eşleşmez.
+- Claude Code oturum dosyaları ve kullanım adresi belgelenmemiştir; değişirse ilgili modül sessizce boş kalır ya da "alınamıyor" yazar.
 
-## Lisans ve teşekkür
+## Lisans
 
-Bazı teknikler [PhoneBox](https://github.com/ersinkoc/phonebox)'tan (MIT) uyarlandı; ayrıntılar [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)'de.
+[MIT](LICENSE). Bazı teknikler [PhoneBox](https://github.com/ersinkoc/phonebox)'tan (MIT) uyarlandı; ayrıntılar [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)'de.
