@@ -67,6 +67,7 @@
   .value {
     font-size: 18px;
     font-family: var(--font-num);
+    font-weight: var(--weight-num);
   }
   .compact .value {
     font-size: 15px;

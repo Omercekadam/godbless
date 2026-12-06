@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ShortcutKind } from '../lib/bridge/types'
+  import type { ShortcutKind, ShortcutView } from '../lib/bridge/types'
   import type { ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
 
@@ -8,6 +8,10 @@
   let { app, size, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
 
   const ICONS: Record<ShortcutKind, string> = { app: '▣', folder: '▤', script: '›_', site: '◍', action: '⏻', startApp: '▣', group: '▦' }
+  // CarPlay ve Cam temalarinda CarPlay ana ekrani gibi: yuvarlak kare simge, altinda ad.
+  // Simge onceligi: ozel simge > uygulama logosu > sembol.
+  const tiles = $derived(app.state.settings.skeleton === 'carplay' || app.state.settings.skeleton === 'cam')
+  const iconOf = (s: ShortcutView) => s.icon ?? app.state.icons[`shortcut:${s.id}`] ?? null
   const KINDS: Record<ShortcutKind, string> = {
     app: 'Uygulama',
     folder: 'Klasör',
@@ -22,8 +26,17 @@
 {#if layout === 'full'}
   <section class="module" class:small={size === 's'}>
     {#each app.state.shortcuts as s (s.id)}
-      <button type="button" class="key" title="{KINDS[s.kind]}{s.detail ? ` · ${s.detail}` : ''}" onclick={() => app.shortcuts.run(s.id)}>
-        <span class="icon" aria-hidden="true">{ICONS[s.kind]}</span>
+      {@const icon = iconOf(s)}
+      <button
+        type="button"
+        class="key"
+        class:tile={tiles}
+        title="{KINDS[s.kind]}{s.detail ? ` · ${s.detail}` : ''}"
+        onclick={() => app.shortcuts.run(s.id)}
+      >
+        <span class="glyph kind-{s.kind}" class:has-img={icon !== null} aria-hidden="true">
+          {#if icon}<img src={icon} alt="" class:custom={!!s.icon} />{:else}{ICONS[s.kind]}{/if}
+        </span>
         <span class="name">{s.name}</span>
       </button>
     {:else}
@@ -69,10 +82,72 @@
   .key:active {
     background: color-mix(in srgb, var(--accent) 18%, var(--card));
   }
-  .icon {
+  .glyph {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     color: var(--muted);
     font-family: var(--font-num);
     font-size: 15px;
+  }
+  .glyph img {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+  }
+  .module:has(.tile) {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 10px;
+  }
+  .key.tile {
+    gap: 6px;
+    min-height: 0;
+    padding: 6px 2px;
+    border: 0;
+    background: none;
+  }
+  .key.tile:active {
+    background: none;
+    opacity: 0.7;
+  }
+  .tile .glyph {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--accent) 70%, #000);
+    color: #fff;
+    font-size: 24px;
+    overflow: hidden;
+  }
+  .tile .glyph.kind-site {
+    background: color-mix(in srgb, var(--important) 75%, #000);
+  }
+  .tile .glyph.kind-folder {
+    background: color-mix(in srgb, var(--warn) 70%, #000);
+  }
+  .tile .glyph.kind-action,
+  .tile .glyph.kind-script {
+    background: color-mix(in srgb, var(--text) 22%, #000);
+  }
+  .tile .glyph.kind-group {
+    background: color-mix(in srgb, var(--ok) 65%, #000);
+  }
+  .tile .glyph.has-img {
+    background: color-mix(in srgb, var(--text) 10%, transparent);
+  }
+  .tile .glyph img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* Ozel simge orani korunur (kirpilmaz); uygulama logolari kareyi doldurur. */
+  .tile .glyph img.custom {
+    width: 80%;
+    height: 80%;
+    object-fit: contain;
+  }
+  .tile .name {
+    font-size: 12px;
   }
   .name {
     max-width: 100%;

@@ -112,6 +112,7 @@
   }
   .time {
     font-family: var(--font-num);
+    font-weight: var(--weight-num);
     font-size: 26px;
     line-height: 1;
   }

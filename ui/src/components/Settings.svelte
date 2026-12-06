@@ -5,6 +5,7 @@
   import type { Settings } from '../lib/settings/settings'
   import type { AppState } from '../lib/state/app.svelte'
   import { SKELETONS } from '../lib/theme/skeletons'
+  import BackgroundEditor from './BackgroundEditor.svelte'
   import type { SkeletonId } from '../lib/theme/types'
   import ProfileEditor from './ProfileEditor.svelte'
   import ShortcutsEditor from './ShortcutsEditor.svelte'
@@ -19,6 +20,8 @@
     { id: 'sakin', name: 'Sakin' },
     { id: 'kokpit', name: 'Kokpit' },
     { id: 'sicak', name: 'Sıcak' },
+    { id: 'carplay', name: 'CarPlay' },
+    { id: 'cam', name: 'Cam' },
   ]
   const HOTKEYS: { key: keyof Settings['hotkeys']; label: string }[] = [
     { key: 'hidden', label: 'Gizli mod kısayolu' },
@@ -119,6 +122,7 @@
         >
       {/each}
     </div>
+    <BackgroundEditor {app} />
     {#if app.state.perfMode === 'normal'}
       <ThemeEditor {app} />
     {:else}

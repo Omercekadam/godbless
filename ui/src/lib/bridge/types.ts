@@ -69,7 +69,8 @@ export type AudioState = {
 export type ShortcutKind = 'app' | 'folder' | 'script' | 'site' | 'action' | 'startApp' | 'group'
 export type StartAppItem = { token: string; name: string }
 export type ShortcutAction = 'lock' | 'screenOff' | 'muteMic' | 'muteOutput'
-export type ShortcutView = { id: string; name: string; kind: ShortcutKind; detail: string }
+// icon: ozel simge (data URL); Baslat menusu logosu ayri gelir: app.icon "shortcut:<id>".
+export type ShortcutView = { id: string; name: string; kind: ShortcutKind; detail: string; icon?: string | null }
 export type AudioTarget = 'output' | 'input' | 'app'
 
 export type UsageWindow = { usedPercentage: number; resetsAt: number | null }
@@ -110,6 +111,8 @@ export type EventMap = {
   'audio.state': AudioState
   'shortcuts.list': { items: ShortcutView[] }
   'shortcuts.startApps': { items: StartAppItem[] }
+  // Ozel arka plan (CarPlay/Cam temalari): data URL'ler; yoksa null.
+  'theme.background': { image: string | null; blurred: string | null; luminance: number }
   'claude.usage': ClaudeUsage
   'app.icon': { aumid: string; dataUrl: string }
 }
@@ -147,8 +150,12 @@ export type CommandMap = {
   'shortcuts.addGroup': { name: string; ids: string[] }
   'shortcuts.startApps': Record<string, never>
   'shortcuts.addStartApp': { token: string }
+  'shortcuts.pickIcon': { id: string }
+  'shortcuts.clearIcon': { id: string }
   'app.icon': { aumid: string }
   'system.openTaskManager': Record<string, never>
+  'theme.pickBackground': Record<string, never>
+  'theme.clearBackground': Record<string, never>
 }
 
 export type EventType = keyof EventMap

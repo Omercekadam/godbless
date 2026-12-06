@@ -114,6 +114,7 @@ export function createAppState(
     // --- Faz 4 ---
     icons: {} as Record<string, string>,
     claudeUsage: null as ClaudeUsage | null,
+    background: null as EventMap['theme.background'] | null,
     openNote: null as string | null,
   })
 
@@ -224,7 +225,31 @@ export function createAppState(
     applySkeleton(root, state.settings.skeleton)
     const theme = currentTheme()
     if (theme) applyColors(root, theme.colors)
+    root.dataset.skeleton = state.settings.skeleton
+    applyBackground()
   }
+
+  // Ozel arka plan: gorsel ve bulanik kopya CSS degiskenleri olarak (Panel.svelte .backdrop ve cam kartlar).
+  // Data URL yalnizca base64 icerir; tirnak kacisi gerekmez.
+  function applyBackground() {
+    const bg = state.background
+    if (bg?.image && bg.blurred && state.settings.backgroundOn) {
+      root.style.setProperty('--bg-image', `url("${bg.image}")`)
+      root.style.setProperty('--bg-blur', `url("${bg.blurred}")`)
+      root.style.setProperty('--bg-dim', String(state.settings.backgroundDim / 100))
+      root.classList.toggle('bg-bright', bg.luminance > 0.6)
+      root.classList.add('has-bg')
+    } else {
+      for (const v of ['--bg-image', '--bg-blur', '--bg-dim']) root.style.removeProperty(v)
+      root.classList.remove('bg-bright', 'has-bg')
+    }
+  }
+  function setBackground(patch: Partial<Pick<Settings, 'backgroundOn' | 'backgroundDim'>>) {
+    updateSettings(patch)
+    applyBackground()
+  }
+  const pickBackground = () => bridge.send('theme.pickBackground', {})
+  const clearBackground = () => bridge.send('theme.clearBackground', {})
 
   // --- yerel bildirim (godbless notify): pano kartina cevrilir; diske yazilmaz ---
   let localId = -1
@@ -442,6 +467,10 @@ export function createAppState(
       bridge.on('shortcuts.list', (d) => (state.shortcuts = d.items)),
       bridge.on('shortcuts.startApps', (d) => (state.startApps = d.items)),
       bridge.on('claude.usage', (d) => (state.claudeUsage = d)),
+      bridge.on('theme.background', (d) => {
+        state.background = d.image ? d : null
+        applyTheme()
+      }),
       bridge.on('app.icon', (d) => (state.icons = { ...state.icons, [d.aumid]: d.dataUrl })),
     )
   }
@@ -618,6 +647,8 @@ export function createAppState(
     addGroup: (name: string, ids: string[]) => bridge.send('shortcuts.addGroup', { name, ids }),
     loadStartApps: () => bridge.send('shortcuts.startApps', {}),
     addStartApp: (token: string) => bridge.send('shortcuts.addStartApp', { token }),
+    pickIcon: (id: string) => bridge.send('shortcuts.pickIcon', { id }),
+    clearIcon: (id: string) => bridge.send('shortcuts.clearIcon', { id }),
   }
 
   // --- Faz 4 eylemleri ---
@@ -797,6 +828,9 @@ export function createAppState(
     mediaCommand,
     focusApp,
     setSkeleton,
+    setBackground,
+    pickBackground,
+    clearBackground,
     setExceptions,
     setHotkeys,
     setAutostart,

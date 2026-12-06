@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using Godbless.Core.Bridge;
 using Godbless.Core.Logging;
 using Godbless.Core.Notifications;
+using Godbless.Core.Shortcuts;
 using Godbless.Shell;
 
 namespace Godbless.Icons;
@@ -13,36 +14,44 @@ namespace Godbless.Icons;
 // (shell:AppsFolder\<AUMID>); paketli ve masaustu uygulamalarinda ayni yol. Yalnizca bilinen AUMID'ler; onbellekte tutulur.
 internal sealed class AppIconService(KnownAumids known, IEventSink events, RollingLog log)
 {
-    private const int Size = 32;
     private readonly ConcurrentDictionary<string, string?> _cache = new();
     private readonly LogThrottle _throttle = new(TimeSpan.FromMinutes(10));
 
     public void Request(string aumid)
     {
         if (!known.Contains(aumid)) return;
-        if (!_cache.TryAdd(aumid, null))
+        Fetch(aumid, aumid);
+    }
+
+    // Baslat menusu kisayolunun logosu: appId kayitli bir kisayolun hedefidir ve yalnizca cekirdek cagirir.
+    // Olay "shortcut:<id>" anahtariyla gider; hedef arayuze gitmez.
+    public void RequestFor(string key, string appId) => Fetch(key, appId);
+
+    private void Fetch(string key, string aumid)
+    {
+        if (!_cache.TryAdd(key, null))
         {
             // okunuyor (null) ya da okunmus; okunmussa yeniden gonder
-            if (_cache.TryGetValue(aumid, out var cached) && cached is not null) events.Send("app.icon", new AppIconEvent(aumid, cached));
+            if (_cache.TryGetValue(key, out var cached) && cached is not null) events.Send("app.icon", new AppIconEvent(key, cached));
             return;
         }
         // Kabuk COM'u STA ister: ayri bir STA is parcaciginda okunur, arayuz bekletilmez.
         var thread = new Thread(() =>
         {
-            var url = Load(aumid);
+            var url = Load(aumid, IconSizes.For(key));
             // Okunamadiysa onbellege yazilmaz: uygulama yeni kurulmus/kayitli olmayabilir, arayuz sonra yeniden ister.
-            if (url is null) _cache.TryRemove(aumid, out _);
+            if (url is null) _cache.TryRemove(key, out _);
             else
             {
-                _cache[aumid] = url;
-                events.Send("app.icon", new AppIconEvent(aumid, url));
+                _cache[key] = url;
+                events.Send("app.icon", new AppIconEvent(key, url));
             }
         }) { IsBackground = true, Name = "godbless-ikon" };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
     }
 
-    private string? Load(string aumid)
+    private string? Load(string aumid, int size)
     {
         IntPtr hbitmap = IntPtr.Zero;
         try
@@ -52,7 +61,7 @@ internal sealed class AppIconService(KnownAumids known, IEventSink events, Rolli
             if (hr != 0 || factory is null) return Fail($"oge 0x{hr:X8}");
             try
             {
-                var ir = factory.GetImage(new NativeSize(Size, Size), 0x0 /* SIIGBF_RESIZETOFIT */, out hbitmap);
+                var ir = factory.GetImage(new NativeSize(size, size), 0x0 /* SIIGBF_RESIZETOFIT */, out hbitmap);
                 if (ir != 0) return Fail($"resim 0x{ir:X8}");
             }
             finally

@@ -81,7 +81,10 @@
               if (name) app.shortcuts.rename(s.id, name)
             }}
           />
+          {#if s.icon}<img class="mini" src={s.icon} alt="" />{/if}
           <span class="muted detail">{s.detail}</span>
+          <button type="button" class="link" onclick={() => app.shortcuts.pickIcon(s.id)}>Simge…</button>
+          {#if s.icon}<button type="button" class="link danger" onclick={() => app.shortcuts.clearIcon(s.id)}>Simgeyi kaldır</button>{/if}
           <button type="button" class="link" aria-label="Yukarı" disabled={i === 0} onclick={() => app.shortcuts.move(s.id, i - 1)}>↑</button>
           <button type="button" class="link" aria-label="Aşağı" disabled={i === items.length - 1} onclick={() => app.shortcuts.move(s.id, i + 1)}>↓</button>
           <button type="button" class="link danger" onclick={() => app.shortcuts.remove(s.id)}>Sil</button>
@@ -214,6 +217,12 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .mini {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    object-fit: cover;
   }
   .picker {
     display: flex;

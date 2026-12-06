@@ -67,6 +67,7 @@
 </script>
 
 <div class="panel" class:strip={profile.layout === 'strip'} class:full={profile.layout === 'full'} class:editing>
+  <div class="backdrop" aria-hidden="true"></div>
   <header class="bar">
     {#if editing}
       <button type="button" class="handle" aria-label="Paneli taşı" onpointerdown={app.startDrag}>Paneli taşı</button>
@@ -184,6 +185,37 @@
 </div>
 
 <style>
+  /* Ozel arka plan (CarPlay/Cam temalari): sabit katman, ustunde karartma. Degisken yoksa hicbir sey cizilmez. */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(--bg-image, none) center / cover no-repeat;
+    pointer-events: none;
+  }
+  .backdrop::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgb(0 0 0 / var(--bg-dim, 0));
+  }
+  /* Cam: kart zemini arka planin onceden bulaniklastirilmis kopyasi (sabit konum: kartin arkasina denk gelen parca)
+     + %10 beyaz. backdrop-filter kullanilmaz: GPU kapaliyken her cizimde islemcide yeniden bulaniklastirirdi. */
+  :global([data-skeleton='cam']) .slot {
+    background:
+      linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.1)),
+      linear-gradient(rgb(0 0 0 / var(--bg-dim, 0)), rgb(0 0 0 / var(--bg-dim, 0))),
+      var(--bg-blur, linear-gradient(var(--card), var(--card))) center / cover fixed;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  }
+  :global(.bg-bright[data-skeleton='cam']) .slot {
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.65);
+  }
+  :global([data-skeleton='carplay']) .panel,
+  :global([data-skeleton='cam']) .panel {
+    gap: 10px;
+  }
   .panel {
     display: flex;
     flex-direction: column;

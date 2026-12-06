@@ -63,6 +63,7 @@ Performans ölçümü (uygulama açıkken): `./tools/olcum.ps1 -Label normal`. S
 - **Not duvarı:** renkli not kutucukları; tıklayınca not defteri açılır (başlık, içerik, renk). Başlık boşsa ilk cümle başlık olur.
 - **Bildirim logoları:** kartta bildirimi gönderen uygulamanın simgesi görünür.
 - **Claude kullanımı:** 5 saatlik ve haftalık limit yüzdesi ve sıfırlanma saati. Veri Claude Code statusLine'ından (`godbless.exe usage`) ya da yoksa Claude Code girişiyle 5 dakikada bir gelir; ayrıntı `docs/faz-4-kararlar.md`.
+- **CarPlay ve Cam temaları:** Ayarlar → Tema. CarPlay: siyah zemin, çerçevesiz yuvarlak kartlar, büyük kalın rakamlar. Cam: kartlar buzlu cam, arkada kendi seçtiğin görsel. "Arka plan görseli seç…" ile görsel uygulamaya küçültülüp kopyalanır (JPG/PNG/BMP, en fazla 30 MB); karartma ve göster/gizle ayarı var. Bu iki temada kısayollar CarPlay ana ekranı gibi simge olarak görünür; her kısayola "Simge…" ile kendi PNG/JPG simgeni atayabilirsin.
 - **Tema editörü:** Ayarlar → Tema (yalnızca normal modda): 8 renk, canlı kontrast uyarısı, dosyaya dışa/içe aktarma, profil başına tema.
 - **Ses:** çıkış cihazını değiştirme, çıkış ve mikrofon sesi/sessizliği, uygulama bazında ses. Şeritte cihaz adı ve mikrofon durumu.
 - **Kısayol paneli:** uygulama (Başlat menüsünden ya da dosyadan), klasör, betik, site, hazır eylemler (kilitle, ekranı kapat, mikrofonu/sesi kapat-aç) ve gruplar (ör. "Beach Game": Unity Hub + GitHub + Claude tek tıkla). Uygulama zaten açıksa yeniden açılmaz, penceresi öne gelir (tepsiye küçülmüş uygulamalar yeniden başlatılır, tek örnekliyse kendini öne getirir). İlk açılışta Beach Game, YouTube, Claude ve Spotify hazır gelir. Ayarlar → Kısayol paneli. Dosya yolları yalnızca Windows dosya seçicisiyle eklenir; betikler argümansız çalışır.
@@ -89,7 +90,7 @@ godbless.exe notify --title "Derleme" --text "bitti" --app "build"
 
 | Ne | Nerede |
 |---|---|
-| Ayarlar, profiller, kurallar, ertelemeler, kartlar ve notlar, zamanlayıcı, temalar, kısayollar | `%APPDATA%\godbless\data\*.json` (her birinin `.bak` yedeği var) |
+| Ayarlar, profiller, kurallar, ertelemeler, kartlar ve notlar, zamanlayıcı, temalar, kısayollar, arka plan (`background*.jpg`), kısayol simgeleri (`shortcut-icons\`) | `%APPDATA%\godbless\data\*.json` (her birinin `.bak` yedeği var) |
 | Uygulama günlüğü | `%APPDATA%\godbless\logs\godbless.log` (en fazla 3 × 5 MB) |
 | WebView2 verisi | `%LOCALAPPDATA%\godbless\WebView2` |
 | Windows ile başlama | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\godbless` (yalnızca onay verilirse) |

@@ -213,6 +213,29 @@ public sealed partial record ShortcutsAddStartAppCommand(string Token) : IComman
     private static partial Regex TokenPattern();
 }
 
+// Kisayol ozel simgesi: yalnizca kimlik; dosyayi cekirdek Windows seciciyle sectirir.
+public sealed record ShortcutsPickIconCommand(string Id) : ICommand
+{
+    public bool IsValid() => ShortcutIdCommand.IdPattern().IsMatch(Id);
+}
+
+public sealed record ShortcutsClearIconCommand(string Id) : ICommand
+{
+    public bool IsValid() => ShortcutIdCommand.IdPattern().IsMatch(Id);
+}
+
+// --- Tema: ozel arka plan (argumansiz; dosyayi cekirdek Windows seciciyle sectirir) ---
+
+public sealed record ThemePickBackgroundCommand() : ICommand
+{
+    public bool IsValid() => true;
+}
+
+public sealed record ThemeClearBackgroundCommand() : ICommand
+{
+    public bool IsValid() => true;
+}
+
 // --- Faz 4 ---
 
 // Bildirim kartindaki uygulama logosu; AUMID cekirdekte bilinen listeyle de dogrulanir.

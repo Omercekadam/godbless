@@ -1,6 +1,6 @@
 import { DEFAULT_THRESHOLDS, type Thresholds } from '../notifications/board'
 import { DEFAULT_SYSTEM_THRESHOLDS, type SystemThresholds } from '../system/system'
-import type { SkeletonId } from '../theme/types'
+import { SKELETON_IDS, type SkeletonId } from '../theme/types'
 
 export type Settings = {
   version: 1
@@ -20,6 +20,9 @@ export type Settings = {
   // Kayit defterine ancak ilk acilista kullanici onaylayinca yazilir.
   autostart: boolean
   firstRunDone: boolean
+  // Ozel arka plan (CarPlay/Cam temalari): karartma yuzdesi 0-70 ve gorseli silmeden gizleme.
+  backgroundDim: number
+  backgroundOn: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -36,9 +39,10 @@ export const DEFAULT_SETTINGS: Settings = {
   modulesVersion: 4,
   autostart: false,
   firstRunDone: false,
+  backgroundDim: 35,
+  backgroundOn: true,
 }
 
-const SKELETON_IDS: readonly SkeletonId[] = ['sakin', 'kokpit', 'sicak']
 
 type Source = Record<string, unknown>
 const asObject = (v: unknown): Source => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Source) : {})
@@ -87,5 +91,8 @@ export function withDefaults(loaded: unknown): Settings {
     modulesVersion: typeof s.modulesVersion === 'number' ? s.modulesVersion : loaded === null || loaded === undefined ? d.modulesVersion : 1,
     autostart: flag(s.autostart, d.autostart),
     firstRunDone: flag(s.firstRunDone, d.firstRunDone),
+    backgroundDim:
+      typeof s.backgroundDim === 'number' && Number.isFinite(s.backgroundDim) ? Math.min(70, Math.max(0, Math.round(s.backgroundDim))) : d.backgroundDim,
+    backgroundOn: flag(s.backgroundOn, d.backgroundOn),
   }
 }
