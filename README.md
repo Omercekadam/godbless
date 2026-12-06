@@ -35,7 +35,7 @@ $env:GODBLESS_DEV_URL = 'http://localhost:5173'; dotnet run --project src/Godble
 
 `GODBLESS_DEV_URL` yalnızca Debug derlemede okunur; Release her zaman paketlenmiş arayüzü (`wwwroot`) yükler. Arayüzü tek başına tarayıcıda açarsanız (`http://localhost:5173`) sahte verilerle çalışır.
 
-WebView2 GPU'suz çalışır (`--disable-gpu`; ölçüm gerekçesi [docs/olcumler.md](docs/olcumler.md)'de). Uzaktan hata ayıklama için `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` ortam değişkenini kullanırsanız bu ayarı ezer; ölçüm yapacaksanız `--disable-gpu`'yu da ekleyin.
+WebView2 çalışma (normal) modunda ekran kartını kullanır, oyun modunda GPU'suz çalışır (`--disable-gpu`; panel oyunla ekran kartını paylaşmaz). Mod değişince arayüz bir kez yeniden yüklenir (bekleyen kayıtlar önce yazılır); son mod `data/perf-mode.txt` dosyasında tutulur, açılışta doğrudan doğru ayarla kurulur. Uzaktan hata ayıklama için `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` ortam değişkenini kullanırsanız bu ayarı her iki modda da ezer.
 
 Testler:
 

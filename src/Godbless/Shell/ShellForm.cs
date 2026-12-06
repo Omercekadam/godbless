@@ -85,15 +85,16 @@ internal sealed class ShellForm : Form, IEventSink
         }
     }
 
-    public async Task InitializeAsync()
+    public async Task InitializeAsync(string browserArgs)
     {
         _ = Handle; // pencere gizliyken de tutamac olussun
+        _browserArgs = browserArgs;
         try
         {
             var dataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "godbless", "WebView2");
-            // GPU'suz cizim (olcum 2026-11-24, docs/olcumler.md): ozel bellek ~250 -> ~145 MB, CPU +0,1 puan;
-            // panel oyunla ayni ekran kartini paylasmaz. WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS ortam degiskeni bunu ezer.
-            var options = new CoreWebView2EnvironmentOptions { AdditionalBrowserArguments = "--disable-gpu" };
+            // Moda gore (GpuPolicy): oyun modunda --disable-gpu (panel oyunla ekran kartini paylasmaz), calisma
+            // modunda ekran karti acik. WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS ortam degiskeni bunu ezer.
+            var options = new CoreWebView2EnvironmentOptions { AdditionalBrowserArguments = browserArgs };
             WebViewEnvironment ??= await CoreWebView2Environment.CreateAsync(null, dataFolder, options);
             await _web.EnsureCoreWebView2Async(WebViewEnvironment);
             Configure(_web.CoreWebView2);
@@ -105,6 +106,27 @@ internal sealed class ShellForm : Form, IEventSink
             _log.Error("WebView2 baslatilamadi", ex);
             UiStopped?.Invoke();
         }
+    }
+
+    private string _browserArgs = "";
+
+    // Kasitli yeniden kurulum (mod degisimi): denetim atilir, eski tarayici sureci kapanana kadar beklenir
+    // (ayni veri klasorunde farkli argumanli ikinci ortam kurulamaz), sonra yeni argumanla kurulur.
+    // Cokme sayacina (ProcessFailurePolicy) yazilmaz.
+    public async Task RecreateAsync(string browserArgs)
+    {
+        _uiReady = false;
+        var env = WebViewEnvironment;
+        var exited = new TaskCompletionSource();
+        if (env is not null) env.BrowserProcessExited += (_, _) => exited.TrySetResult();
+        Controls.Remove(_web);
+        _web.Dispose();
+        WebViewEnvironment = null;
+        if (env is not null && await Task.WhenAny(exited.Task, Task.Delay(5000)) != exited.Task)
+            _log.Warn("Eski tarayici sureci 5 sn icinde kapanmadi; yine de yeniden kuruluyor");
+        _web = CreateWebView();
+        Controls.Add(_web);
+        await InitializeAsync(browserArgs);
     }
 
     public void MarkUiReady() => _uiReady = true;
@@ -394,7 +416,7 @@ internal sealed class ShellForm : Form, IEventSink
             WebViewEnvironment = null;
             _web = CreateWebView();
             Controls.Add(_web);
-            await InitializeAsync();
+            await InitializeAsync(_browserArgs);
         }
         else
         {
