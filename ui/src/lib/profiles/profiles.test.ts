@@ -32,6 +32,7 @@ describe('profiles', () => {
       { id: 'notifications', size: 'l' },
       { id: 'media', size: 's' },
       { id: 'system', size: 's' },
+      { id: 'claude', size: 's' },
     ])
     expect(s.items.find((p) => p.id === 'calisma')).toMatchObject({ screenId: 'yan', layout: 'full', perfMode: 'normal' })
     expect(s.activeId).toBe('calisma')

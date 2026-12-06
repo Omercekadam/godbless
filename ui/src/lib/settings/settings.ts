@@ -33,7 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   systemThresholds: DEFAULT_SYSTEM_THRESHOLDS,
   timerSound: false,
   themeId: null,
-  modulesVersion: 3,
+  modulesVersion: 4,
   autostart: false,
   firstRunDone: false,
 }

@@ -18,7 +18,16 @@
   const gb = (mb: number) => (mb / 1024).toFixed(1)
 </script>
 
-<section class="module" class:compact>
+<!-- Karta tiklaninca Gorev Yoneticisi (Faz 4). -->
+<section
+  class="module"
+  class:compact
+  role="button"
+  tabindex="0"
+  title="Görev Yöneticisi'ni aç"
+  onclick={app.openTaskManager}
+  onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), app.openTaskManager())}
+>
   {#if !sys}
     <p class="muted">Sistem verisi bekleniyor</p>
   {:else}
@@ -60,6 +69,7 @@
 
 <style>
   .module {
+    cursor: pointer;
     display: flex;
     flex-direction: column;
     gap: 6px;

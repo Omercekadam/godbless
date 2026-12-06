@@ -164,15 +164,27 @@ internal sealed class AppHost : ApplicationContext
         Router.Register<MonitorSetCommand>("monitor.set", c =>
         {
             _monitors.Set(c);
+            _usagePoller?.SetActive(c.ClaudeUsage);
             return Task.CompletedTask;
         });
         _notify = new NotifyServer(Events, Log);
         // Faz 4: Claude kullanim limiti (statusLine), uygulama logolari, Gorev Yoneticisi.
         _notify.UsageReceived += u =>
         {
-            _usage = new ClaudeUsageEvent(u.FiveHour, u.SevenDay, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            _usageFromStatusLineMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            _usage = new ClaudeUsageEvent(u.FiveHour, u.SevenDay, _usageFromStatusLineMs.Value);
             Events.Send("claude.usage", _usage);
         };
+        // Yedek yol: giris dosyasindaki anahtarla kullanim adresi (statusLine taze degilse).
+        _usagePoller = new Claude.ClaudeUsagePoller(Log, () => _usageFromStatusLineMs, (u, error) =>
+        {
+            var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            // Hata durumunda son bilinen yuzdeler korunur, yalnizca uyari eklenir.
+            _usage = u is not null
+                ? new ClaudeUsageEvent(u.FiveHour, u.SevenDay, now)
+                : (_usage ?? new ClaudeUsageEvent(null, null, 0)) with { Error = error };
+            Events.Send("claude.usage", _usage);
+        });
         UiReady += () =>
         {
             if (_usage is { } u) Events.Send("claude.usage", u);
@@ -281,6 +293,8 @@ internal sealed class AppHost : ApplicationContext
     private readonly ShortcutService _shortcuts;
     private readonly AppIconService _icons;
     private ClaudeUsageEvent? _usage;
+    private long? _usageFromStatusLineMs;
+    private readonly Claude.ClaudeUsagePoller? _usagePoller;
 
     private static Task Done(Action action)
     {
@@ -394,6 +408,7 @@ internal sealed class AppHost : ApplicationContext
         Media.Dispose();
         _monitors.Dispose();
         _notify.Dispose();
+        _usagePoller?.Dispose();
         _audio.Dispose();
         Notifications.Dispose();
         Placement.Dispose();

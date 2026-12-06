@@ -17,7 +17,7 @@ internal sealed class MonitorHub : IDisposable
     private readonly LogThrottle _throttle = new(TimeSpan.FromMinutes(5));
     private readonly CancellationTokenSource _cts = new();
     private readonly Lock _lock = new();
-    private MonitorSetCommand _want = new(false, false, false, false, false);
+    private MonitorSetCommand _want = new(false, false, false, false, false, false);
     private string? _lastPrivacy;
     private string? _lastClaude;
     private Task? _ping;

@@ -22,7 +22,7 @@ internal sealed class AppIconService(KnownAumids known, IEventSink events, Rolli
         if (!known.Contains(aumid)) return;
         if (!_cache.TryAdd(aumid, null))
         {
-            // okunuyor ya da okunmus (null: logo yok); okunmussa yeniden gonder
+            // okunuyor (null) ya da okunmus; okunmussa yeniden gonder
             if (_cache.TryGetValue(aumid, out var cached) && cached is not null) events.Send("app.icon", new AppIconEvent(aumid, cached));
             return;
         }
@@ -30,8 +30,13 @@ internal sealed class AppIconService(KnownAumids known, IEventSink events, Rolli
         var thread = new Thread(() =>
         {
             var url = Load(aumid);
-            _cache[aumid] = url;
-            if (url is not null) events.Send("app.icon", new AppIconEvent(aumid, url));
+            // Okunamadiysa onbellege yazilmaz: uygulama yeni kurulmus/kayitli olmayabilir, arayuz sonra yeniden ister.
+            if (url is null) _cache.TryRemove(aumid, out _);
+            else
+            {
+                _cache[aumid] = url;
+                events.Send("app.icon", new AppIconEvent(aumid, url));
+            }
         }) { IsBackground = true, Name = "godbless-ikon" };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
@@ -44,17 +49,18 @@ internal sealed class AppIconService(KnownAumids known, IEventSink events, Rolli
         {
             var iid = typeof(IShellItemImageFactory).GUID;
             var hr = SHCreateItemFromParsingName($"shell:AppsFolder\\{aumid}", IntPtr.Zero, ref iid, out var factory);
-            if (hr != 0 || factory is null) return null;
+            if (hr != 0 || factory is null) return Fail($"oge 0x{hr:X8}");
             try
             {
-                if (factory.GetImage(new NativeSize(Size, Size), 0x0 /* SIIGBF_RESIZETOFIT */, out hbitmap) != 0) return null;
+                var ir = factory.GetImage(new NativeSize(Size, Size), 0x0 /* SIIGBF_RESIZETOFIT */, out hbitmap);
+                if (ir != 0) return Fail($"resim 0x{ir:X8}");
             }
             finally
             {
                 Marshal.ReleaseComObject(factory);
             }
             using var bmp = ToBitmap(hbitmap);
-            if (bmp is null) return null;
+            if (bmp is null) return Fail("bit");
             using var ms = new MemoryStream();
             bmp.Save(ms, ImageFormat.Png);
             return "data:image/png;base64," + Convert.ToBase64String(ms.ToArray());
@@ -68,6 +74,12 @@ internal sealed class AppIconService(KnownAumids known, IEventSink events, Rolli
         {
             if (hbitmap != IntPtr.Zero) DeleteObject(hbitmap);
         }
+    }
+
+    private string? Fail(string stage)
+    {
+        if (_throttle.Allow(stage, DateTimeOffset.Now)) log.Warn($"Uygulama logosu alinamadi ({stage})");
+        return null;
     }
 
     // Image.FromHbitmap saydamligi kaybeder; DIB bolumunun bitleri dogrudan okunur (on carpilmis ARGB).

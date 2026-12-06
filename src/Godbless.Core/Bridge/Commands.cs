@@ -118,7 +118,7 @@ public sealed record OpenNotificationSettingsCommand() : ICommand
 }
 
 // Hangi izleyicilerin calisacagi: arayuz yalnizca gorunen modullerin verisini ister (performans butcesi, spec 3.3).
-public sealed record MonitorSetCommand(bool System, bool Top, bool Network, bool Privacy, bool Claude) : ICommand
+public sealed record MonitorSetCommand(bool System, bool Top, bool Network, bool Privacy, bool Claude, bool ClaudeUsage) : ICommand
 {
     public bool IsValid() => true;
 }

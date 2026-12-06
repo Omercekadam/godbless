@@ -49,4 +49,29 @@ public sealed class ClaudeUsageTests
         Assert.Null(NotifyRequest.FromWire(wire));
         Assert.Null(ClaudeUsage.FromWire(NotifyRequest.Create("a", "b", null).ToWire()));
     }
+    [Fact]
+    public void Oauth_usage_response_is_mapped()
+    {
+        var json = """
+            {"five_hour":{"utilization":37.0,"resets_at":"2025-12-06T15:00:00.123+00:00"},
+             "seven_day":{"utilization":12.5,"resets_at":null},"seven_day_opus":null,"extra":{"x":1}}
+            """;
+
+        var usage = ClaudeUsage.FromOAuthUsage(json);
+
+        Assert.Equal(37, usage!.FiveHour!.UsedPercentage);
+        Assert.Equal(DateTimeOffset.Parse("2025-12-06T15:00:00Z").ToUnixTimeSeconds(), usage.FiveHour.ResetsAt);
+        Assert.Equal(new UsageWindow(12.5, null), usage.SevenDay);
+        Assert.Null(ClaudeUsage.FromOAuthUsage("[]"));
+        Assert.True(ClaudeUsage.FromOAuthUsage("{}")!.IsEmpty);
+    }
+
+    [Fact]
+    public void Credentials_yield_only_access_token_and_expiry()
+    {
+        var token = ClaudeUsage.ReadOAuthToken("""{"claudeAiOauth":{"accessToken":"abc","refreshToken":"r","expiresAt":1765000000000}}""");
+        Assert.Equal(("abc", 1765000000000L), token);
+        Assert.Null(ClaudeUsage.ReadOAuthToken("""{"claudeAiOauth":{"refreshToken":"r"}}"""));
+        Assert.Null(ClaudeUsage.ReadOAuthToken("bozuk"));
+    }
 }

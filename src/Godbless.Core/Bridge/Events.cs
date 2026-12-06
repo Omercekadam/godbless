@@ -89,4 +89,5 @@ public sealed record ShortcutsListEvent(IReadOnlyList<ShortcutView> Items);
 public sealed record AppIconEvent(string Aumid, string DataUrl);
 
 // ReceivedAt: cekirdegin veriyi aldigi an (Unix ms); arayuz "son guncelleme" icin kullanir.
-public sealed record ClaudeUsageEvent(UsageWindow? FiveHour, UsageWindow? SevenDay, long ReceivedAt);
+// Error: "login" (giris yok/suresi dolmus; Claude Code acilinca kendisi yeniler), "network", ya da null.
+public sealed record ClaudeUsageEvent(UsageWindow? FiveHour, UsageWindow? SevenDay, long ReceivedAt, string? Error = null);

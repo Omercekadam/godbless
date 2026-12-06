@@ -6,6 +6,8 @@ export type CardColor = 'plain' | 'accent' | 'warn' | 'ok'
 
 export type TaskCard = {
   id: string
+  // Yalnizca notlarda (sutunsuz kart); bossa metnin ilk cumlesi baslik olarak gorunur (noteTitle).
+  title: string
   text: string
   color: CardColor
   column: Column | null
@@ -19,6 +21,8 @@ export type CardsState = { version: 1; items: TaskCard[] }
 export const EMPTY_CARDS: CardsState = { version: 1, items: [] }
 export const MAX_CARDS = 300
 export const MAX_TEXT = 280
+export const MAX_NOTE = 5000
+export const MAX_TITLE = 80
 export const COLUMNS: Column[] = ['today', 'next', 'done']
 export const COLORS: CardColor[] = ['plain', 'accent', 'warn', 'ok']
 const DAY = 86_400_000
@@ -31,8 +35,50 @@ const clip = (text: string) => text.replace(/\s+/g, ' ').trim().slice(0, MAX_TEX
 export function addCard(s: CardsState, text: string, column: Column | null, now: number, color: CardColor = 'plain'): CardsState {
   const t = clip(text)
   if (!t || s.items.length >= MAX_CARDS) return s
-  const card: TaskCard = { id: newId(now), text: t, color, column, createdAt: now, doneAt: column === 'done' ? now : null, archived: false }
+  const card: TaskCard = { id: newId(now), title: '', text: t, color, column, createdAt: now, doneAt: column === 'done' ? now : null, archived: false }
   return { ...s, items: [...s.items, card] }
+}
+
+// --- notlar: satir sonlari korunur, metin uzun olabilir ---
+const clipNote = (text: string) => text.replace(/\r\n?/g, '\n').slice(0, MAX_NOTE)
+const clipTitle = (title: string) => title.replace(/\s+/g, ' ').trim().slice(0, MAX_TITLE)
+
+// allowEmpty: not defterinde yeni acilan bos not (kapatilinca bossa silinir: dropEmptyNote).
+export function addNote(s: CardsState, title: string, body: string, now: number, color: CardColor = 'plain', allowEmpty = false): CardsState {
+  const t = clipTitle(title)
+  const b = clipNote(body)
+  if ((!allowEmpty && !t && !b.trim()) || s.items.length >= MAX_CARDS) return s
+  const note: TaskCard = { id: newId(now), title: t, text: b, color, column: null, createdAt: now, doneAt: null, archived: false }
+  return { ...s, items: [...s.items, note] }
+}
+
+export function updateNote(s: CardsState, id: string, patch: { title?: string; text?: string; color?: CardColor }): CardsState {
+  return {
+    ...s,
+    items: s.items.map((c) =>
+      c.id !== id || c.column !== null
+        ? c
+        : {
+            ...c,
+            title: patch.title === undefined ? c.title : clipTitle(patch.title),
+            text: patch.text === undefined ? c.text : clipNote(patch.text),
+            color: patch.color ?? c.color,
+          },
+    ),
+  }
+}
+
+// Baslik yoksa metnin ilk cumlesi (en fazla 60 karakter).
+export function noteTitle(c: Pick<TaskCard, 'title' | 'text'>): string {
+  if (c.title) return c.title
+  const first = c.text.trim().split(/(?<=[.!?])\s|\n/)[0]?.trim() ?? ''
+  return first.length > 60 ? `${first.slice(0, 59)}…` : first || 'Başlıksız not'
+}
+
+// Bos not (baslik ve metin bos) kapatilinca silinir.
+export function dropEmptyNote(s: CardsState, id: string): CardsState {
+  const c = s.items.find((x) => x.id === id)
+  return c && c.column === null && !c.title && !c.text.trim() ? deleteCard(s, id) : s
 }
 
 export function updateCard(s: CardsState, id: string, patch: Partial<Pick<TaskCard, 'text' | 'color'>>): CardsState {
@@ -89,12 +135,16 @@ export function sanitizeCards(value: unknown): CardsState {
   const items: TaskCard[] = []
   for (const raw of value.items) {
     if (!isObject(raw) || typeof raw.id !== 'string' || !raw.id || seen.has(raw.id)) continue
-    if (typeof raw.text !== 'string' || !clip(raw.text)) continue
-    seen.add(raw.id)
+    if (typeof raw.text !== 'string') continue
     const column = COLUMNS.includes(raw.column as Column) ? (raw.column as Column) : null
+    const title = column === null && typeof raw.title === 'string' ? clipTitle(raw.title) : ''
+    const text = column === null ? clipNote(raw.text) : clip(raw.text)
+    if (!text.trim() && !title) continue
+    seen.add(raw.id)
     items.push({
       id: raw.id.slice(0, 32),
-      text: clip(raw.text),
+      title,
+      text,
       color: COLORS.includes(raw.color as CardColor) ? (raw.color as CardColor) : 'plain',
       column,
       createdAt: num(raw.createdAt) ?? 0,

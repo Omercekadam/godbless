@@ -1,20 +1,25 @@
 <script lang="ts">
   import type { Component } from 'svelte'
-  import { activeProfile, MODULE_NAMES, type ModuleId, type ModuleSize } from '../lib/profiles/profiles'
+  import { activeProfile, columnCount, columnOf, GROWS, MODULE_NAMES, type ModuleId, type ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
   import AudioModule from './AudioModule.svelte'
   import CardsModule from './CardsModule.svelte'
+  import ClaudeUsageModule from './ClaudeUsageModule.svelte'
   import ClockModule from './ClockModule.svelte'
   import MediaModule from './MediaModule.svelte'
   import NetworkModule from './NetworkModule.svelte'
+  import NoteEditor from './NoteEditor.svelte'
+  import NotesModule from './NotesModule.svelte'
   import NotificationsModule from './NotificationsModule.svelte'
   import ProfileSwitcher from './ProfileSwitcher.svelte'
   import ShortcutsModule from './ShortcutsModule.svelte'
   import SystemModule from './SystemModule.svelte'
   import TimerModule from './TimerModule.svelte'
 
-  // Panel (spec 5.1, 5.4): seritte moduller alt alta; tamda 12 sutunlu izgara (s 4, m 6, l 8 sutun; l iki satir).
-  // Duzenleme modu (spec 5.5) yalnizca normal modda: surukle-birak sira, S/M/L boyut, paneli tasima tutamagi.
+  // Panel (spec 5.1, 5.4): seritte moduller alt alta. Tamda sutunlar (genislige gore 1-3): her sutun ekrani yukaridan
+  // asagi doldurur, buyuyen moduller (bildirimler, notlar, gorevler, ses, kisayollar) kalan yeri S/M/L oraninda
+  // paylasir, digerleri icerigi kadar yer kaplar; bosluk kalmaz (Faz 4).
+  // Duzenleme modu (spec 5.5) yalnizca normal modda: surukle-birak sira ve sutun, S/M/L, paneli tasima tutamagi.
   let { app }: { app: AppState } = $props()
 
   type ModuleProps = { app: AppState; size: ModuleSize; layout: 'strip' | 'full' }
@@ -28,14 +33,22 @@
     cards: CardsModule,
     audio: AudioModule,
     shortcuts: ShortcutsModule,
+    notes: NotesModule,
+    claude: ClaudeUsageModule,
   }
-  const SPAN: Record<ModuleSize, number> = { s: 4, m: 6, l: 8 }
+  const WEIGHT: Record<ModuleSize, number> = { s: 1, m: 2, l: 3 }
+  const STRIP_HIDDEN: ModuleId[] = ['cards', 'shortcuts', 'notes']
 
   const profile = $derived(activeProfile(app.state.profiles!))
   const canEdit = $derived(app.state.perfMode === 'normal')
   const editing = $derived(canEdit && app.state.editing)
-  // Kartlar ve kisayollar seritte gorunmez (spec 7).
-  const modules = $derived(profile.modules.filter((m) => !((m.id === 'cards' || m.id === 'shortcuts') && profile.layout === 'strip')))
+  // Gorevler, notlar ve kisayollar seritte gorunmez (spec 7).
+  const modules = $derived(profile.modules.filter((m) => !(STRIP_HIDDEN.includes(m.id) && profile.layout === 'strip')))
+  let width = $state(1600)
+  const count = $derived(columnCount(width))
+  const columns = $derived(
+    Array.from({ length: count }, (_, c) => modules.filter((m) => columnOf(m, count) === c)),
+  )
   // Yayinda gostergesi (spec 2, 7.1): mikrofonu / kamerayi su an kullanan uygulamalar.
   const onAir = $derived(
     [
@@ -44,13 +57,12 @@
     ].filter(Boolean),
   )
 
-  let dragFrom = $state<number | null>(null)
+  let dragId = $state<ModuleId | null>(null)
 
-  function onDrop(to: number) {
-    // Gorunen liste (seritte kartlar yok) profil listesinden farkli olabilir: sira profildeki yere cevrilir.
-    if (dragFrom !== null && dragFrom !== to)
-      app.reorderModules(profile.modules.indexOf(modules[dragFrom]), profile.modules.indexOf(modules[to]))
-    dragFrom = null
+  // Bir modulun ustune birakinca onun onune ve sutununa; sutunun bos kismina birakinca sutunun sonuna.
+  function dropOn(col: number, beforeId: ModuleId | null) {
+    if (dragId !== null) app.placeModule(dragId, col, beforeId)
+    dragId = null
   }
 </script>
 
@@ -65,6 +77,19 @@
     <span class="spacer"></span>
     <ProfileSwitcher {app} />
     {#if canEdit}
+      <button
+        type="button"
+        class="icon"
+        aria-label={profile.layout === 'strip' ? 'Tam ekrana geç' : 'Şeride geç'}
+        title={profile.layout === 'strip' ? 'Tam ekrana geç' : 'Şeride geç'}
+        onclick={app.toggleLayout}
+      >
+        {#if profile.layout === 'strip'}
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v1.5H4.6l3 3-1.1 1.1-3-3V7H2zM14 14H9v-1.5h2.4l-3-3 1.1-1.1 3 3V9H14z" /></svg>
+        {:else}
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 2H8v6H2V6.5h3.4L1.5 2.6 2.6 1.5l3.9 3.9zM9.5 14H8V8h6v1.5h-3.4l3.9 3.9-1.1 1.1-3.9-3.9z" /></svg>
+        {/if}
+      </button>
       <button
         type="button"
         class="icon"
@@ -86,46 +111,76 @@
     </button>
   </header>
 
-  <div class="modules" role="list">
-    {#each modules as module, i (module.id)}
-      {@const Module = MODULES[module.id]}
-      <div
-        class="slot"
-        class:grow={module.id === 'notifications'}
-        class:dragging={dragFrom === i}
-        role="listitem"
-        draggable={editing}
-        ondragstart={(e) => {
-          dragFrom = i
-          e.dataTransfer?.setData('text/plain', module.id)
-        }}
-        ondragover={(e) => {
-          if (editing) e.preventDefault()
-        }}
-        ondrop={(e) => {
-          e.preventDefault()
-          onDrop(i)
-        }}
-        ondragend={() => (dragFrom = null)}
-        style:grid-column={profile.layout === 'full' ? `span ${SPAN[module.size]}` : undefined}
-        style:grid-row={profile.layout === 'full' && module.size === 'l' ? 'span 2' : undefined}
-      >
-        {#if editing}
-          <div class="edit-bar">
-            <span class="grip" aria-hidden="true">⋮⋮</span>
-            <span class="name">{MODULE_NAMES[module.id]}</span>
-            <button
-              type="button"
-              class="size num"
-              aria-label="{MODULE_NAMES[module.id]} boyutu"
-              onclick={() => app.cycleModuleSize(module.id)}>{module.size.toUpperCase()}</button
-            >
-          </div>
-        {/if}
-        <Module {app} size={module.size} layout={profile.layout} />
-      </div>
-    {/each}
-  </div>
+  {#snippet slot(module: (typeof modules)[number], col: number)}
+    {@const Module = MODULES[module.id]}
+    <div
+      class="slot"
+      class:grow={GROWS.includes(module.id)}
+      class:dragging={dragId === module.id}
+      role="listitem"
+      draggable={editing}
+      ondragstart={(e) => {
+        dragId = module.id
+        e.dataTransfer?.setData('text/plain', module.id)
+      }}
+      ondragover={(e) => {
+        if (editing) e.preventDefault()
+      }}
+      ondrop={(e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        dropOn(col, module.id)
+      }}
+      ondragend={() => (dragId = null)}
+      style:flex-grow={profile.layout === 'full' && GROWS.includes(module.id) ? WEIGHT[module.size] : undefined}
+    >
+      {#if editing}
+        <div class="edit-bar">
+          <span class="grip" aria-hidden="true">⋮⋮</span>
+          <span class="name">{MODULE_NAMES[module.id]}</span>
+          <button
+            type="button"
+            class="size num"
+            aria-label="{MODULE_NAMES[module.id]} boyutu"
+            onclick={() => app.cycleModuleSize(module.id)}>{module.size.toUpperCase()}</button
+          >
+        </div>
+      {/if}
+      <Module {app} size={module.size} layout={profile.layout} />
+    </div>
+  {/snippet}
+
+  {#if profile.layout === 'full'}
+    <div class="modules columns" bind:clientWidth={width} style:grid-template-columns="repeat({count}, minmax(0, 1fr))">
+      {#each columns as list, col (col)}
+        <div
+          class="column"
+          role="list"
+          ondragover={(e) => {
+            if (editing) e.preventDefault()
+          }}
+          ondrop={(e) => {
+            e.preventDefault()
+            dropOn(col, null)
+          }}
+        >
+          {#each list as module (module.id)}
+            {@render slot(module, col)}
+          {/each}
+          {#if editing}<div class="drop-tail" aria-hidden="true">Buraya bırak</div>{/if}
+        </div>
+      {/each}
+    </div>
+  {:else}
+    <div class="modules" role="list">
+      {#each modules as module (module.id)}
+        {@render slot(module, -1)}
+      {/each}
+    </div>
+  {/if}
+  {#if app.state.openNote}
+    <NoteEditor {app} />
+  {/if}
 </div>
 
 <style>
@@ -214,12 +269,34 @@
     flex-direction: column;
     gap: 8px;
   }
-  .full .modules {
+  .columns {
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    grid-auto-rows: minmax(120px, auto);
-    grid-auto-flow: dense;
     gap: 8px;
+    height: 100%;
+  }
+  .column {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+  .column > .slot {
+    flex: 0 0 auto;
+  }
+  .column > .slot.grow {
+    flex-basis: 0;
+    min-height: 120px;
+  }
+  .drop-tail {
+    flex: 1;
+    min-height: 40px;
+    border: 1px dashed color-mix(in srgb, var(--accent) 35%, transparent);
+    border-radius: var(--radius);
+    color: var(--muted);
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
   .slot {
     display: flex;

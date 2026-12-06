@@ -1,6 +1,6 @@
 import type { Bridge } from '../bridge/client'
-import type { AudioState, AudioTarget, ClaudeSession, EventMap, ShortcutAction, MediaState, NetworkStats, PerfModeName, RawNotification, Screen, SystemStats } from '../bridge/types'
-import { addCard, archiveOld, deleteCard, moveCard, sanitizeCards, updateCard, EMPTY_CARDS, type CardColor, type CardsState, type Column } from '../cards/cards'
+import type { AudioState, AudioTarget, ClaudeSession, ClaudeUsage, EventMap, ShortcutAction, MediaState, NetworkStats, PerfModeName, RawNotification, Screen, SystemStats } from '../bridge/types'
+import { addCard, addNote, archiveOld, deleteCard, dropEmptyNote, updateNote, moveCard, sanitizeCards, updateCard, EMPTY_CARDS, type CardColor, type CardsState, type Column } from '../cards/cards'
 import { pushHistory, ramPct, sustained } from '../system/system'
 import * as timers_ from '../timer/timer'
 import { applyColors, sanitizeThemes, EMPTY_THEMES, type CustomTheme, type ThemesState } from '../theme/custom'
@@ -32,6 +32,8 @@ import {
   toShellApply,
   addFaz2Modules,
   addFaz3Modules,
+  addFaz4Modules,
+  placeModule as placeModuleIn,
   toggleModule as toggleModuleIn,
   type ModuleId,
   type ModuleSize,
@@ -108,6 +110,10 @@ export function createAppState(
     // --- Faz 3 ---
     audio: null as AudioState | null,
     shortcuts: [] as EventMap['shortcuts.list']['items'],
+    // --- Faz 4 ---
+    icons: {} as Record<string, string>,
+    claudeUsage: null as ClaudeUsage | null,
+    openNote: null as string | null,
   })
 
   let loaded = false
@@ -176,6 +182,7 @@ export function createAppState(
       network: has('network'),
       privacy: true,
       claude: has('notifications'),
+      claudeUsage: has('claude'),
     }
     // Ses paneli ayri bir izleyici (Faz 3): yalnizca modul gorunurken calisir.
     if (has('audio') !== lastAudio) {
@@ -232,6 +239,19 @@ export function createAppState(
       createdAt: new Date(state.now).toISOString(),
     }
     state.board = applyTick(state.board, { added: [raw], removed: [] }, state.now, matcher())
+  }
+
+  // --- uygulama logolari (Faz 4): AUMID basina istenir; gelmezse dakikada bir, en fazla 3 kez ---
+  const askedIcons: Record<string, { at: number; tries: number }> = {}
+  function requestIcons() {
+    const now = Date.now()
+    for (const c of state.board.cards.values()) {
+      if (c.aumid === LOCAL_AUMID || state.icons[c.aumid]) continue
+      const a = askedIcons[c.aumid]
+      if (a && (a.tries >= 3 || now - a.at < 60_000)) continue
+      askedIcons[c.aumid] = { at: now, tries: (a?.tries ?? 0) + 1 }
+      bridge.send('app.icon', { aumid: c.aumid })
+    }
   }
 
   // --- zamanlayici: calisirken saniyede bir (spec 7) ---
@@ -315,6 +335,7 @@ export function createAppState(
           // 24 sa'ten eski bildirimler acilista bir dakikaligina bile gorunmesin (inceleme M5).
           state.now = clock()
           state.board = sweep(applySnapshot(state.board, d.items, matcher()), state.now, state.settings.thresholds)
+          requestIcons()
         }),
       ),
       bridge.on('notifications.tick', (d) =>
@@ -329,6 +350,7 @@ export function createAppState(
             scheduleReminders()
           }
           state.board = applyTick(state.board, d, state.now, matcher())
+          requestIcons()
         }),
       ),
       bridge.on('game.state', (d) =>
@@ -417,6 +439,8 @@ export function createAppState(
       bridge.on('local.notify', (d) => whenLoaded(() => onLocalNotify(d))),
       bridge.on('audio.state', (d) => (state.audio = d)),
       bridge.on('shortcuts.list', (d) => (state.shortcuts = d.items)),
+      bridge.on('claude.usage', (d) => (state.claudeUsage = d)),
+      bridge.on('app.icon', (d) => (state.icons = { ...state.icons, [d.aumid]: d.dataUrl })),
     )
   }
 
@@ -446,10 +470,11 @@ export function createAppState(
     state.restoredFromBackup = [settings, profiles, rules, snoozes, cards, timer, themes].some((r) => r.restoredFromBackup)
     if (!cleanProfiles) saveProfiles()
     // Faz 1'den kalan profillere yeni moduller bir kez eklenir.
-    if (state.settings.modulesVersion < 3) {
+    if (state.settings.modulesVersion < 4) {
       if (state.settings.modulesVersion < 2) state.profiles = addFaz2Modules(state.profiles)
-      state.profiles = addFaz3Modules(state.profiles)
-      state.settings = { ...state.settings, modulesVersion: 3 }
+      if (state.settings.modulesVersion < 3) state.profiles = addFaz3Modules(state.profiles)
+      state.profiles = addFaz4Modules(state.profiles)
+      state.settings = { ...state.settings, modulesVersion: 4 }
       saveProfiles()
       saveSettings()
     }
@@ -589,6 +614,38 @@ export function createAppState(
     rename: (id: string, name: string) => bridge.send('shortcuts.rename', { id, name }),
     move: (id: string, index: number) => bridge.send('shortcuts.move', { id, index }),
   }
+
+  // --- Faz 4 eylemleri ---
+  const notesApi = {
+    // Yeni not acilir ve not defteri gorunumunde duzenlenir.
+    create: () => {
+      const before = state.cards
+      setCards(addNote(state.cards, '', '', clock(), 'plain', true))
+      if (state.cards !== before) state.openNote = state.cards.items.at(-1)!.id
+    },
+    add: (title: string, body: string) => setCards(addNote(state.cards, title, body, clock())),
+    update: (id: string, patch: { title?: string; text?: string; color?: CardColor }) => setCards(updateNote(state.cards, id, patch)),
+    open: (id: string) => (state.openNote = id),
+    close: () => {
+      if (state.openNote) setCards(dropEmptyNote(state.cards, state.openNote))
+      state.openNote = null
+    },
+  }
+
+  // Calisma (normal mod) profilinde serit <-> tam ekran (Faz 4).
+  function toggleLayout() {
+    if (!state.profiles) return
+    const p = activeProfile(state.profiles)
+    updateProfile(p.id, { layout: p.layout === 'full' ? 'strip' : 'full' })
+  }
+
+  function placeModule(id: ModuleId, col: number, beforeId: ModuleId | null) {
+    if (!state.profiles) return
+    const p = activeProfile(state.profiles)
+    updateProfile(p.id, placeModuleIn(p, id, col, beforeId))
+  }
+
+  const openTaskManager = () => bridge.send('system.openTaskManager', {})
 
   // Ayarlardan cikis: ekran bulunamadigi icin acilan kurtarma gorunumu biter, profil yeniden uygulanir.
   function closeSettings() {
@@ -765,6 +822,10 @@ export function createAppState(
     claudeItems,
     audio: audioApi,
     shortcuts: shortcutsApi,
+    notes: notesApi,
+    toggleLayout,
+    placeModule,
+    openTaskManager,
   }
 }
 
