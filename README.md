@@ -106,7 +106,7 @@ godbless.exe notify --title "Derleme" --text "bitti" --app "build"
 - Varsayılan ses cihazını değiştirmek belgelenmemiş bir Windows arabirimiyle yapılır; bir Windows güncellemesi bozabilir (diğer ses ayarları etkilenmez).
 - CPU sıcaklığı bilinçli olarak yok (çekirdek sürücüsü gerekir). GPU bilgisi yalnızca NVIDIA'da.
 - Claude Code oturum dosyaları Claude Code'un iç biçimidir; değişirse modül sessizce boş kalır.
-- Claude kullanım yedek yolu belgelenmemiş bir Anthropic adresi kullanır; değişirse modül "alınamıyor" yazar. Giriş anahtarının süresi dolmuşsa terminalde bir kez `claude` çalıştırmak gerekir. Masaüstü uygulamasının Code sekmesi statusLine çalıştırmaz.
+- Claude kullanım yedek yolu belgelenmemiş bir Anthropic adresi kullanır; değişirse modül "alınamıyor" yazar. Giriş anahtarının süresi dolunca (yaklaşık 8 saatte bir) panel senin `claude.exe` programını penceresiz çalıştırır ve yenilemeyi o yapar: önce ücretsiz `claude auth status`, o yetmezse araçsız, eklentisiz, haiku ile tek kelimelik bir istek (5 saatlik limitten çok küçük bir pay). En fazla 30 dakikada bir dener; olmazsa modül terminalde bir kez `claude` çalıştırmanı söyler. Yalnızca `~/.local/bin` ya da PATH'teki `claude.exe` aranır (npm'in `claude.cmd`'si kullanılmaz). Masaüstü uygulamasının Code sekmesi statusLine çalıştırmaz.
 - Oyun içi kare süresi etkisi ölçülmedi (kullanıcı kararı, 2026-10-26); takılma fark edilirse performans modu gözden geçirilir.
 
 ## Lisans ve teşekkür

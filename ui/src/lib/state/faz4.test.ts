@@ -127,7 +127,7 @@ describe('faz 4 extras', () => {
     host.emit('claude.usage', { fiveHour: null, sevenDay: null, receivedAt: 0, error: 'login' })
     const view = render(ClaudeUsageModule, { app, size: 's', layout: 'full' })
     flushSync()
-    expect(view.getByText(/girişi yenilenmeli/)).toBeTruthy()
+    expect(view.getByText(/otomatik yenilenemedi/)).toBeTruthy()
     const sets = host.sent('monitor.set')
     expect(sets.length).toBeGreaterThan(0)
     expect(sets.at(-1)!.data).toHaveProperty('claudeUsage')
