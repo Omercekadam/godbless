@@ -646,6 +646,8 @@ export function createAppState(
     addGroup: (name: string, ids: string[]) => bridge.send('shortcuts.addGroup', { name, ids }),
     loadStartApps: () => bridge.send('shortcuts.startApps', {}),
     addStartApp: (token: string) => bridge.send('shortcuts.addStartApp', { token }),
+    pickIcon: (id: string) => bridge.send('shortcuts.pickIcon', { id }),
+    clearIcon: (id: string) => bridge.send('shortcuts.clearIcon', { id }),
   }
 
   // --- Faz 4 eylemleri ---

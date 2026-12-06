@@ -69,7 +69,8 @@ export type AudioState = {
 export type ShortcutKind = 'app' | 'folder' | 'script' | 'site' | 'action' | 'startApp' | 'group'
 export type StartAppItem = { token: string; name: string }
 export type ShortcutAction = 'lock' | 'screenOff' | 'muteMic' | 'muteOutput'
-export type ShortcutView = { id: string; name: string; kind: ShortcutKind; detail: string }
+// icon: ozel simge (data URL); Baslat menusu logosu ayri gelir: app.icon "shortcut:<id>".
+export type ShortcutView = { id: string; name: string; kind: ShortcutKind; detail: string; icon?: string | null }
 export type AudioTarget = 'output' | 'input' | 'app'
 
 export type UsageWindow = { usedPercentage: number; resetsAt: number | null }
@@ -149,6 +150,8 @@ export type CommandMap = {
   'shortcuts.addGroup': { name: string; ids: string[] }
   'shortcuts.startApps': Record<string, never>
   'shortcuts.addStartApp': { token: string }
+  'shortcuts.pickIcon': { id: string }
+  'shortcuts.clearIcon': { id: string }
   'app.icon': { aumid: string }
   'system.openTaskManager': Record<string, never>
   'theme.pickBackground': Record<string, never>

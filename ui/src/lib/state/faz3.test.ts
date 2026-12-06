@@ -130,4 +130,41 @@ describe('faz 3', () => {
     await fireEvent.click(view.getByText('Grubu kaydet'))
     expect(host.sent('shortcuts.addGroup').at(-1)?.data).toEqual({ name: 'Beach Game', ids: ['k2', 'k1'] })
   })
+  test('custom_icon_wins_over_app_logo', async () => {
+    const { host, app } = await started()
+    app.setSkeleton('carplay')
+    host.emit('shortcuts.list', {
+      items: [
+        { id: 'k1', name: 'Claude', kind: 'startApp', detail: '', icon: 'data:image/png;base64,OZEL' },
+        { id: 'k2', name: 'Spotify', kind: 'startApp', detail: '', icon: null },
+        { id: 'k3', name: 'YouTube', kind: 'site', detail: 'youtube.com', icon: null },
+      ],
+    })
+    host.emit('app.icon', { aumid: 'shortcut:k1', dataUrl: 'data:image/png;base64,LOGO1' })
+    host.emit('app.icon', { aumid: 'shortcut:k2', dataUrl: 'data:image/png;base64,LOGO2' })
+    const view = render(ShortcutsModule, { app, size: 'm', layout: 'full' })
+    flushSync()
+
+    const imgs = view.container.querySelectorAll('img')
+    expect(Array.from(imgs).map((i) => i.getAttribute('src'))).toEqual(['data:image/png;base64,OZEL', 'data:image/png;base64,LOGO2'])
+    expect(view.container.querySelectorAll('.key.tile')).toHaveLength(3)
+  })
+
+  test('icon_buttons_send_id_only', async () => {
+    const { host, app } = await started()
+    host.emit('shortcuts.list', {
+      items: [
+        { id: 'k1', name: 'YouTube', kind: 'site', detail: 'youtube.com', icon: 'data:image/png;base64,X' },
+        { id: 'k2', name: 'GitHub', kind: 'site', detail: 'github.com', icon: null },
+      ],
+    })
+    const view = render(ShortcutsEditor, { app })
+    flushSync()
+
+    await fireEvent.click(view.getAllByText('Simge…')[1])
+    expect(host.sent('shortcuts.pickIcon').at(-1)?.data).toEqual({ id: 'k2' })
+    expect(view.getAllByText('Simgeyi kaldır')).toHaveLength(1)
+    await fireEvent.click(view.getByText('Simgeyi kaldır'))
+    expect(host.sent('shortcuts.clearIcon').at(-1)?.data).toEqual({ id: 'k1' })
+  })
 })
