@@ -188,6 +188,31 @@ public sealed record ShortcutsMoveCommand(string Id, int Index) : ICommand
     public bool IsValid() => ShortcutIdCommand.IdPattern().IsMatch(Id) && Index is >= 0 and < Shortcuts.ShortcutRules.MaxItems;
 }
 
+// --- Faz 5: grup ve Baslat menusu kisayollari ---
+
+// Grup: yalnizca var olan kisayol kimlikleri; cekirdek kopyalar.
+public sealed record ShortcutsAddGroupCommand(string Name, string[] Ids) : ICommand
+{
+    public bool IsValid() =>
+        Name.Trim().Length is >= 1 and <= Shortcuts.ShortcutRules.MaxName
+        && Ids.Length is >= 1 and <= Shortcuts.ShortcutRules.MaxGroup
+        && Ids.All(i => ShortcutIdCommand.IdPattern().IsMatch(i));
+}
+
+// Baslat menusu listesi istenir; cekirdek tarar ve "s<n>" belirtecleriyle gonderir (kabuk adi arayuze gitmez).
+public sealed record ShortcutsStartAppsCommand() : ICommand
+{
+    public bool IsValid() => true;
+}
+
+public sealed partial record ShortcutsAddStartAppCommand(string Token) : ICommand
+{
+    public bool IsValid() => TokenPattern().IsMatch(Token);
+
+    [GeneratedRegex("^s[0-9]{1,4}$")]
+    private static partial Regex TokenPattern();
+}
+
 // --- Faz 4 ---
 
 // Bildirim kartindaki uygulama logosu; AUMID cekirdekte bilinen listeyle de dogrulanir.

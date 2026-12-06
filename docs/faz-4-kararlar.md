@@ -26,3 +26,12 @@ Kapsam: kullanıcı geri bildirimi (2026-12-06). Arayüzdeki boşluklar, çalı�
 - Geçerli anahtarla gerçek kullanım yüzdeleri. Terminalde `claude` bir kez çalıştırılınca yedek yolun beş dakika içinde göstermesi gerekir.
 - Sistem kartına tıklayınca Görev Yöneticisi'nin açılması (odak çalmamak için denenmedi).
 - Gerçek fareyle sütunlar arasında sürükleme, not düzenleyicide yazma, şerit/tam düzen düğmesi.
+
+## Ek: kısayol gruplari ve one getirme (2026-12-06, `faz-5` dalı)
+
+- **Başlat menüsü uygulaması** (`startApp`): çekirdek `shell:AppsFolder` klasörünü tarar ve arayüze yalnızca ad ile `s<n>` belirteci gönderir. Kayıtta kabuk adı (çoğunlukla AUMID) tutulur. Uygulama `explorer.exe shell:AppsFolder\<ad>` ile, tek argüman olarak açılır.
+- **Grup:** var olan kısayolların kopyası (en fazla 8 üye, iç içe grup yok). Üyeler sırayla açılır, son açılan önde kalır.
+- **Açıksa öne getir:** görünür, sahipsiz, araç penceresi olmayan pencereler taranır. Eşleşme pencerenin ya da sürecin AUMID'ine veya exe yoluna göre yapılır (.lnk hedefi çözülür, Başlat menüsü öğesinin hedefi `System.Link.TargetParsingPath`'ten okunur). Öne alma, panelin klavye modundaki yöntemle aynı: sıfır hareketli sahte fare girdisi ve ardından `SetForegroundWindow`. Pencere bulunamazsa uygulama başlatılır.
+- **Hazır kısayollar:** ilk açılışta bir kez eklenir (`shortcutsSeed`). Yalnızca bu makinede bulunan uygulamalar eklenir; silinenler geri gelmez.
+- **Doğrulanan:** C# 206/206, arayüz 196/196. Yalıtılmış çalıştırmada 254 Başlat menüsü öğesi okundu, hazır kısayollar eklendi. Açık Claude penceresinin süreç AUMID'i kayıtla birebir eşleşiyor (salt okuma ile denendi).
+- **Elle test:** öne getirme gerçek tıklamayla denenmedi (odak çalmamak için). Unity Hub penceresinin exe yoluyla bulunması da doğrulanmadı.

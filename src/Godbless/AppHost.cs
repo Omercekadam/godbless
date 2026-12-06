@@ -208,6 +208,9 @@ internal sealed class AppHost : ApplicationContext
         Router.Register<ShortcutsAddActionCommand>("shortcuts.addAction", c => Done(() => _shortcuts.AddAction(c.Action)));
         Router.Register<ShortcutsRenameCommand>("shortcuts.rename", c => Done(() => _shortcuts.Rename(c.Id, c.Name)));
         Router.Register<ShortcutsMoveCommand>("shortcuts.move", c => Done(() => _shortcuts.Move(c.Id, c.Index)));
+        Router.Register<ShortcutsAddGroupCommand>("shortcuts.addGroup", c => Done(() => _shortcuts.AddGroup(c.Name, c.Ids)));
+        Router.Register<ShortcutsStartAppsCommand>("shortcuts.startApps", _ => Done(_shortcuts.SendStartApps));
+        Router.Register<ShortcutsAddStartAppCommand>("shortcuts.addStartApp", c => Done(() => _shortcuts.AddStartApp(c.Token)));
 
         _launcher = new AppLauncher(KnownAumids, Log);
         Router.Register<OpenTaskManagerCommand>("system.openTaskManager", _ => Done(() => _launcher.OpenTaskManager()));

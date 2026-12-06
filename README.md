@@ -65,7 +65,7 @@ Performans ölçümü (uygulama açıkken): `./tools/olcum.ps1 -Label normal`. S
 - **Claude kullanımı:** 5 saatlik ve haftalık limit yüzdesi ve sıfırlanma saati. Veri Claude Code statusLine'ından (`godbless.exe usage`) ya da yoksa Claude Code girişiyle 5 dakikada bir gelir; ayrıntı `docs/faz-4-kararlar.md`.
 - **Tema editörü:** Ayarlar → Tema (yalnızca normal modda): 8 renk, canlı kontrast uyarısı, dosyaya dışa/içe aktarma, profil başına tema.
 - **Ses:** çıkış cihazını değiştirme, çıkış ve mikrofon sesi/sessizliği, uygulama bazında ses. Şeritte cihaz adı ve mikrofon durumu.
-- **Kısayol paneli:** uygulama, klasör, betik, site ve hazır eylemler (kilitle, ekranı kapat, mikrofonu/sesi kapat-aç). Ayarlar → Kısayol paneli. Uygulama/klasör/betik yalnızca Windows dosya seçicisiyle eklenir; betikler argümansız çalışır.
+- **Kısayol paneli:** uygulama (Başlat menüsünden ya da dosyadan), klasör, betik, site, hazır eylemler (kilitle, ekranı kapat, mikrofonu/sesi kapat-aç) ve gruplar (ör. "Beach Game": Unity Hub + GitHub + Claude tek tıkla). Uygulama zaten açıksa yeniden açılmaz, penceresi öne gelir (tepsiye küçülmüş uygulamalar yeniden başlatılır, tek örnekliyse kendini öne getirir). İlk açılışta Beach Game, YouTube, Claude ve Spotify hazır gelir. Ayarlar → Kısayol paneli. Dosya yolları yalnızca Windows dosya seçicisiyle eklenir; betikler argümansız çalışır.
 - **Tepsi simgesi:** profil seçimi, gizli mod, otomatik (oyun) geçişini duraklatma, paneli öne getirme, Ayarlar, çıkış.
 
 Varsayılan kısayollar (Ayarlar'dan değişir):

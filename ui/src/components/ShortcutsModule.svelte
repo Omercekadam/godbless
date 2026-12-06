@@ -7,8 +7,16 @@
   // yol ya da komut arayuze hic gelmez. Ekleme/duzenleme Ayarlar'da.
   let { app, size, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
 
-  const ICONS: Record<ShortcutKind, string> = { app: '▣', folder: '▤', script: '›_', site: '◍', action: '⏻' }
-  const KINDS: Record<ShortcutKind, string> = { app: 'Uygulama', folder: 'Klasör', script: 'Betik', site: 'Site', action: 'Eylem' }
+  const ICONS: Record<ShortcutKind, string> = { app: '▣', folder: '▤', script: '›_', site: '◍', action: '⏻', startApp: '▣', group: '▦' }
+  const KINDS: Record<ShortcutKind, string> = {
+    app: 'Uygulama',
+    folder: 'Klasör',
+    script: 'Betik',
+    site: 'Site',
+    action: 'Eylem',
+    startApp: 'Uygulama',
+    group: 'Grup',
+  }
 </script>
 
 {#if layout === 'full'}

@@ -84,6 +84,11 @@ public sealed record AudioStateEvent(
 
 public sealed record ShortcutsListEvent(IReadOnlyList<ShortcutView> Items);
 
+// Baslat menusu uygulamalari (Faz 5): yalnizca ad ve belirtec.
+public sealed record StartAppItem(string Token, string Name);
+
+public sealed record ShortcutsStartAppsEvent(IReadOnlyList<StartAppItem> Items);
+
 // --- Faz 4 ---
 
 public sealed record AppIconEvent(string Aumid, string DataUrl);

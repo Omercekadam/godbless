@@ -97,4 +97,56 @@ public sealed class ShortcutsTests
         Assert.False(new ShortcutsAddSiteCommand("x", "file:///c:/").IsValid());
         Assert.False(new ShortcutsAddActionCommand("shutdown").IsValid());
     }
+
+    [Fact]
+    public void Group_copies_members_and_survives_round_trip()
+    {
+        var list = new ShortcutList([]);
+        var site = list.Add(ShortcutKind.Site, "https://github.com/x/y", "GitHub")!;
+        var app = list.AddStartApp("Claude", "Claude_pzs8sxrjxfjjc!Claude")!;
+        var group = list.AddGroup("Beach Game", [site.Id, app.Id, "k99"])!;
+
+        Assert.Equal(ShortcutKind.Group, group.Kind);
+        Assert.Equal(["GitHub", "Claude"], group.Items!.Select(m => m.Name));
+        Assert.Equal("GitHub + Claude", ShortcutRules.View(group).Detail);
+        Assert.Null(list.AddGroup("Ic ice", [group.Id]));
+
+        list.Remove(site.Id);
+        var back = ShortcutList.FromJson(list.ToJson());
+        Assert.Equal(2, back.Find(group.Id)!.Items!.Count);
+        Assert.Equal("startApp", ShortcutRules.View(back.Find(app.Id)!).Kind);
+    }
+
+    [Theory]
+    [InlineData("Claude_pzs8sxrjxfjjc!Claude", true)]
+    [InlineData("com.unity3d.unityhub", true)]
+    [InlineData(@"{6D809377-6AF0-444B-8957-A3773F02200E}\Unity Hub\Unity Hub.exe", true)]
+    [InlineData("a\"b", false)]
+    [InlineData(@"..\x", false)]
+    [InlineData("x\ny", false)]
+    [InlineData("", false)]
+    public void Start_app_ids_are_checked(string id, bool ok) => Assert.Equal(ok, ShortcutRules.IsValidAppId(id));
+
+    [Fact]
+    public void Broken_groups_from_disk_are_dropped()
+    {
+        var json = """
+            [{"id":"k1","name":"Bos","kind":6,"target":"","items":[]},
+             {"id":"k2","name":"Ic","kind":6,"target":"","items":[{"id":"k2.1","name":"G","kind":6,"target":"","items":[]}]},
+             {"id":"k3","name":"Site","kind":3,"target":"https://a.com","items":[{"id":"x","name":"y","kind":3,"target":"https://b.com"}]},
+             {"id":"k4","name":"Iyi","kind":6,"target":"","items":[{"id":"k4.1","name":"Y","kind":3,"target":"https://youtube.com"}]}]
+            """;
+
+        Assert.Equal(["k4"], ShortcutList.FromJson(json).Items.Select(s => s.Id));
+    }
+
+    [Fact]
+    public void Group_and_start_app_commands_take_ids_and_tokens_only()
+    {
+        Assert.True(new ShortcutsAddGroupCommand("Beach", ["k1", "k2"]).IsValid());
+        Assert.False(new ShortcutsAddGroupCommand("Beach", [@"C:\x.exe"]).IsValid());
+        Assert.False(new ShortcutsAddGroupCommand("Beach", []).IsValid());
+        Assert.True(new ShortcutsAddStartAppCommand("s12").IsValid());
+        Assert.False(new ShortcutsAddStartAppCommand("Claude_x!Claude").IsValid());
+    }
 }

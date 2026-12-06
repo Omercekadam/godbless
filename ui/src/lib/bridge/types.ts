@@ -66,7 +66,8 @@ export type AudioState = {
   input: AudioEndpoint | null
   apps: AudioEndpoint[]
 }
-export type ShortcutKind = 'app' | 'folder' | 'script' | 'site' | 'action'
+export type ShortcutKind = 'app' | 'folder' | 'script' | 'site' | 'action' | 'startApp' | 'group'
+export type StartAppItem = { token: string; name: string }
 export type ShortcutAction = 'lock' | 'screenOff' | 'muteMic' | 'muteOutput'
 export type ShortcutView = { id: string; name: string; kind: ShortcutKind; detail: string }
 export type AudioTarget = 'output' | 'input' | 'app'
@@ -108,6 +109,7 @@ export type EventMap = {
   'local.notify': { title: string; text: string; app: string }
   'audio.state': AudioState
   'shortcuts.list': { items: ShortcutView[] }
+  'shortcuts.startApps': { items: StartAppItem[] }
   'claude.usage': ClaudeUsage
   'app.icon': { aumid: string; dataUrl: string }
 }
@@ -142,6 +144,9 @@ export type CommandMap = {
   'shortcuts.addAction': { action: ShortcutAction }
   'shortcuts.rename': { id: string; name: string }
   'shortcuts.move': { id: string; index: number }
+  'shortcuts.addGroup': { name: string; ids: string[] }
+  'shortcuts.startApps': Record<string, never>
+  'shortcuts.addStartApp': { token: string }
   'app.icon': { aumid: string }
   'system.openTaskManager': Record<string, never>
 }

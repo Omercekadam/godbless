@@ -96,4 +96,38 @@ describe('faz 3', () => {
     await fireEvent.click(view.getByText('Klasör ekle…'))
     expect(host.sent('shortcuts.pick').at(-1)?.data).toEqual({ kind: 'folder' })
   })
+  test('start menu picker sends only the token of the chosen app', async () => {
+    const { host, app } = await started()
+    const view = render(ShortcutsEditor, { app })
+
+    await fireEvent.click(view.getByText('Başlat menüsünden ekle…'))
+    expect(host.sent('shortcuts.startApps')).toHaveLength(1)
+    host.emit('shortcuts.startApps', { items: [{ token: 's0', name: 'Claude' }, { token: 's1', name: 'Unity Hub' }] })
+    flushSync()
+    await fireEvent.input(view.getByLabelText('Uygulama ara'), { target: { value: 'unity' } })
+    expect(view.queryByText('Claude')).toBeNull()
+    await fireEvent.click(view.getByText('Unity Hub'))
+    expect(host.sent('shortcuts.addStartApp').at(-1)?.data).toEqual({ token: 's1' })
+  })
+
+  test('group builder sends name and member ids', async () => {
+    const { host, app } = await started()
+    host.emit('shortcuts.list', {
+      items: [
+        { id: 'k1', name: 'Unity Hub', kind: 'startApp', detail: '' },
+        { id: 'k2', name: 'GitHub', kind: 'site', detail: 'github.com' },
+        { id: 'k3', name: 'Eski grup', kind: 'group', detail: 'a + b' },
+      ],
+    })
+    const view = render(ShortcutsEditor, { app })
+    flushSync()
+
+    await fireEvent.click(view.getByText('Grup oluştur…'))
+    expect(view.getAllByRole('checkbox')).toHaveLength(2)
+    await fireEvent.input(view.getByLabelText('Grup adı'), { target: { value: 'Beach Game' } })
+    await fireEvent.click(view.getAllByRole('checkbox')[1])
+    await fireEvent.click(view.getAllByRole('checkbox')[0])
+    await fireEvent.click(view.getByText('Grubu kaydet'))
+    expect(host.sent('shortcuts.addGroup').at(-1)?.data).toEqual({ name: 'Beach Game', ids: ['k2', 'k1'] })
+  })
 })

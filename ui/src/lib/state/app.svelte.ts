@@ -110,6 +110,7 @@ export function createAppState(
     // --- Faz 3 ---
     audio: null as AudioState | null,
     shortcuts: [] as EventMap['shortcuts.list']['items'],
+    startApps: null as EventMap['shortcuts.startApps']['items'] | null,
     // --- Faz 4 ---
     icons: {} as Record<string, string>,
     claudeUsage: null as ClaudeUsage | null,
@@ -439,6 +440,7 @@ export function createAppState(
       bridge.on('local.notify', (d) => whenLoaded(() => onLocalNotify(d))),
       bridge.on('audio.state', (d) => (state.audio = d)),
       bridge.on('shortcuts.list', (d) => (state.shortcuts = d.items)),
+      bridge.on('shortcuts.startApps', (d) => (state.startApps = d.items)),
       bridge.on('claude.usage', (d) => (state.claudeUsage = d)),
       bridge.on('app.icon', (d) => (state.icons = { ...state.icons, [d.aumid]: d.dataUrl })),
     )
@@ -613,6 +615,9 @@ export function createAppState(
       bridge.send('shortcuts.addAction', { action }),
     rename: (id: string, name: string) => bridge.send('shortcuts.rename', { id, name }),
     move: (id: string, index: number) => bridge.send('shortcuts.move', { id, index }),
+    addGroup: (name: string, ids: string[]) => bridge.send('shortcuts.addGroup', { name, ids }),
+    loadStartApps: () => bridge.send('shortcuts.startApps', {}),
+    addStartApp: (token: string) => bridge.send('shortcuts.addStartApp', { token }),
   }
 
   // --- Faz 4 eylemleri ---
