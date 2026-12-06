@@ -1,4 +1,6 @@
 import type { LyricsData } from '../media/lyrics'
+
+export type BeatSourceStatus = 'listening' | 'unavailable' | 'off'
 // Kopru sozlesmesi: C# tarafi src/Godbless.Core/Bridge/ (plan Gorev 2). Alan adlari birebir ayni olmali.
 
 export type Rect = { x: number; y: number; width: number; height: number }
@@ -93,6 +95,10 @@ export type EventMap = {
   'media.removed': { sessionId: string }
   'media.art': { sessionId: string; dataUrl: string }
   'media.lyrics': LyricsData
+  // Soz karti isigi: muzik uygulamasinin sesinden vurus gucu (0-1), saniyede 4 kez seviye (0-1) ve kaynak durumu.
+  'media.beat': { strength: number }
+  'media.level': { level: number }
+  'media.beatSource': { status: BeatSourceStatus }
   'perf.mode': { mode: PerfModeName }
   'display.changed': { screens: Screen[] }
   'shell.status': { visible: boolean; reason: 'screen-missing' | null }
@@ -137,6 +143,7 @@ export type CommandMap = {
   'monitor.set': { system: boolean; top: boolean; network: boolean; privacy: boolean; claude: boolean; claudeUsage: boolean }
   'audio.subscribe': { on: boolean }
   'lyrics.subscribe': { on: boolean }
+  'beat.subscribe': { on: boolean }
   'audio.setDefault': { deviceId: string }
   'audio.setVolume': { target: AudioTarget; appId: string | null; volume: number }
   'audio.setMute': { target: AudioTarget; appId: string | null; muted: boolean }

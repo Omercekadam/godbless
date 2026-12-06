@@ -1,6 +1,6 @@
 import { rememberLyrics, type LyricsData } from '../media/lyrics'
 import type { Bridge } from '../bridge/client'
-import type { AudioState, AudioTarget, ClaudeSession, ClaudeUsage, EventMap, ShortcutAction, MediaState, NetworkStats, PerfModeName, RawNotification, Screen, SystemStats } from '../bridge/types'
+import type { AudioState, AudioTarget, BeatSourceStatus, ClaudeSession, ClaudeUsage, EventMap, ShortcutAction, MediaState, NetworkStats, PerfModeName, RawNotification, Screen, SystemStats } from '../bridge/types'
 import { addCard, addNote, archiveOld, deleteCard, dropEmptyNote, updateNote, moveCard, sanitizeCards, updateCard, EMPTY_CARDS, type CardColor, type CardsState, type Column } from '../cards/cards'
 import { pushHistory, ramPct, sustained } from '../system/system'
 import * as timers_ from '../timer/timer'
@@ -118,6 +118,8 @@ export function createAppState(
     openNote: null as string | null,
     // Sarki sozleri: baslik + sanatci anahtariyla, yalnizca bellekte.
     lyrics: {} as Record<string, LyricsData>,
+    // Soz karti isigi: seq her vurusta artar (hale yalnizca degisimde atar).
+    beat: { source: 'off' as BeatSourceStatus, level: 0, seq: 0, strength: 0 },
   })
 
   let loaded = false
@@ -198,6 +200,12 @@ export function createAppState(
       lastLyrics = has('lyrics')
       bridge.send('lyrics.subscribe', { on: lastLyrics })
     }
+    // Vurus yakalama yalnizca soz modulu gorunur ve isik acikken (cekirdek muzik uygulamasinin sesini dinler).
+    const beat = has('lyrics') && state.settings.lyricsGlow
+    if (beat !== lastBeat) {
+      lastBeat = beat
+      bridge.send('beat.subscribe', { on: beat })
+    }
     const key = JSON.stringify(want)
     if (key === lastMonitors) return
     lastMonitors = key
@@ -205,6 +213,7 @@ export function createAppState(
   }
   let lastAudio = false
   let lastLyrics = false
+  let lastBeat = false
 
   let cpuHold = sustained(state.settings.systemThresholds.cpuPct, state.settings.systemThresholds.cpuHoldSec * 1000)
 
@@ -447,6 +456,9 @@ export function createAppState(
       }),
       bridge.on('media.art', (d) => (state.arts = { ...state.arts, [d.sessionId]: d.dataUrl })),
       bridge.on('media.lyrics', (d) => (state.lyrics = rememberLyrics(state.lyrics, d))),
+      bridge.on('media.beat', (d) => (state.beat = { ...state.beat, seq: state.beat.seq + 1, strength: d.strength })),
+      bridge.on('media.level', (d) => (state.beat = { ...state.beat, level: d.level })),
+      bridge.on('media.beatSource', (d) => (state.beat = { ...state.beat, source: d.status, level: d.status === 'listening' ? state.beat.level : 0 })),
       bridge.on('system.stats', onSystem),
       bridge.on('network.stats', (d) => (state.network = d)),
       bridge.on('privacy.inUse', (d) => (state.privacy = d)),
@@ -692,6 +704,7 @@ export function createAppState(
   function updateSettings(patch: Partial<Settings>) {
     state.settings = { ...state.settings, ...patch }
     saveSettings()
+    if ('lyricsGlow' in patch) sendMonitors()
   }
 
   function updateProfiles(next: ProfilesState) {

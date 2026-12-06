@@ -111,6 +111,10 @@
         >
       {/each}
     </div>
+    <label class="check">
+      <input type="checkbox" checked={s.lyricsGlow} onchange={(e) => app.updateSettings({ lyricsGlow: e.currentTarget.checked })} />
+      <span>Söz kartında ışık (kapak renginde, müziğe atar)</span>
+    </label>
     <BackgroundEditor {app} />
     {#if app.state.perfMode === 'normal'}
       <ThemeEditor {app} />

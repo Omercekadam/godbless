@@ -23,6 +23,8 @@ export type Settings = {
   // Ozel arka plan (CarPlay/Cam temalari): karartma yuzdesi 0-70 ve gorseli silmeden gizleme.
   backgroundDim: number
   backgroundOn: boolean
+  // Soz kartinin cevresinde kapak renginde, muzige atan isik.
+  lyricsGlow: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -41,6 +43,7 @@ export const DEFAULT_SETTINGS: Settings = {
   firstRunDone: false,
   backgroundDim: 35,
   backgroundOn: true,
+  lyricsGlow: true,
 }
 
 
@@ -94,5 +97,6 @@ export function withDefaults(loaded: unknown): Settings {
     backgroundDim:
       typeof s.backgroundDim === 'number' && Number.isFinite(s.backgroundDim) ? Math.min(70, Math.max(0, Math.round(s.backgroundDim))) : d.backgroundDim,
     backgroundOn: flag(s.backgroundOn, d.backgroundOn),
+    lyricsGlow: flag(s.lyricsGlow, d.lyricsGlow),
   }
 }
