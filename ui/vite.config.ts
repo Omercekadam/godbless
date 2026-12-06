@@ -4,9 +4,10 @@ import tailwindcss from '@tailwindcss/vite'
 import { svelteTesting } from '@testing-library/svelte/vite'
 import { defineConfig, type Plugin } from 'vite'
 
-// Spec 9: surum derlemesinde birebir uygulanan icerik guvenlik politikasi.
+// Spec 9: surum derlemesinde birebir uygulanan icerik guvenlik politikasi. Disari tek baglanti: saat kartindaki
+// hava durumu icin Open-Meteo'nun iki adresi (yalnizca sehir adi ve koordinat gider).
 export const CSP =
-  "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'"
+  "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https://geocoding-api.open-meteo.com https://api.open-meteo.com"
 
 function cspPlugin(): Plugin {
   return {
