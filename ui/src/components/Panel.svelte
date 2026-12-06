@@ -6,6 +6,7 @@
   import CardsModule from './CardsModule.svelte'
   import ClaudeUsageModule from './ClaudeUsageModule.svelte'
   import ClockModule from './ClockModule.svelte'
+  import LyricsModule from './LyricsModule.svelte'
   import MediaModule from './MediaModule.svelte'
   import NetworkModule from './NetworkModule.svelte'
   import NoteEditor from './NoteEditor.svelte'
@@ -35,6 +36,7 @@
     shortcuts: ShortcutsModule,
     notes: NotesModule,
     claude: ClaudeUsageModule,
+    lyrics: LyricsModule,
   }
   const WEIGHT: Record<ModuleSize, number> = { s: 1, m: 2, l: 3 }
   const STRIP_HIDDEN: ModuleId[] = ['cards', 'shortcuts', 'notes']
@@ -116,6 +118,7 @@
     {@const Module = MODULES[module.id]}
     <div
       class="slot"
+      data-module={module.id}
       class:grow={GROWS.includes(module.id)}
       class:dragging={dragId === module.id}
       role="listitem"

@@ -157,6 +157,11 @@ internal sealed class AppHost : ApplicationContext
         UiReady += Media.OnUiReady;
         PerfChanged += Media.OnPerfChanged;
         Router.Register<MediaCommandCommand>("media.command", Media.CommandAsync);
+        _lyrics = new LyricsService(Events, Log);
+        Media.TrackSeen += _lyrics.OnTrack;
+        Media.TimelineWanted = () => _lyrics.Active;
+        UiReady += _lyrics.OnUiReady;
+        Router.Register<LyricsSubscribeCommand>("lyrics.subscribe", c => Done(() => _lyrics.Subscribe(c.On)));
 
         // Faz 2: sistem, ag, yayinda gostergesi, Claude oturumlari ve yerel bildirim kanali.
         _monitors = new MonitorHub(Events, Log, () => _appliedMode == PerfMode.Game);
@@ -300,6 +305,7 @@ internal sealed class AppHost : ApplicationContext
     private readonly MonitorHub _monitors;
     private readonly NotifyServer _notify;
     private readonly AudioService _audio;
+    private readonly LyricsService _lyrics;
     private readonly ShortcutService _shortcuts;
     private readonly Theme.BackgroundService _background;
     private readonly AppIconService _icons;
@@ -417,6 +423,7 @@ internal sealed class AppHost : ApplicationContext
         _tray.Dispose();
         _hotkeys.Dispose();
         Media.Dispose();
+        _lyrics.Dispose();
         _monitors.Dispose();
         _notify.Dispose();
         _usagePoller?.Dispose();

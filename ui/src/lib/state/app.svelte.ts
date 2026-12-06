@@ -1,3 +1,4 @@
+import { rememberLyrics, type LyricsData } from '../media/lyrics'
 import type { Bridge } from '../bridge/client'
 import type { AudioState, AudioTarget, ClaudeSession, ClaudeUsage, EventMap, ShortcutAction, MediaState, NetworkStats, PerfModeName, RawNotification, Screen, SystemStats } from '../bridge/types'
 import { addCard, addNote, archiveOld, deleteCard, dropEmptyNote, updateNote, moveCard, sanitizeCards, updateCard, EMPTY_CARDS, type CardColor, type CardsState, type Column } from '../cards/cards'
@@ -33,6 +34,7 @@ import {
   addFaz2Modules,
   addFaz3Modules,
   addFaz4Modules,
+  addLyricsModule,
   placeModule as placeModuleIn,
   toggleModule as toggleModuleIn,
   type ModuleId,
@@ -116,6 +118,8 @@ export function createAppState(
     claudeUsage: null as ClaudeUsage | null,
     background: null as EventMap['theme.background'] | null,
     openNote: null as string | null,
+    // Sarki sozleri: baslik + sanatci anahtariyla, yalnizca bellekte.
+    lyrics: {} as Record<string, LyricsData>,
   })
 
   let loaded = false
@@ -191,12 +195,18 @@ export function createAppState(
       lastAudio = has('audio')
       bridge.send('audio.subscribe', { on: lastAudio })
     }
+    // Sarki sozleri de yalnizca modul gorunurken aranir (lrclib.net'e parca adi gider).
+    if (has('lyrics') !== lastLyrics) {
+      lastLyrics = has('lyrics')
+      bridge.send('lyrics.subscribe', { on: lastLyrics })
+    }
     const key = JSON.stringify(want)
     if (key === lastMonitors) return
     lastMonitors = key
     bridge.send('monitor.set', want)
   }
   let lastAudio = false
+  let lastLyrics = false
 
   let cpuHold = sustained(state.settings.systemThresholds.cpuPct, state.settings.systemThresholds.cpuHoldSec * 1000)
 
@@ -453,6 +463,7 @@ export function createAppState(
         state.media = rest
       }),
       bridge.on('media.art', (d) => (state.arts = { ...state.arts, [d.sessionId]: d.dataUrl })),
+      bridge.on('media.lyrics', (d) => (state.lyrics = rememberLyrics(state.lyrics, d))),
       bridge.on('system.stats', onSystem),
       bridge.on('network.stats', (d) => (state.network = d)),
       bridge.on('privacy.inUse', (d) => (state.privacy = d)),
@@ -501,11 +512,12 @@ export function createAppState(
     state.restoredFromBackup = [settings, profiles, rules, snoozes, cards, timer, themes].some((r) => r.restoredFromBackup)
     if (!cleanProfiles) saveProfiles()
     // Faz 1'den kalan profillere yeni moduller bir kez eklenir.
-    if (state.settings.modulesVersion < 4) {
+    if (state.settings.modulesVersion < 5) {
       if (state.settings.modulesVersion < 2) state.profiles = addFaz2Modules(state.profiles)
       if (state.settings.modulesVersion < 3) state.profiles = addFaz3Modules(state.profiles)
-      state.profiles = addFaz4Modules(state.profiles)
-      state.settings = { ...state.settings, modulesVersion: 4 }
+      if (state.settings.modulesVersion < 4) state.profiles = addFaz4Modules(state.profiles)
+      state.profiles = addLyricsModule(state.profiles)
+      state.settings = { ...state.settings, modulesVersion: 5 }
       saveProfiles()
       saveSettings()
     }

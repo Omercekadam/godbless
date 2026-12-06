@@ -43,6 +43,14 @@ export function mockTransport(): Transport {
           ],
         })
         emit('media.state', { sessionId: 'Spotify.exe', app: 'Spotify', title: 'Şarkı adı', artist: 'Sanatçı', status: 'playing', positionMs: 60_000, durationMs: 200_000, isCurrent: true })
+        // Ornek senkron sozler (uydurma metin): her 4 sn'de bir satir.
+        emit('media.lyrics', {
+          title: 'Şarkı adı',
+          artist: 'Sanatçı',
+          status: 'ok',
+          plain: null,
+          lines: Array.from({ length: 60 }, (_, i) => ({ t: i * 4000, text: i % 9 === 8 ? '' : `Örnek söz satırı ${i + 1}` })),
+        })
         emit('game.state', { active: false, process: null })
         emit('perf.mode', { mode: 'normal' })
         emit('theme.background', { image: sampleBg(12), blurred: sampleBg(30), luminance: 0.4 })

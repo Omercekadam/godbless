@@ -2,14 +2,15 @@ import type { CommandMap, Edge, Layout, PerfModeName, Screen } from '../bridge/t
 
 // Profiller (spec 5.4): hangi ekranda, hangi duzende, hangi modullerle ve hangi performans modunda.
 
-export type ModuleId = 'clock' | 'notifications' | 'media' | 'system' | 'network' | 'timer' | 'cards' | 'audio' | 'shortcuts' | 'notes' | 'claude'
+export type ModuleId = 'clock' | 'notifications' | 'media' | 'system' | 'network' | 'timer' | 'cards' | 'audio' | 'shortcuts' | 'notes' | 'claude' | 'lyrics'
 
-export const MODULE_IDS: readonly ModuleId[] = ['clock', 'notifications', 'media', 'system', 'network', 'timer', 'notes', 'cards', 'audio', 'shortcuts', 'claude']
+export const MODULE_IDS: readonly ModuleId[] = ['clock', 'notifications', 'media', 'lyrics', 'system', 'network', 'timer', 'notes', 'cards', 'audio', 'shortcuts', 'claude']
 
 export const MODULE_NAMES: Record<ModuleId, string> = {
   clock: 'Saat',
   notifications: 'Bildirimler',
   media: 'Medya',
+  lyrics: 'Şarkı sözleri',
   system: 'Sistem',
   network: 'Ağ',
   timer: 'Zamanlayıcı',
@@ -65,6 +66,7 @@ export function defaultProfiles(screens: Screen[]): ProfilesState {
         modules: [
           { id: 'notifications', size: 'l' },
           { id: 'media', size: 's' },
+          { id: 'lyrics', size: 'm' },
           { id: 'clock', size: 's' },
           { id: 'system', size: 's' },
           { id: 'network', size: 's' },
@@ -89,6 +91,7 @@ export function defaultProfiles(screens: Screen[]): ProfilesState {
           { id: 'clock', size: 's' },
           { id: 'notifications', size: 'l' },
           { id: 'media', size: 's' },
+          { id: 'lyrics', size: 's' },
           { id: 'system', size: 's' },
           { id: 'claude', size: 's' },
         ],
@@ -183,6 +186,7 @@ export const DEFAULT_COLUMN: Record<ModuleId, number> = {
   cards: 1,
   shortcuts: 1,
   media: 2,
+  lyrics: 2,
   clock: 2,
   system: 2,
   network: 2,
@@ -214,6 +218,20 @@ export function addFaz4Modules(s: ProfilesState): ProfilesState {
         p.layout === 'full' ? [{ id: 'notes', size: 'm' }, { id: 'claude', size: 's' }] : [{ id: 'claude', size: 's' }]
       const missing = wanted.filter((w) => !p.modules.some((m) => m.id === w.id))
       return missing.length ? { ...p, modules: [...p.modules, ...missing] } : p
+    }),
+  }
+}
+
+// Sarki sozleri bir kez: medya modulu olan her profilde medyanin hemen arkasina (tamda M, seritte S).
+export function addLyricsModule(s: ProfilesState): ProfilesState {
+  return {
+    ...s,
+    items: s.items.map((p) => {
+      const at = p.modules.findIndex((m) => m.id === 'media')
+      if (at < 0 || p.modules.some((m) => m.id === 'lyrics')) return p
+      const media = p.modules[at]
+      const lyrics: Profile['modules'][number] = { id: 'lyrics', size: p.layout === 'full' ? 'm' : 's', ...(media.col !== undefined ? { col: media.col } : {}) }
+      return { ...p, modules: [...p.modules.slice(0, at + 1), lyrics, ...p.modules.slice(at + 1)] }
     }),
   }
 }

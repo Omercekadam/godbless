@@ -31,6 +31,7 @@ describe('profiles', () => {
       { id: 'clock', size: 's' },
       { id: 'notifications', size: 'l' },
       { id: 'media', size: 's' },
+      { id: 'lyrics', size: 's' },
       { id: 'system', size: 's' },
       { id: 'claude', size: 's' },
     ])
