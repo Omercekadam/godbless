@@ -84,6 +84,9 @@ public sealed record AudioStateEvent(
 
 public sealed record ShortcutsListEvent(IReadOnlyList<ShortcutView> Items);
 
+// Ozel arka plan: data URL'ler (kucultulmus ve bulanik); yoksa Image/Blurred null. Luminance 0..1.
+public sealed record ThemeBackgroundEvent(string? Image, string? Blurred, double Luminance);
+
 // Baslat menusu uygulamalari (Faz 5): yalnizca ad ve belirtec.
 public sealed record StartAppItem(string Token, string Name);
 

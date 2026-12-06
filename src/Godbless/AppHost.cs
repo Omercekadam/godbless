@@ -199,6 +199,11 @@ internal sealed class AppHost : ApplicationContext
         Router.Register<AudioSetDefaultCommand>("audio.setDefault", c => Done(() => _audio.SetDefault(c.DeviceId)));
         Router.Register<AudioSetVolumeCommand>("audio.setVolume", c => Done(() => _audio.SetVolume(c.Target, c.AppId, c.Volume)));
         Router.Register<AudioSetMuteCommand>("audio.setMute", c => Done(() => _audio.SetMute(c.Target, c.AppId, c.Muted)));
+        // Tema: ozel arka plan (CarPlay/Cam temalari plani).
+        _background = new Theme.BackgroundService(Path.Combine(root, "data"), Events, Log, Shell);
+        UiReady += _background.SendCurrent;
+        Router.Register<ThemePickBackgroundCommand>("theme.pickBackground", _ => Done(_background.Pick));
+        Router.Register<ThemeClearBackgroundCommand>("theme.clearBackground", _ => Done(_background.Clear));
         _shortcuts = new ShortcutService(Path.Combine(root, "data"), Events, Log, _audio, Shell);
         UiReady += _shortcuts.SendList;
         Router.Register<ShortcutIdCommand>("shortcuts.run", c => Done(() => _shortcuts.Run(c.Id)));
@@ -294,6 +299,7 @@ internal sealed class AppHost : ApplicationContext
     private readonly NotifyServer _notify;
     private readonly AudioService _audio;
     private readonly ShortcutService _shortcuts;
+    private readonly Theme.BackgroundService _background;
     private readonly AppIconService _icons;
     private ClaudeUsageEvent? _usage;
     private long? _usageFromStatusLineMs;
