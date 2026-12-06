@@ -204,7 +204,7 @@ internal sealed class AppHost : ApplicationContext
         UiReady += _background.SendCurrent;
         Router.Register<ThemePickBackgroundCommand>("theme.pickBackground", _ => Done(_background.Pick));
         Router.Register<ThemeClearBackgroundCommand>("theme.clearBackground", _ => Done(_background.Clear));
-        _shortcuts = new ShortcutService(Path.Combine(root, "data"), Events, Log, _audio, Shell);
+        _shortcuts = new ShortcutService(Path.Combine(root, "data"), Events, Log, _audio, Shell, _icons);
         UiReady += _shortcuts.SendList;
         Router.Register<ShortcutIdCommand>("shortcuts.run", c => Done(() => _shortcuts.Run(c.Id)));
         Router.Register<ShortcutIdCommand>("shortcuts.remove", c => Done(() => _shortcuts.Remove(c.Id)));
@@ -213,6 +213,8 @@ internal sealed class AppHost : ApplicationContext
         Router.Register<ShortcutsAddActionCommand>("shortcuts.addAction", c => Done(() => _shortcuts.AddAction(c.Action)));
         Router.Register<ShortcutsRenameCommand>("shortcuts.rename", c => Done(() => _shortcuts.Rename(c.Id, c.Name)));
         Router.Register<ShortcutsMoveCommand>("shortcuts.move", c => Done(() => _shortcuts.Move(c.Id, c.Index)));
+        Router.Register<ShortcutsPickIconCommand>("shortcuts.pickIcon", c => Done(() => _shortcuts.PickIcon(c.Id)));
+        Router.Register<ShortcutsClearIconCommand>("shortcuts.clearIcon", c => Done(() => _shortcuts.ClearIcon(c.Id)));
         Router.Register<ShortcutsAddGroupCommand>("shortcuts.addGroup", c => Done(() => _shortcuts.AddGroup(c.Name, c.Ids)));
         Router.Register<ShortcutsStartAppsCommand>("shortcuts.startApps", _ => Done(_shortcuts.SendStartApps));
         Router.Register<ShortcutsAddStartAppCommand>("shortcuts.addStartApp", c => Done(() => _shortcuts.AddStartApp(c.Token)));

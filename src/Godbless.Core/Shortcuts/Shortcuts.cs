@@ -19,7 +19,8 @@ public enum ShortcutKind
 
 public sealed record Shortcut(string Id, string Name, ShortcutKind Kind, string Target, IReadOnlyList<Shortcut>? Items = null);
 
-public sealed record ShortcutView(string Id, string Name, string Kind, string Detail);
+// Icon: ozel simge (data URL) ya da null.
+public sealed record ShortcutView(string Id, string Name, string Kind, string Detail, string? Icon = null);
 
 public static partial class ShortcutRules
 {
@@ -115,7 +116,7 @@ public static partial class ShortcutRules
     };
 
     // Arayuze yol degil yalnizca kisa aciklama gider (dosya adi, site adresi).
-    public static ShortcutView View(Shortcut s) => new(
+    public static ShortcutView View(Shortcut s, string? icon = null) => new(
         s.Id,
         s.Name,
         KindName(s.Kind),
@@ -127,7 +128,8 @@ public static partial class ShortcutRules
             ShortcutKind.Group => string.Join(" + ", s.Items?.Select(m => m.Name) ?? []),
             ShortcutKind.Folder => Path.GetFileName(s.Target.TrimEnd('\\', '/')),
             _ => Path.GetFileName(s.Target),
-        });
+        },
+        icon);
 }
 
 // Kisayol listesi: ekle, yeniden adlandir, sil, tasi. Saf; kaydetme cagirana ait.

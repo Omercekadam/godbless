@@ -4,10 +4,13 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Godbless.Audio;
 using Godbless.Core.Bridge;
+using Godbless.Core.Imaging;
 using Godbless.Core.Logging;
 using Godbless.Core.Shortcuts;
 using Shortcut = Godbless.Core.Shortcuts.Shortcut;
 using Godbless.Core.Store;
+using Godbless.Icons;
+using Godbless.Imaging;
 using Godbless.Shell;
 
 namespace Godbless.Shortcuts;
@@ -22,6 +25,9 @@ internal sealed class ShortcutService
     private readonly Lock _lock = new();
     private readonly ConcurrentDictionary<string, string?> _exeOf = new(StringComparer.OrdinalIgnoreCase);
     private List<StartMenu.App> _startApps = [];
+    private readonly ShortcutIconStore _iconStore;
+    private readonly AppIconService _appIcons;
+    private readonly Dictionary<string, (DateTime Stamp, string Url)> _iconUrls = [];
     private readonly JsonStore _store;
     private readonly IEventSink _events;
     private readonly RollingLog _log;
@@ -29,8 +35,10 @@ internal sealed class ShortcutService
     private readonly IWin32Window _owner;
     private readonly ShortcutList _list;
 
-    public ShortcutService(string dataDir, IEventSink events, RollingLog log, AudioService audio, IWin32Window owner)
+    public ShortcutService(string dataDir, IEventSink events, RollingLog log, AudioService audio, IWin32Window owner, AppIconService appIcons)
     {
+        _iconStore = new ShortcutIconStore(Path.Combine(dataDir, ShortcutIcons.Folder));
+        _appIcons = appIcons;
         _store = new JsonStore(dataDir, keys: [Key, SeedKey]);
         _events = events;
         _log = log;
@@ -48,14 +56,75 @@ internal sealed class ShortcutService
         }
         if (read.RestoredFromBackup) log.Warn("Kisayollar yedekten geri yuklendi");
         _list = ShortcutList.FromJson(read.Json);
+        _iconStore.Cleanup(_list.Items.Select(s => s.Id));
         if (ReadSeedVersion() < SeedVersion) Sta(SeedPresets);
     }
 
     public void SendList()
     {
         ShortcutView[] items;
-        lock (_lock) items = [.. _list.Items.Select(ShortcutRules.View)];
+        List<(string Id, string Target)> apps;
+        lock (_lock)
+        {
+            items = [.. _list.Items.Select(s => ShortcutRules.View(s, IconUrl(s.Id)))];
+            apps = [.. _list.Items.Where(s => s.Kind == ShortcutKind.StartApp).Select(s => (s.Id, s.Target))];
+        }
         _events.Send("shortcuts.list", new ShortcutsListEvent(items));
+        foreach (var (id, target) in apps) _appIcons.RequestFor("shortcut:" + id, target);
+    }
+
+    // --- ozel simge (tema plani Task 3) ---
+
+    public void PickIcon(string id)
+    {
+        lock (_lock)
+            if (_list.Find(id) is null) return;
+        var path = PickFile("Simge seç", "Simgeler|*.png;*.jpg;*.jpeg");
+        if (path is null) return;
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                if (!ImageRules.IsIconFile(path, new FileInfo(path).Length) || GdiImage.Decode(path, ShortcutIcons.Size) is not { } img)
+                {
+                    _log.Warn("Kisayol simgesi okunamadi (tur, boyut ya da bozuk dosya)");
+                    return;
+                }
+                lock (_lock)
+                {
+                    if (_list.Find(id) is null) return; // bu arada silindi
+                    _iconStore.Save(id, GdiImage.EncodePng(img.Bgra, img.W, img.H));
+                }
+                SendList();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _log.Error("Kisayol simgesi kaydedilemedi", ex);
+            }
+        });
+    }
+
+    public void ClearIcon(string id)
+    {
+        lock (_lock) _iconStore.Delete(id);
+        SendList();
+    }
+
+    // Kilit altinda cagrilir; dosya degismedikce data URL yeniden uretilmez.
+    private string? IconUrl(string id)
+    {
+        var path = Path.Combine(_iconStore.Directory, ShortcutIcons.FileName(id));
+        if (!File.Exists(path))
+        {
+            _iconUrls.Remove(id);
+            return null;
+        }
+        var stamp = File.GetLastWriteTimeUtc(path);
+        if (_iconUrls.TryGetValue(id, out var c) && c.Stamp == stamp) return c.Url;
+        if (_iconStore.Read(id) is not { } png) return null;
+        var url = BackgroundFiles.ToPngDataUrl(png);
+        _iconUrls[id] = (stamp, url);
+        return url;
     }
 
     // --- Faz 5: Baslat menusu, gruplar, hazir kisayollar ---
@@ -195,7 +264,10 @@ internal sealed class ShortcutService
     public void Remove(string id)
     {
         lock (_lock)
+        {
             if (!_list.Remove(id)) return;
+            _iconStore.Delete(id);
+        }
         Changed();
     }
 

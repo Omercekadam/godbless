@@ -20,10 +20,19 @@ internal sealed class AppIconService(KnownAumids known, IEventSink events, Rolli
     public void Request(string aumid)
     {
         if (!known.Contains(aumid)) return;
-        if (!_cache.TryAdd(aumid, null))
+        Fetch(aumid, aumid);
+    }
+
+    // Baslat menusu kisayolunun logosu: appId kayitli bir kisayolun hedefidir ve yalnizca cekirdek cagirir.
+    // Olay "shortcut:<id>" anahtariyla gider; hedef arayuze gitmez.
+    public void RequestFor(string key, string appId) => Fetch(key, appId);
+
+    private void Fetch(string key, string aumid)
+    {
+        if (!_cache.TryAdd(key, null))
         {
             // okunuyor (null) ya da okunmus; okunmussa yeniden gonder
-            if (_cache.TryGetValue(aumid, out var cached) && cached is not null) events.Send("app.icon", new AppIconEvent(aumid, cached));
+            if (_cache.TryGetValue(key, out var cached) && cached is not null) events.Send("app.icon", new AppIconEvent(key, cached));
             return;
         }
         // Kabuk COM'u STA ister: ayri bir STA is parcaciginda okunur, arayuz bekletilmez.
@@ -31,11 +40,11 @@ internal sealed class AppIconService(KnownAumids known, IEventSink events, Rolli
         {
             var url = Load(aumid);
             // Okunamadiysa onbellege yazilmaz: uygulama yeni kurulmus/kayitli olmayabilir, arayuz sonra yeniden ister.
-            if (url is null) _cache.TryRemove(aumid, out _);
+            if (url is null) _cache.TryRemove(key, out _);
             else
             {
-                _cache[aumid] = url;
-                events.Send("app.icon", new AppIconEvent(aumid, url));
+                _cache[key] = url;
+                events.Send("app.icon", new AppIconEvent(key, url));
             }
         }) { IsBackground = true, Name = "godbless-ikon" };
         thread.SetApartmentState(ApartmentState.STA);
