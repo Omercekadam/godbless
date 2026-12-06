@@ -80,6 +80,12 @@ Kullanıcının arkadaşı paneli gördü ve Apple/CarPlay widget'ları gibi bir
 - CarPlay ve Cam temalarında kısayol düğmeleri, kullanıcının gönderdiği CarPlay ana ekranı gibi görünür: yuvarlak kare simge ve altında ad.
 - Başlat menüsü uygulamalarında simge, mevcut `AppIconService` ile alınır. Bunun için izin listesine kayıtlı `startApp` kimlikleri eklenir.
 - Diğer kısayol türlerinde mevcut sembol simgeleri büyütülüp renkli bir kare içinde gösterilir.
+- **Özel simge (kullanıcı isteği, 2026-12-06):** her kısayola PNG ya da JPG simge atanabilir. Ayarlar → Kısayol paneli'nde her satırda "Simge…" ve "Simgeyi kaldır" bulunur. Grup kısayollarında da çalışır.
+  - Komutlar `shortcuts.pickIcon {id}` ve `shortcuts.clearIcon {id}` yalnızca kimlik alır. Dosyayı çekirdek, Windows dosya seçicisiyle seçtirir (en fazla 5 MB).
+  - Çekirdek görseli 128×128 PNG'ye küçültür (oran korunur, saydamlık korunur) ve `data\shortcut-icons\<id>.png` olarak kaydeder. Orijinal dosyanın yolu saklanmaz. Kısayol silinince simgesi de silinir.
+  - `ShortcutView` yeni bir `icon` alanı alır (data URL ya da null).
+  - Simge önceliği: özel simge, sonra uygulama logosu, sonra sembol.
+  - Özel simge her temada görünür. Sakin, Kokpit ve Sıcak temalarında küçük boyutta gösterilir.
 
 ### Performans ve okunurluk
 
@@ -91,6 +97,7 @@ Kullanıcının arkadaşı paneli gördü ve Apple/CarPlay widget'ları gibi bir
 - **İskeletler:** değer testleri, kontrast eşikleri, ayar temizleme (yeni `skeleton` ve `backgroundDim` alanları).
 - **Çekirdek:**
   - Küçültme ve bulanık kopya üretimi (boyut ve biçim).
+  - Simge küçültme (128 px, saydamlık korunur) ve kısayol silinince simge dosyasının silinmesi.
   - Desteklenmeyen ya da bozuk dosyanın reddedilmesi.
   - Komutların argümansız olduğu.
 - **Canlı (yalıtılmış):** iki temayla ekran görüntüsü, oyun modunda CPU ve bellek ölçümü.
