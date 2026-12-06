@@ -58,3 +58,12 @@ Tasarım: `docs/superpowers/specs/2026-12-06-godbless-carplay-cam-tema-design.md
 - **Elle test:**
   - Dosya seçiciyle gerçek bir fotoğraf seçmek (EXIF yönlü telefon fotoğrafı dahil) ve simge seçmek. Çekirdekteki çözme ve kodlama yolu yalnızca derlemeyle doğrulandı.
   - Açık renkli bir duvar kağıdında okunurluk.
+
+## Ek: Claude girişinin kendiliğinden yenilenmesi (2026-12-06)
+
+- Sorun: giriş anahtarı 8 saat geçerli; yenileyen tek şey terminaldeki `claude`. Masaüstü Code sekmesi kendi girişini kullanıyor, `.credentials.json`'u yenilemiyor (16:29'da terminalden `claude` açılınca dosya iki saniye sonra yenilendi; masaüstü süreçleri yazmadı).
+- Karar: godbless giriş dosyasına yine hiç yazmaz ve anahtarı kendisi yenilemez. Süre dolmuşsa ve modül görünürse kullanıcının `claude.exe`'si penceresiz, düşük öncelikli, geçici boş bir klasörde, sabit argümanlarla çalıştırılır; çıktısı okunup atılır (hesap bilgisi içerebilir, günlüğe geçmez).
+  1. `claude auth status --json` (ücretsiz).
+  2. Dosyadaki bitiş zamanı ileri gitmediyse: `claude -p ok --safe-mode --strict-mcp-config --tools "" --system-prompt ... --model haiku --no-session-persistence`.
+- En fazla 30 dakikada bir denenir, her adım 60 sn'de kesilir. Olmazsa modül "otomatik yenilenemedi" yazar.
+- 401/403 (anahtar iptal) durumunda deneme yapılmaz: süre dolmadan geçersizleşen girişi CLI de yenileyemez.

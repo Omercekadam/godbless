@@ -22,7 +22,7 @@
   const hasData = $derived(!!u && (u.fiveHour !== null || u.sevenDay !== null))
   const errorText = $derived(
     u?.error === 'login'
-      ? 'Claude Code girişi yenilenmeli: terminalde bir kez claude çalıştırın.'
+      ? 'Claude girişi otomatik yenilenemedi: terminalde bir kez claude çalıştırın.'
       : u?.error === 'network'
         ? 'Kullanım bilgisi şu an alınamıyor.'
         : '',
