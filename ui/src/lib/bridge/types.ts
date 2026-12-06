@@ -71,6 +71,15 @@ export type ShortcutAction = 'lock' | 'screenOff' | 'muteMic' | 'muteOutput'
 export type ShortcutView = { id: string; name: string; kind: ShortcutKind; detail: string }
 export type AudioTarget = 'output' | 'input' | 'app'
 
+export type UsageWindow = { usedPercentage: number; resetsAt: number | null }
+// error: 'login' (Claude Code girisi yenilenmeli), 'network' ya da null
+export type ClaudeUsage = {
+  fiveHour: UsageWindow | null
+  sevenDay: UsageWindow | null
+  receivedAt: number
+  error?: 'login' | 'network' | null
+}
+
 export type ClaudeSession = { id: string; project: string; status: 'idle' | 'waiting'; since: number }
 
 export type EventMap = {
@@ -99,6 +108,8 @@ export type EventMap = {
   'local.notify': { title: string; text: string; app: string }
   'audio.state': AudioState
   'shortcuts.list': { items: ShortcutView[] }
+  'claude.usage': ClaudeUsage
+  'app.icon': { aumid: string; dataUrl: string }
 }
 
 export type CommandMap = {
@@ -119,7 +130,7 @@ export type CommandMap = {
   'tray.setProfiles': { items: { id: string; name: string }[]; activeId: string }
   'tray.setHidden': { on: boolean }
   'system.openNotificationSettings': Record<string, never>
-  'monitor.set': { system: boolean; top: boolean; network: boolean; privacy: boolean; claude: boolean }
+  'monitor.set': { system: boolean; top: boolean; network: boolean; privacy: boolean; claude: boolean; claudeUsage: boolean }
   'audio.subscribe': { on: boolean }
   'audio.setDefault': { deviceId: string }
   'audio.setVolume': { target: AudioTarget; appId: string | null; volume: number }
@@ -131,6 +142,8 @@ export type CommandMap = {
   'shortcuts.addAction': { action: ShortcutAction }
   'shortcuts.rename': { id: string; name: string }
   'shortcuts.move': { id: string; index: number }
+  'app.icon': { aumid: string }
+  'system.openTaskManager': Record<string, never>
 }
 
 export type EventType = keyof EventMap

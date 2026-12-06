@@ -5,6 +5,7 @@ using Godbless.Core.Logging;
 using Godbless.Core.Perf;
 using Godbless.Game;
 using Godbless.Hotkeys;
+using Godbless.Icons;
 using Godbless.Launch;
 using Godbless.Media;
 using Godbless.Monitoring;
@@ -163,9 +164,33 @@ internal sealed class AppHost : ApplicationContext
         Router.Register<MonitorSetCommand>("monitor.set", c =>
         {
             _monitors.Set(c);
+            _usagePoller?.SetActive(c.ClaudeUsage);
             return Task.CompletedTask;
         });
         _notify = new NotifyServer(Events, Log);
+        // Faz 4: Claude kullanim limiti (statusLine), uygulama logolari, Gorev Yoneticisi.
+        _notify.UsageReceived += u =>
+        {
+            _usageFromStatusLineMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            _usage = new ClaudeUsageEvent(u.FiveHour, u.SevenDay, _usageFromStatusLineMs.Value);
+            Events.Send("claude.usage", _usage);
+        };
+        // Yedek yol: giris dosyasindaki anahtarla kullanim adresi (statusLine taze degilse).
+        _usagePoller = new Claude.ClaudeUsagePoller(Log, () => _usageFromStatusLineMs, (u, error) =>
+        {
+            var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            // Hata durumunda son bilinen yuzdeler korunur, yalnizca uyari eklenir.
+            _usage = u is not null
+                ? new ClaudeUsageEvent(u.FiveHour, u.SevenDay, now)
+                : (_usage ?? new ClaudeUsageEvent(null, null, 0)) with { Error = error };
+            Events.Send("claude.usage", _usage);
+        });
+        UiReady += () =>
+        {
+            if (_usage is { } u) Events.Send("claude.usage", u);
+        };
+        _icons = new AppIconService(KnownAumids, Events, Log);
+        Router.Register<AppIconCommand>("app.icon", c => Done(() => _icons.Request(c.Aumid)));
 
         // Faz 3: ses paneli ve kisayol paneli.
         _audio = new AudioService(Events, Log, () => _appliedMode == PerfMode.Game);
@@ -185,6 +210,7 @@ internal sealed class AppHost : ApplicationContext
         Router.Register<ShortcutsMoveCommand>("shortcuts.move", c => Done(() => _shortcuts.Move(c.Id, c.Index)));
 
         _launcher = new AppLauncher(KnownAumids, Log);
+        Router.Register<OpenTaskManagerCommand>("system.openTaskManager", _ => Done(() => _launcher.OpenTaskManager()));
         Router.Register<AppFocusCommand>("app.focus", c =>
         {
             _launcher.Focus(c.Aumid);
@@ -265,6 +291,10 @@ internal sealed class AppHost : ApplicationContext
     private readonly NotifyServer _notify;
     private readonly AudioService _audio;
     private readonly ShortcutService _shortcuts;
+    private readonly AppIconService _icons;
+    private ClaudeUsageEvent? _usage;
+    private long? _usageFromStatusLineMs;
+    private readonly Claude.ClaudeUsagePoller? _usagePoller;
 
     private static Task Done(Action action)
     {
@@ -378,6 +408,7 @@ internal sealed class AppHost : ApplicationContext
         Media.Dispose();
         _monitors.Dispose();
         _notify.Dispose();
+        _usagePoller?.Dispose();
         _audio.Dispose();
         Notifications.Dispose();
         Placement.Dispose();

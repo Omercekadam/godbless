@@ -2,9 +2,9 @@ import type { CommandMap, Edge, Layout, PerfModeName, Screen } from '../bridge/t
 
 // Profiller (spec 5.4): hangi ekranda, hangi duzende, hangi modullerle ve hangi performans modunda.
 
-export type ModuleId = 'clock' | 'notifications' | 'media' | 'system' | 'network' | 'timer' | 'cards' | 'audio' | 'shortcuts'
+export type ModuleId = 'clock' | 'notifications' | 'media' | 'system' | 'network' | 'timer' | 'cards' | 'audio' | 'shortcuts' | 'notes' | 'claude'
 
-export const MODULE_IDS: readonly ModuleId[] = ['clock', 'notifications', 'media', 'system', 'network', 'timer', 'cards', 'audio', 'shortcuts']
+export const MODULE_IDS: readonly ModuleId[] = ['clock', 'notifications', 'media', 'system', 'network', 'timer', 'notes', 'cards', 'audio', 'shortcuts', 'claude']
 
 export const MODULE_NAMES: Record<ModuleId, string> = {
   clock: 'Saat',
@@ -13,7 +13,9 @@ export const MODULE_NAMES: Record<ModuleId, string> = {
   system: 'Sistem',
   network: 'Ağ',
   timer: 'Zamanlayıcı',
-  cards: 'Kartlar',
+  cards: 'Görevler',
+  notes: 'Notlar',
+  claude: 'Claude kullanımı',
   audio: 'Ses',
   shortcuts: 'Kısayollar',
 }
@@ -30,7 +32,8 @@ export type Profile = {
   screenId: string | null
   edge: Edge
   width: number
-  modules: { id: ModuleId; size: ModuleSize }[]
+  // col: tam duzende sutun (0'dan); yoksa DEFAULT_COLUMN.
+  modules: { id: ModuleId; size: ModuleSize; col?: number }[]
   // Profil basina tema (spec 8.4); null: genel tema.
   themeId: string | null
 }
@@ -66,9 +69,11 @@ export function defaultProfiles(screens: Screen[]): ProfilesState {
           { id: 'system', size: 's' },
           { id: 'network', size: 's' },
           { id: 'timer', size: 's' },
-          { id: 'cards', size: 'l' },
+          { id: 'notes', size: 'm' },
+          { id: 'cards', size: 'm' },
           { id: 'audio', size: 'm' },
-          { id: 'shortcuts', size: 'm' },
+          { id: 'shortcuts', size: 's' },
+          { id: 'claude', size: 's' },
         ],
         themeId: null,
       },
@@ -85,6 +90,7 @@ export function defaultProfiles(screens: Screen[]): ProfilesState {
           { id: 'notifications', size: 'l' },
           { id: 'media', size: 's' },
           { id: 'system', size: 's' },
+          { id: 'claude', size: 's' },
         ],
         themeId: null,
       },
@@ -158,6 +164,54 @@ export function addFaz3Modules(s: ProfilesState): ProfilesState {
         { id: 'audio', size: 'm' },
         { id: 'shortcuts', size: 'm' },
       ]
+      const missing = wanted.filter((w) => !p.modules.some((m) => m.id === w.id))
+      return missing.length ? { ...p, modules: [...p.modules, ...missing] } : p
+    }),
+  }
+}
+
+// --- Faz 4: sutunlu tam duzen ---
+
+// Tam duzende her sutun ekrani yukaridan asagi doldurur; "buyuyen" moduller kalan yeri paylasir, digerleri icerigi kadar.
+export const GROWS: readonly ModuleId[] = ['notifications', 'notes', 'cards', 'shortcuts', 'audio']
+
+export const DEFAULT_COLUMN: Record<ModuleId, number> = {
+  notifications: 0,
+  claude: 0,
+  timer: 0,
+  notes: 1,
+  cards: 1,
+  shortcuts: 1,
+  media: 2,
+  clock: 2,
+  system: 2,
+  network: 2,
+  audio: 2,
+}
+
+export const columnCount = (width: number) => (width >= 1400 ? 3 : width >= 820 ? 2 : 1)
+
+export function columnOf(m: { id: ModuleId; col?: number }, count: number): number {
+  return Math.min(Math.max(0, m.col ?? DEFAULT_COLUMN[m.id]), count - 1)
+}
+
+// Modulu bir sutuna tasir; beforeId verilirse onun onune, yoksa sutunun sonuna. col < 0: sutun degismez (serit).
+export function placeModule(p: Profile, id: ModuleId, col: number, beforeId: ModuleId | null): Profile {
+  const moving = p.modules.find((m) => m.id === id)
+  if (!moving || id === beforeId) return p
+  const rest = p.modules.filter((m) => m.id !== id)
+  const moved = col < 0 ? moving : { ...moving, col }
+  const at = beforeId ? rest.findIndex((m) => m.id === beforeId) : -1
+  return { ...p, modules: at < 0 ? [...rest, moved] : [...rest.slice(0, at), moved, ...rest.slice(at)] }
+}
+
+// Faz 4 modulleri bir kez: notlar tam duzene, Claude kullanimi her profile.
+export function addFaz4Modules(s: ProfilesState): ProfilesState {
+  return {
+    ...s,
+    items: s.items.map((p) => {
+      const wanted: Profile['modules'] =
+        p.layout === 'full' ? [{ id: 'notes', size: 'm' }, { id: 'claude', size: 's' }] : [{ id: 'claude', size: 's' }]
       const missing = wanted.filter((w) => !p.modules.some((m) => m.id === w.id))
       return missing.length ? { ...p, modules: [...p.modules, ...missing] } : p
     }),

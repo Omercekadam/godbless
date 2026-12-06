@@ -1,4 +1,5 @@
 using Godbless.Core.Audio;
+using Godbless.Core.Claude;
 using Godbless.Core.Monitoring;
 using Godbless.Core.Shortcuts;
 using Godbless.Core.Notifications;
@@ -82,3 +83,11 @@ public sealed record AudioStateEvent(
     IReadOnlyList<AudioApp> Apps);
 
 public sealed record ShortcutsListEvent(IReadOnlyList<ShortcutView> Items);
+
+// --- Faz 4 ---
+
+public sealed record AppIconEvent(string Aumid, string DataUrl);
+
+// ReceivedAt: cekirdegin veriyi aldigi an (Unix ms); arayuz "son guncelleme" icin kullanir.
+// Error: "login" (giris yok/suresi dolmus; Claude Code acilinca kendisi yeniler), "network", ya da null.
+public sealed record ClaudeUsageEvent(UsageWindow? FiveHour, UsageWindow? SevenDay, long ReceivedAt, string? Error = null);

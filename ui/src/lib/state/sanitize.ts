@@ -42,7 +42,8 @@ function profile(v: unknown): Profile | null {
     if (!isObject(m) || !MODULES.includes(m.id as ModuleId) || !SIZES.includes(m.size as ModuleSize)) continue
     if (seen.has(m.id as ModuleId)) continue
     seen.add(m.id as ModuleId)
-    cleanModules.push({ id: m.id as ModuleId, size: m.size as ModuleSize })
+    const col = typeof m.col === 'number' && Number.isInteger(m.col) && m.col >= 0 && m.col < 6 ? m.col : undefined
+    cleanModules.push(col === undefined ? { id: m.id as ModuleId, size: m.size as ModuleSize } : { id: m.id as ModuleId, size: m.size as ModuleSize, col })
   }
 
   const w = typeof width === 'number' && Number.isFinite(width) ? Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(width))) : DEFAULT_WIDTH

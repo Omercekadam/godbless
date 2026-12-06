@@ -39,7 +39,7 @@ describe('faz 2 components', () => {
 
   test('cards are not shown in the strip layout', async () => {
     const { app } = await setup()
-    app.state.cards = { version: 1, items: [{ id: 'a', text: 'not', color: 'plain', column: null, createdAt: 0, doneAt: null, archived: false }] }
+    app.state.cards = { version: 1, items: [{ id: 'a', title: '', text: 'not', color: 'plain', column: 'today', createdAt: 0, doneAt: null, archived: false }] }
 
     const strip = render(CardsModule, { app, size: 'l', layout: 'strip' })
     expect(strip.queryByText('not')).toBeNull()

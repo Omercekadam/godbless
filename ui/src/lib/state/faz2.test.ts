@@ -26,7 +26,7 @@ describe('faz 2 state', () => {
   test('asks the core only for monitors of visible modules', async () => {
     const { host, app } = await started()
 
-    expect(host.sent('monitor.set').at(-1)?.data).toEqual({ system: true, top: false, network: true, privacy: true, claude: true })
+    expect(host.sent('monitor.set').at(-1)?.data).toEqual({ system: true, top: false, network: true, privacy: true, claude: true, claudeUsage: true })
 
     app.toggleModule('network')
     expect(host.sent('monitor.set').at(-1)?.data).toMatchObject({ network: false })
@@ -56,8 +56,8 @@ describe('faz 2 state', () => {
     }
     const { app, host } = await started({ settings: { firstRunDone: true }, profiles })
 
-    expect(app.state.profiles!.items[0].modules.map((m) => m.id)).toEqual(['clock', 'system', 'network', 'timer', 'cards', 'audio', 'shortcuts'])
-    expect(app.state.settings.modulesVersion).toBe(3)
+    expect(app.state.profiles!.items[0].modules.map((m) => m.id)).toEqual(['clock', 'system', 'network', 'timer', 'cards', 'audio', 'shortcuts', 'notes', 'claude'])
+    expect(app.state.settings.modulesVersion).toBe(4)
     await flush()
     expect(host.sent('store.save').some((m) => m.data.key === 'settings')).toBe(true)
   })

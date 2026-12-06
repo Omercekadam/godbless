@@ -1,6 +1,7 @@
 using System.IO.Pipes;
 using System.Text;
 using Godbless.Core.Bridge;
+using Godbless.Core.Claude;
 using Godbless.Core.Logging;
 using Godbless.Core.Notify;
 using Godbless.Shell;
@@ -27,6 +28,9 @@ internal sealed class NotifyServer : IDisposable
 
     public void Dispose() => _cts.Cancel();
 
+    // `godbless usage` (Claude Code statusLine) ile gelen kullanim yuzdeleri; sinir yok, son deger gecerli.
+    public event Action<ClaudeUsage>? UsageReceived;
+
     private async Task LoopAsync(CancellationToken ct)
     {
         while (!ct.IsCancellationRequested)
@@ -41,6 +45,11 @@ internal sealed class NotifyServer : IDisposable
                 timeout.CancelAfter(TimeSpan.FromSeconds(2));
                 var line = await ReadLineAsync(server, timeout.Token).ConfigureAwait(false);
                 if (line is null) continue;
+                if (ClaudeUsage.FromWire(line) is { } usage)
+                {
+                    UsageReceived?.Invoke(usage);
+                    continue;
+                }
                 var request = NotifyRequest.FromWire(line);
                 if (request is null || !Allow(DateTimeOffset.Now)) continue;
                 _events.Send("local.notify", new LocalNotifyEvent(request.Title, request.Text, request.App));
@@ -85,6 +94,44 @@ internal sealed class NotifyServer : IDisposable
 // Ikinci surec: `godbless notify ...` mesaji kanala yazip cikar. Panel acik degilse 1 doner.
 internal static class NotifyClient
 {
+    // Claude Code statusLine komutu: stdin'deki JSON'dan yalnizca rate_limits alinir, panele gonderilir,
+    // durum satiri metni basilir. Panel kapaliysa yine metni basar; Claude Code'u hic bekletmez (kisa zaman asimi).
+    public static int Usage()
+    {
+        string input;
+        try
+        {
+            using var stdin = Console.OpenStandardInput();
+            using var reader = new StreamReader(stdin, Encoding.UTF8);
+            var buffer = new char[ClaudeUsage.MaxStdinBytes];
+            var read = reader.ReadBlock(buffer, 0, buffer.Length);
+            input = new string(buffer, 0, read);
+        }
+        catch (IOException)
+        {
+            return 0;
+        }
+        var usage = ClaudeUsage.FromStatusLine(input, out var model);
+        if (usage is null) return 0;
+        if (!usage.IsEmpty)
+        {
+            try
+            {
+                using var client = new NamedPipeClientStream(".", NotifyRequest.PipeName, PipeDirection.Out, PipeOptions.CurrentUserOnly);
+                client.Connect(300);
+                client.Write(Encoding.UTF8.GetBytes(usage.ToWire() + "\n"));
+                client.Flush();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException or UnauthorizedAccessException)
+            {
+                // panel kapali: yalnizca durum satiri
+            }
+        }
+        using var stdout = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false));
+        stdout.Write(usage.StatusText(model));
+        return 0;
+    }
+
     public static int Run(string[] args)
     {
         AttachConsole(-1); // komut satirindan cagrildiysa hata mesaji gorunsun

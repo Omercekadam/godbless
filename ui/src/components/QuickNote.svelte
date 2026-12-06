@@ -15,7 +15,10 @@
   }
 
   function save() {
-    if (text.trim()) app.cards.add(text, target === 'note' ? null : target)
+    if (text.trim()) {
+      if (target === 'note') app.notes.add('', text)
+      else app.cards.add(text, target)
+    }
     close()
   }
 </script>

@@ -12,6 +12,7 @@
     priority,
     hidden,
     reminder = false,
+    icon = null,
     onOpen,
     onMenu,
     onDismiss,
@@ -22,6 +23,8 @@
     priority: Priority
     hidden: boolean
     reminder?: boolean
+    // Uygulama logosu (Faz 4); yoksa bas harf.
+    icon?: string | null
     onOpen: (key: string) => void
     onMenu: (event: MouseEvent, key: string) => void
     onDismiss: (key: string) => void
@@ -46,7 +49,7 @@
 >
   <button type="button" class="open" onclick={() => onOpen(card.key)}>
     <span class="row">
-      <span class="app" aria-hidden="true">{card.app.slice(0, 1)}</span>
+      {#if icon}<img class="logo" src={icon} alt="" aria-hidden="true" />{:else}<span class="app" aria-hidden="true">{card.app.slice(0, 1)}</span>{/if}
       <span class="name">{card.conversation}</span>
       {#if card.count > 1}<span class="count num">· {card.count}</span>{/if}
       <span class="wait num" class:warn={level === 'waiting'}>{formatWaiting(now - card.firstAt)}</span>
@@ -125,6 +128,12 @@
     align-items: baseline;
     gap: 6px;
     min-width: 0;
+  }
+  .logo {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
   }
   .app {
     flex: none;

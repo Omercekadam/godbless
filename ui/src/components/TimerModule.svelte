@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { keyboardFocus } from '../lib/actions/keyboard'
   import type { ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
   import { format, PRESETS_MIN, remaining } from '../lib/timer/timer'
@@ -10,6 +11,18 @@
   const t = $derived(app.state.timer)
   const left = $derived(remaining(t, app.state.timerNow))
   const compact = $derived(layout === 'strip' || size === 's')
+  // Ozel sure (Faz 4): saat + dakika, en fazla 24 saat.
+  let customOpen = $state(false)
+  let hours = $state(0)
+  let minutes = $state(20)
+  const customMin = $derived(Math.round((Number(hours) || 0) * 60 + (Number(minutes) || 0)))
+  const customOk = $derived(customMin >= 1 && customMin <= 24 * 60)
+  function startCustom() {
+    if (!customOk) return
+    app.timer.start(customMin)
+    customOpen = false
+  }
+
   const phaseText = $derived(t.pomodoro ? `${t.pomodoro.phase === 'work' ? 'Odak' : 'Mola'} · ${t.pomodoro.round}. tur` : t.label)
 </script>
 
@@ -20,6 +33,7 @@
         <span class="label">Zamanlayıcı</span>
         <button type="button" class="chip" onclick={app.timer.pomodoro}>25/5</button>
         <button type="button" class="chip" onclick={() => app.timer.start(10)}>10 dk</button>
+        <button type="button" class="chip" aria-expanded={customOpen} onclick={() => (customOpen = !customOpen)}>Özel</button>
       </div>
     {:else}
       <span class="label">Zamanlayıcı</span>
@@ -28,7 +42,21 @@
           <button type="button" class="chip num" onclick={() => app.timer.start(m)}>{m} dk</button>
         {/each}
         <button type="button" class="chip" onclick={app.timer.pomodoro}>Pomodoro 25/5</button>
+        <button type="button" class="chip" aria-expanded={customOpen} onclick={() => (customOpen = !customOpen)}>Özel</button>
       </div>
+    {/if}
+    {#if customOpen}
+      <form
+        class="custom"
+        onsubmit={(e) => {
+          e.preventDefault()
+          startCustom()
+        }}
+      >
+        <label><input type="number" min="0" max="24" aria-label="Saat" bind:value={hours} use:keyboardFocus={app.keyboard} /> sa</label>
+        <label><input type="number" min="0" max="59" aria-label="Dakika" bind:value={minutes} use:keyboardFocus={app.keyboard} /> dk</label>
+        <button type="submit" class="chip" disabled={!customOk}>Başlat</button>
+      </form>
     {/if}
   {:else if t.status === 'done'}
     <div class="row">
@@ -103,6 +131,26 @@
   .chip:hover {
     border-color: var(--accent);
     color: var(--accent);
+  }
+  .custom {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .custom input {
+    width: 52px;
+    padding: 3px 6px;
+    border: 1px solid color-mix(in srgb, var(--text) 20%, transparent);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+  }
+  .chip:disabled {
+    opacity: 0.5;
+    cursor: default;
   }
   .tag {
     padding: 0 6px;

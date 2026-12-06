@@ -56,8 +56,8 @@ describe('cards', () => {
       ],
     })
     expect(s.items).toEqual([
-      { id: 'a', text: 'ok', color: 'plain', column: 'today', createdAt: 1, doneAt: null, archived: false },
-      { id: 'c', text: 'x', color: 'plain', column: 'done', createdAt: 0, doneAt: null, archived: true },
+      { id: 'a', title: '', text: 'ok', color: 'plain', column: 'today', createdAt: 1, doneAt: null, archived: false },
+      { id: 'c', title: '', text: 'x', color: 'plain', column: 'done', createdAt: 0, doneAt: null, archived: true },
     ])
     expect(sanitizeCards('bozuk')).toEqual(EMPTY_CARDS)
   })

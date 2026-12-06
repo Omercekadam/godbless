@@ -5,16 +5,16 @@
   import type { ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
 
-  // Kartlar (spec 7): yapiskan notlar + Bugun / Sirada / Bitti. Seritte gorunmez. Kart surukle-birakla tasinir,
+  // Gorevler (spec 7): Bugun / Sirada / Bitti (notlar Faz 4'te ayri modul: NotesModule). Seritte gorunmez. Kart surukle-birakla tasinir,
   // cift tiklayinca duzenlenir. Duzenleme ve ekleme klavye ister (keyboardFocus).
   let { app, size, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
 
   const NAMES: Record<Column, string> = { today: 'Bugün', next: 'Sırada', done: 'Bitti' }
   const COLOR_NAMES: Record<CardColor, string> = { plain: 'Düz', accent: 'Mavi', warn: 'Sarı', ok: 'Yeşil' }
-  type Lane = Column | 'note'
-  const lanes: Lane[] = ['note', ...COLUMNS]
-  const laneName = (l: Lane) => (l === 'note' ? 'Notlar' : NAMES[l])
-  const toColumn = (l: Lane): Column | null => (l === 'note' ? null : l)
+  type Lane = Column
+  const lanes: Lane[] = COLUMNS
+  const laneName = (l: Lane) => NAMES[l]
+  const toColumn = (l: Lane): Column => l
 
   let adding = $state<Lane | null>(null)
   let draft = $state('')
@@ -127,14 +127,16 @@
 <style>
   .module {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    height: 100%;
+    box-sizing: border-box;
     gap: 8px;
     padding: 8px;
     min-height: 0;
     overflow-y: auto;
   }
   .module.narrow {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .lane {
     display: flex;

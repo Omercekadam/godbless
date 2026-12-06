@@ -65,6 +65,7 @@
         onOpen={app.openCard}
         onMenu={openMenu}
         onDismiss={app.dismissCard}
+        icon={app.state.icons[item.card.aumid]}
       />
     {:else}
       <button type="button" class="reminder" data-card onclick={() => app.dismissCard(item.snooze.key)}>
@@ -84,6 +85,7 @@
       onOpen={app.openCard}
       onMenu={openMenu}
       onDismiss={app.dismissCard}
+      icon={app.state.icons[card.aumid]}
     />
   {/each}
 
@@ -97,6 +99,7 @@
       onOpen={app.openCard}
       onMenu={openMenu}
       onDismiss={app.dismissCard}
+      icon={app.state.icons[card.aumid]}
     />
   {/each}
 
@@ -116,6 +119,7 @@
         onOpen={app.openCard}
         onMenu={openMenu}
         onDismiss={app.dismissCard}
+        icon={app.state.icons[card.aumid]}
       />
     {/each}
   {/if}
