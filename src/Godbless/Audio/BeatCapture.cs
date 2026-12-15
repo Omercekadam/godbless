@@ -20,6 +20,7 @@ internal sealed class BeatCapture : IDisposable
     private MediaTrack? _target;
     private Session? _session;
     private string? _sentStatus;
+    private bool _silenceLogged;
     private bool _disposed;
 
     public BeatCapture(IEventSink events, RollingLog log)
@@ -108,6 +109,25 @@ internal sealed class BeatCapture : IDisposable
         }
     }
 
+    // Parca caliyor gorunurken yakalamadan hic ses gelmiyor: uygulama yeniden acilmis (surec degismis) olabilir.
+    // Surec degistiyse yeni surece gecilir; degismediyse yalnizca bir kez kayda yazilir.
+    private void OnSilent(Session session)
+    {
+        lock (_gate)
+        {
+            if (_session != session || _disposed) return;
+            if (!_silenceLogged)
+            {
+                _silenceLogged = true;
+                _log.Warn("Vurus: yakalama acik ama muzik uygulamasindan ses gelmiyor");
+            }
+            if (ProcessFinder.Find(session.SessionId) is not { } pid || pid == session.ProcessId) return;
+            session.Stop();
+            _session = new Session(this, session.SessionId, pid);
+            _session.Start();
+        }
+    }
+
     private void OnFailed(Session session, Exception ex)
     {
         lock (_gate)
@@ -135,11 +155,13 @@ internal sealed class BeatCapture : IDisposable
     // Tek yakalama oturumu: kendi MTA is parcacigi, olay tutamacini bekler, paketleri mono'ya indirip dedektore verir.
     private sealed class Session(BeatCapture owner, string sessionId, int processId)
     {
+        private const long SilentMs = 8000;
         private readonly ManualResetEvent _stop = new(false);
         private Thread? _thread;
         private volatile bool _started;
 
         public string SessionId { get; } = sessionId;
+        public int ProcessId { get; } = processId;
         public bool Started => _started;
 
         public void Start()
@@ -160,7 +182,7 @@ internal sealed class BeatCapture : IDisposable
             using var ready = new AutoResetEvent(false);
             try
             {
-                (client, capture) = LoopbackInterop.Open(processId, ready.SafeWaitHandle.DangerousGetHandle());
+                (client, capture) = LoopbackInterop.Open(ProcessId, ready.SafeWaitHandle.DangerousGetHandle());
                 var detector = new BeatDetector(LoopbackInterop.SampleRate);
                 detector.Beat += s => owner._events.Send("media.beat", new MediaBeatEvent(Math.Round(s, 2)));
                 detector.Level += l => owner._events.Send("media.level", new MediaLevelEvent(Math.Round(l, 2)));
@@ -172,8 +194,14 @@ internal sealed class BeatCapture : IDisposable
                 var interleaved = new float[LoopbackInterop.SampleRate / 10 * LoopbackInterop.Channels];
                 var mono = new float[LoopbackInterop.SampleRate / 10];
                 var handles = new WaitHandle[] { _stop, ready };
+                var lastSound = Environment.TickCount64;
                 while (WaitHandle.WaitAny(handles, 250) != 0)
                 {
+                    if (Environment.TickCount64 - lastSound >= SilentMs)
+                    {
+                        lastSound = Environment.TickCount64;
+                        owner.OnSilent(this);
+                    }
                     while (capture.GetNextPacketSize(out var next) >= 0 && next > 0)
                     {
                         if (capture.GetBuffer(out var data, out var frames, out var flags, out _, out _) < 0) break;
@@ -190,6 +218,7 @@ internal sealed class BeatCapture : IDisposable
                             for (var i = 0; i < n; i++) mono[i] = (interleaved[2 * i] + interleaved[2 * i + 1]) * 0.5f;
                         }
                         capture.ReleaseBuffer(frames);
+                        if (mono.AsSpan(0, n).ContainsAnyExcept(0f)) lastSound = Environment.TickCount64;
                         detector.Process(mono.AsSpan(0, n));
                     }
                 }

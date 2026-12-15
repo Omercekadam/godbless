@@ -49,6 +49,19 @@ public sealed class BeatDetectorTests
         for (var i = 1; i < late.Count; i++) Assert.InRange(late[i].At - late[i - 1].At, 475, 525);
     }
 
+    // Spotify'in kendi sesi kisikken yakalanan ses de kuculur; vuruslar yine bulunmali.
+    [Theory]
+    [InlineData(0.1)]
+    [InlineData(0.01)]
+    [InlineData(0.001)]
+    public void Finds_same_beats_at_low_volume(double volume)
+    {
+        var x = Pulses(8, 500);
+        var expected = Run(x).Beats.Count;
+        for (var i = 0; i < x.Length; i++) x[i] = (float)(x[i] * volume);
+        Assert.Equal(expected, Run(x).Beats.Count);
+    }
+
     [Fact]
     public void Silence_gives_no_beats() => Assert.Empty(Run(new float[5 * Sr]).Beats);
 

@@ -8,7 +8,9 @@ public sealed class BeatDetector
     private const double CutoffHz = 150;
     private const double Ratio = 1.4;
     private const double StrengthTop = 3.0;
-    private const double SilenceFloor = 1e-5;
+    // Yalnizca gercek sessizligi eler (yaklasik -90 dB). Yakalanan ses uygulamanin ses duzeyiyle kuculur;
+    // yuksek sinir, Spotify kisikken butun vuruslari yutuyordu.
+    private const double SilenceFloor = 1e-9;
     private const double RefractoryMs = 250;
     private const double HistorySeconds = 1.3;
     private const double LevelSmoothSeconds = 3;
