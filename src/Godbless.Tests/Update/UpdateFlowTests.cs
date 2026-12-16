@@ -38,7 +38,7 @@ public sealed class UpdateFlowTests
         Assert.Equal(1, _feed.Fetches);
         await flow.TickAsync(T0.AddSeconds(30).AddHours(6), false);
         Assert.Equal(2, _feed.Fetches);
-        Assert.Equal("idle", flow.Status);
+        Assert.Equal("current", flow.Status);
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class UpdateFlowTests
         Assert.Equal(1, _feed.Fetches);
         gate.SetResult(null);
         await first;
-        Assert.Equal("idle", flow.Status);
+        Assert.Equal("current", flow.Status);
     }
 
     [Fact]

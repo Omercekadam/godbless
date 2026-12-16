@@ -45,7 +45,7 @@ public sealed class UpdateFlow(IUpdateFeed feed, Action<UpdateStateEvent> send, 
         {
             _found = await feed.FetchAsync(() => Set("downloading"));
             _failureLogged = false;
-            Set(_found is null ? "idle" : "ready");
+            Set(_found is null ? "current" : "ready");
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
