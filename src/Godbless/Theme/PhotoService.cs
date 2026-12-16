@@ -6,11 +6,11 @@ using Godbless.Shell;
 
 namespace Godbless.Theme;
 
-// Fotograf karti: Windows seciciyle (birden fazla) secilir, uzun kenar <= 1280 JPEG kopyasi veri klasorunde durur.
+// Fotograf karti: Windows seciciyle (birden fazla) secilir, uzun kenar <= 1920 (yakinlastirmaya pay) JPEG kopyasi veri klasorunde durur.
 // Dosya adi ve yolu saklanmaz, kayda yazilmaz; gorseller hicbir yere gonderilmez.
 internal sealed class PhotoService(string dataDir, IEventSink events, RollingLog log, IWin32Window owner)
 {
-    private const int MaxLongSide = 1280;
+    private const int MaxLongSide = 1920;
     private readonly PhotoStore _store = new(Path.Combine(dataDir, "photos"));
 
     public void SendList() => events.Send("photos.list", new PhotosListEvent(_store.List()));

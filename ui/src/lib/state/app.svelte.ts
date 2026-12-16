@@ -3,6 +3,8 @@ import type { Bridge } from '../bridge/client'
 import type { AudioState, AudioTarget, BeatSourceStatus, ClaudeSession, ClaudeUsage, EventMap, ShortcutAction, MediaState, NetworkStats, PerfModeName, RawNotification, Screen, SystemStats, UpdateState } from '../bridge/types'
 import { dayKey, type DayKey } from '../calendar/days'
 import { addDated, addCard, addNote, rollDue, setDue, archiveOld, deleteCard, dropEmptyNote, updateNote, moveCard, sanitizeCards, updateCard, EMPTY_CARDS, type CardColor, type CardsState, type Column } from '../cards/cards'
+import { addRepeat, EMPTY_REPEATS, removeRepeat, rollRepeats, sanitizeRepeats, type Every, type RepeatsState } from '../calendar/repeats'
+import type { Frame } from '../photos/frame'
 import { addHabit, EMPTY_HABITS, removeHabit, sanitizeHabits, toggleDay, type HabitsState } from '../habits/habits'
 import { pushHistory, ramPct, sustained } from '../system/system'
 import * as timers_ from '../timer/timer'
@@ -120,8 +122,10 @@ export function createAppState(
     background: null as EventMap['theme.background'] | null,
     openNote: null as string | null,
     habits: EMPTY_HABITS as HabitsState,
-    // Fotograf karti: kimlikler ve bellekteki tek gorsel.
-    photos: { ids: [] as string[], shown: null as { id: string; url: string } | null },
+    // Tekrarlanan gorevler (takvim); gunu gelince cards'a gorev olarak duser.
+    repeats: EMPTY_REPEATS as RepeatsState,
+    // Fotograf karti: kimlikler, bellekteki tek gorsel ve konumlanmayi bekleyenler (ilki duzenleniyor).
+    photos: { ids: [] as string[], shown: null as { id: string; url: string } | null, framing: [] as string[] },
     update: { status: 'idle', current: '', next: null } as UpdateState,
     // Sarki sozleri: baslik + sanatci anahtariyla, yalnizca bellekte.
     lyrics: {} as Record<string, LyricsData>,
@@ -148,6 +152,7 @@ export function createAppState(
   const saveCards = () => persist.save('cards', state.cards)
   const saveTimer = () => persist.save('timer', state.timer)
   const saveHabits = () => persist.save('habits', state.habits)
+  const saveRepeats = () => persist.save('repeats', state.repeats)
   const saveThemes = () => persist.save('themes', state.themes)
 
   // --- profil ---
@@ -397,13 +402,23 @@ export function createAppState(
     scheduleReminders()
   }
 
-  function minuteTick() {
-    state.now = clock()
-    const cards = rollDue(archiveOld(state.cards, state.now), dayKey(state.now))
+  // Gun degisimi: bitenler arsive, gunu gelen gorevler ve tekrarlar Bugun'e.
+  function rollCalendar(now: number) {
+    const today = dayKey(now)
+    const { repeats, cards } = rollRepeats(state.repeats, rollDue(archiveOld(state.cards, now), today), today, now)
     if (cards !== state.cards) {
       state.cards = cards
       saveCards()
     }
+    if (repeats !== state.repeats) {
+      state.repeats = repeats
+      saveRepeats()
+    }
+  }
+
+  function minuteTick() {
+    state.now = clock()
+    rollCalendar(state.now)
     state.board = sweep(state.board, state.now, state.settings.thresholds)
     evaluateReminders()
   }
@@ -532,8 +547,12 @@ export function createAppState(
         applyTheme()
       }),
       bridge.on('photos.list', ({ ids }) => {
-        const { shown } = state.photos
-        state.photos = { ids, shown: shown && ids.includes(shown.id) ? shown : null }
+        const { shown, framing, ids: before } = state.photos
+        // Yeni eklenenler sirayla konumlanir (yalnizca kullanicinin az once sectikleri).
+        const added = photoPicking ? ids.filter((id) => !before.includes(id)) : []
+        photoPicking = false
+        state.photos = { ids, shown: shown && ids.includes(shown.id) ? shown : null, framing: [...framing.filter((id) => ids.includes(id)), ...added] }
+        if (added.length > 0) updateSettings({ photoId: state.photos.framing[0] })
       }),
       bridge.on('photos.data', ({ id, dataUrl }) => {
         if (id === photoWanted) state.photos = { ...state.photos, shown: { id, url: dataUrl } }
@@ -547,7 +566,7 @@ export function createAppState(
   async function start() {
     subscribe()
     bridge.send('ui.ready', {})
-    const [settings, profiles, rules, snoozes, cards, timer, themes, habits] = await Promise.all([
+    const [settings, profiles, rules, snoozes, cards, timer, themes, habits, repeats] = await Promise.all([
       persist.load<unknown>('settings'),
       persist.load<ProfilesState>('profiles'),
       persist.load<Rules>('rules'),
@@ -556,6 +575,7 @@ export function createAppState(
       persist.load<unknown>('timer'),
       persist.load<unknown>('themes'),
       persist.load<unknown>('habits'),
+      persist.load<unknown>('repeats'),
     ])
     await screensReady
 
@@ -564,11 +584,13 @@ export function createAppState(
     state.profiles = cleanProfiles ?? defaultProfiles(state.screens)
     state.rules = isRules(rules.value) ? rules.value : DEFAULT_RULES
     state.reminders = sanitizeReminders(snoozes.value) ?? EMPTY_REMINDERS
-    state.cards = rollDue(sanitizeCards(cards.value), dayKey(clock()))
+    state.cards = sanitizeCards(cards.value)
+    state.repeats = sanitizeRepeats(repeats.value)
+    rollCalendar(clock())
     state.habits = sanitizeHabits(habits.value)
     state.timer = timers_.sanitizeTimer(timer.value)
     state.themes = sanitizeThemes(themes.value)
-    state.restoredFromBackup = [settings, profiles, rules, snoozes, cards, timer, themes, habits].some((r) => r.restoredFromBackup)
+    state.restoredFromBackup = [settings, profiles, rules, snoozes, cards, timer, themes, habits, repeats].some((r) => r.restoredFromBackup)
     if (!cleanProfiles) saveProfiles()
     // Faz 1'den kalan profillere yeni moduller bir kez eklenir.
     if (state.settings.modulesVersion < 7) {
@@ -671,11 +693,44 @@ export function createAppState(
     setDue: (id: string, due: DayKey | null) => setCards(setDue(state.cards, id, due, dayKey(clock()))),
   }
 
+  // --- tekrarlanan gorevler ---
+  const repeatsApi = {
+    add: (text: string, every: Every, start: DayKey) => {
+      const now = clock()
+      state.repeats = addRepeat(state.repeats, text, every, start, dayKey(now), now)
+      saveRepeats()
+      rollCalendar(now) // bugune eklenen hemen gorev olur
+    },
+    remove: (id: string) => {
+      state.repeats = removeRepeat(state.repeats, id)
+      saveRepeats()
+    },
+  }
+
   // --- fotograf ---
   let photoWanted = ''
+  let photoPicking = false
   const photosApi = {
-    pick: () => bridge.send('photos.pick', {}),
-    remove: (id: string) => bridge.send('photos.remove', { id }),
+    pick: () => {
+      photoPicking = true
+      bridge.send('photos.pick', {})
+    },
+    remove: (id: string) => {
+      const photoFrames = { ...state.settings.photoFrames }
+      delete photoFrames[id]
+      updateSettings({ photoFrames })
+      bridge.send('photos.remove', { id })
+    },
+    frame: (id: string) => (state.photos.framing = [id]),
+    // null: oldugu gibi birak. Sirada baska yeni fotograf varsa ona gecer.
+    framed: (id: string, frame: Frame | null) => {
+      const framing = state.photos.framing.filter((x) => x !== id)
+      state.photos.framing = framing
+      updateSettings({
+        ...(frame ? { photoFrames: { ...state.settings.photoFrames, [id]: frame } } : {}),
+        ...(framing.length > 0 ? { photoId: framing[0] } : {}),
+      })
+    },
     load: (id: string) => {
       photoWanted = id
       if (state.photos.shown?.id !== id) bridge.send('photos.get', { id })
@@ -965,6 +1020,7 @@ export function createAppState(
     cardToTask,
     cards: cardsApi,
     habits: habitsApi,
+    repeats: repeatsApi,
     photos: photosApi,
     timer: timerApi,
     setThemes,

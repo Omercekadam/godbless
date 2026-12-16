@@ -18,6 +18,8 @@ export type TaskCard = {
   archived: boolean
   // Yalnizca gorevlerde. Gelecek tarihli gorev Sirada bekler, gunu gelince Bugun'e gecer (rollDue).
   due?: DayKey
+  // Tekrarlanan bir gorevden olustuysa onun kimligi (lib/calendar/repeats).
+  repeatId?: string
 }
 
 export type CardsState = { version: 1; items: TaskCard[] }
@@ -121,9 +123,12 @@ export function setDue(s: CardsState, id: string, due: DayKey | null, today: Day
   }
 }
 
-export function addDated(s: CardsState, text: string, due: DayKey, today: DayKey, now: number): CardsState {
+export function addDated(s: CardsState, text: string, due: DayKey, today: DayKey, now: number, repeatId?: string): CardsState {
   const next = addCard(s, text, 'today', now)
-  return next === s ? s : setDue(next, next.items[next.items.length - 1].id, due, today)
+  if (next === s) return s
+  const { id } = next.items[next.items.length - 1]
+  const dated = setDue(next, id, due, today)
+  return repeatId ? { ...dated, items: dated.items.map((c) => (c.id === id ? { ...c, repeatId } : c)) } : dated
 }
 
 // Gunu gelen gorevler Sirada'dan Bugun'e gecer. Degisiklik yoksa ayni nesne doner.
@@ -188,6 +193,7 @@ export function sanitizeCards(value: unknown): CardsState {
       doneAt: column === 'done' ? num(raw.doneAt) : null,
       archived: raw.archived === true && column === 'done',
       ...(column !== null && isDayKey(raw.due) ? { due: raw.due } : {}),
+      ...(column !== null && typeof raw.repeatId === 'string' ? { repeatId: raw.repeatId.slice(0, 32) } : {}),
     })
     if (items.length >= MAX_CARDS) break
   }

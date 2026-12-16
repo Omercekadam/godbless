@@ -10,6 +10,8 @@
   const net = $derived(app.state.network)
   const status = $derived(netState(net?.gatewayMs ?? null, net?.internetMs ?? null, net !== null && (net.internetLoss > 0 || net.internetMs !== null || net.internetAvgMs !== null)))
   const compact = $derived(isCompact(layout, size))
+  // Tam duzende S: hepsi tek satirda.
+  const wide = $derived(compact && layout === 'full')
   const lossy = $derived(net !== null && net.internetLoss >= 5)
 </script>
 
@@ -26,6 +28,12 @@
       {:else}
         <span class="value num" class:warn={lossy}>{formatMs(net.internetMs)}{#if lossy}<span> ▲</span>{/if}</span>
       {/if}
+      {#if wide}
+        <span class="cell num"><span class="label">Modem</span> {formatMs(net.gatewayMs)}</span>
+        <span class="cell num" class:warn={lossy}><span class="label">Kayıp</span> %{net.internetLoss}</span>
+        <span class="cell num"><span class="label">↓</span> {formatBps(net.downBps)}</span>
+        <span class="cell num"><span class="label">↑</span> {formatBps(net.upBps)}</span>
+      {/if}
     </div>
     {#if !compact}
       <dl class="grid num">
@@ -40,8 +48,8 @@
         <dt>Yükleme</dt>
         <dd>{formatBps(net.upBps)}</dd>
       </dl>
-    {:else}
-      <p class="sub num">↓ {formatBps(net.downBps)} · ↑ {formatBps(net.upBps)}</p>
+    {:else if !wide}
+      <p class="sub num">↓ {formatBps(net.downBps)} · ↑ {formatBps(net.upBps)} · Kayıp %{net.internetLoss}</p>
     {/if}
   {/if}
 </section>
@@ -58,6 +66,11 @@
     align-items: baseline;
     gap: 8px;
     flex-wrap: wrap;
+  }
+  .cell {
+    margin-left: auto;
+    font-size: 14px;
+    white-space: nowrap;
   }
   .label {
     color: var(--muted);

@@ -51,7 +51,7 @@ test('system_network_claude_media_and_audio_are_one_line_when_small', async () =
     [SystemModule, '.spark'],
     [NetworkModule, 'dl'],
     [ClaudeUsageModule, '[role=meter]'],
-    [MediaModule, '[aria-label=Sonraki]'],
+    [MediaModule, '.bar'],
   ]
   for (const [Module, detail] of details) {
     expect(html(Module, 's').querySelector(detail)).toBeNull()
@@ -78,7 +78,8 @@ test('calendar_is_a_week_a_month_or_a_month_with_upcoming_tasks', async () => {
   app.cards.addDated('Sunum', '2026-12-17')
   expect(html(CalendarModule, 's').querySelectorAll('.day')).toHaveLength(7)
   expect(html(CalendarModule, 'm').querySelectorAll('.day')).toHaveLength(42)
-  expect(html(CalendarModule, 'm').querySelector('.soon')).toBeNull()
+  // M yalnizca yarini yazar.
+  expect([...html(CalendarModule, 'm').querySelectorAll('.soon .text')].map((e) => e.textContent)).toEqual(['Sunum'])
   expect([...html(CalendarModule, 'l').querySelectorAll('.soon .text')].map((e) => e.textContent)).toEqual(['Sunum', 'Fatura'])
   const view = render(CalendarModule, { app, size: 's', layout: 'full' })
   await fireEvent.click(view.getByLabelText('Sonraki hafta'))

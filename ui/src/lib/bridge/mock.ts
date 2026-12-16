@@ -131,6 +131,13 @@ export function mockTransport(): Transport {
       } else if (type === 'photos.get') {
         const id = (data as { id: string }).id
         emit('photos.data', { id, dataUrl: id[0] === 'a' ? busyBg(0) : sampleBg(4) })
+      } else if (type === 'store.load' && preview && data.key === 'repeats') {
+        const items = [
+          { id: 'r1', text: 'Kira günü', every: 'month', start: '2026-01-18', last: dayKey(now) },
+          { id: 'r2', text: 'Doğum günü', every: 'year', start: '2026-07-31', last: dayKey(now) },
+          { id: 'r3', text: 'Çöpü çıkar', every: 'month', start: dayKey(now + 86_400_000), last: dayKey(now) },
+        ]
+        emit('store.data', { key: 'repeats', json: JSON.stringify({ items }), restoredFromBackup: false })
       } else if (type === 'store.load' && preview && (data.key === 'habits' || data.key === 'cards')) {
         const day = (n: number) => dayKey(now + n * 86_400_000)
         const chain = (length: number, skip: number) => Array.from({ length }, (_, i) => i).filter((i) => i % skip !== skip - 1 || i < 5).map((i) => day(-i - 1)).reverse()

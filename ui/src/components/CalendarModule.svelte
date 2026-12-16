@@ -2,6 +2,8 @@
   import { autoFocus } from '../lib/actions/autoFocus'
   import { keyboardFocus } from '../lib/actions/keyboard'
   import { addDays, addMonths, dayKey, longDay, monthGrid, shortDay, toDate, weekdayIndex, type DayKey } from '../lib/calendar/days'
+  import { EVERY, EVERY_NAMES, nextOn, repeatsOn, type Every } from '../lib/calendar/repeats'
+  import { searchCalendar, type Hit } from '../lib/calendar/search'
   import { CARD_DRAG, dueOn, MAX_TEXT, upcoming } from '../lib/cards/cards'
   import type { ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
@@ -18,23 +20,70 @@
   let selected = $state<DayKey | null>(null)
   let adding = $state(false)
   let draft = $state('')
+  // null: tek seferlik gorev.
+  let every = $state<Every | null>(null)
+  let dropping = $state<string | null>(null)
+  let searching = $state(false)
+  let query = $state('')
   let over = $state<DayKey | null>(null)
 
   const week = $derived(size === 's')
   const shown = $derived(anchor ?? today)
   const month = $derived(shown.slice(0, 7))
   const days = $derived(week ? Array.from({ length: 7 }, (_, i) => addDays(shown, i - weekdayIndex(shown))) : monthGrid(month))
-  const next = $derived(size === 'l' ? upcoming(app.state.cards, today).slice(0, 6) : [])
+  const tomorrow = $derived(addDays(today, 1))
+  const repeatById = $derived(new Map(app.state.repeats.items.map((r) => [r.id, r])))
+  // Yaklasanlar: tarihli gorevler + her tekrarin yarindan sonraki ilk gunu. S ve M'de yalnizca yarinkiler yazilir.
+  const coming = $derived(
+    [
+      ...upcoming(app.state.cards, today).map((c) => ({ key: c.id, text: c.text, due: c.due! })),
+      ...app.state.repeats.items.map((r) => ({ key: r.id, text: r.text, due: nextOn(r, tomorrow) })),
+    ].sort((a, b) => a.due.localeCompare(b.due)),
+  )
+  const next = $derived(size === 'l' ? coming.slice(0, 6) : coming.filter((c) => c.due === tomorrow).slice(0, 3))
+  const whenText = (d: DayKey) => (d === today ? 'bugün' : d === tomorrow ? 'yarın' : shortDay(d))
   const go = (step: number) => (anchor = week ? addDays(shown, step * 7) : `${addMonths(month, step)}-01`)
   const list = $derived(selected ? dueOn(app.state.cards, selected) : [])
+  const repeating = $derived(selected ? repeatsOn(app.state.repeats, selected, today) : [])
+  const hits = $derived(
+    searching
+      ? searchCalendar(query, today, [
+          ...app.state.cards.items.filter((c) => c.due && !c.archived).map((c) => ({ text: c.text, due: c.due! })),
+          ...app.state.repeats.items.map((r) => ({ text: r.text, due: nextOn(r, tomorrow) })),
+        ])
+      : [],
+  )
 
   function select(d: DayKey) {
     selected = selected === d ? null : d
     adding = false
+    dropping = null
+  }
+  function openDay(d: DayKey) {
+    anchor = d
+    selected = d
+    adding = false
+    closeSearch()
+  }
+  function closeSearch() {
+    searching = false
+    query = ''
+  }
+  // Iki tikla silinir: tekrar butun gelecek gunlerden kalkar.
+  function dropRepeat(id: string) {
+    if (dropping !== id) {
+      dropping = id
+      return
+    }
+    app.repeats.remove(id)
+    dropping = null
   }
 
   function submit() {
-    if (selected && draft.trim()) app.cards.addDated(draft, selected)
+    if (selected && draft.trim()) {
+      if (every) app.repeats.add(draft, every, selected)
+      else app.cards.addDated(draft, selected)
+    }
     draft = ''
     adding = false
   }
@@ -50,18 +99,49 @@
   }
 </script>
 
+{#snippet soon(h: Hit)}
+  <button type="button" class="soon" onclick={() => openDay(h.day)}><span class="text">{h.label}</span><span class="when">{whenText(h.day)}</span></button>
+{/snippet}
+
+{#snippet repeatLabel(id: string)}
+  <button type="button" class="repeat-label" class:sure={dropping === id} title="Tekrarı sil" onclick={() => dropRepeat(id)}>{dropping === id ? 'Tekrar silinsin mi?' : EVERY_NAMES[repeatById.get(id)!.every]}</button>
+{/snippet}
+
 {#if layout === 'full'}
   <section class="module" data-size={size}>
     <header>
       <button type="button" class="title" title="Bugüne dön" onclick={() => (anchor = null)}>{title.format(toDate(`${month}-01`))}</button>
+      <button type="button" class="nav" aria-label="Takvimde ara" title="Gün ya da görev ara" aria-expanded={searching} onclick={() => (searching ? closeSearch() : (searching = true))}>⌕</button>
       <button type="button" class="nav" aria-label={week ? 'Önceki hafta' : 'Önceki ay'} onclick={() => go(-1)}>‹</button>
       <button type="button" class="nav" aria-label={week ? 'Sonraki hafta' : 'Sonraki ay'} onclick={() => go(1)}>›</button>
     </header>
+    {#if searching}
+      <input
+        class="input"
+        type="text"
+        maxlength="60"
+        placeholder="18, 31 temmuz, cuma, kira…"
+        aria-label="Gün ya da görev ara"
+        use:autoFocus
+        use:keyboardFocus={app.keyboard}
+        bind:value={query}
+        onkeydown={(e) => {
+          if (e.key === 'Enter' && hits.length > 0) openDay(hits[0].day)
+          else if (e.key === 'Escape') closeSearch()
+        }}
+      />
+      {#each hits as h, i (i)}
+        {@render soon(h)}
+      {:else}
+        {#if query.trim()}<p class="empty">Bulunamadı.</p>{/if}
+      {/each}
+    {/if}
     <div class="grid">
       {#each ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'] as name (name)}<span class="head">{name}</span>{/each}
       {#each days as d (d)}
         {@const tasks = dueOn(app.state.cards, d)}
         {@const waiting = tasks.filter((t) => t.column !== 'done').length}
+        {@const ahead = repeatsOn(app.state.repeats, d, today).length}
         <button
           type="button"
           class="day num"
@@ -69,7 +149,7 @@
           class:today={d === today}
           class:selected={d === selected}
           class:over={d === over}
-          aria-label="{longDay(d)}{tasks.length ? `, ${tasks.length} görev` : ''}"
+          aria-label="{longDay(d)}{tasks.length + ahead ? `, ${tasks.length + ahead} görev` : ''}"
           aria-pressed={d === selected}
           onclick={() => select(d)}
           ondragover={(e) => {
@@ -81,7 +161,7 @@
           ondrop={(e) => drop(e, d)}
         >
           {Number(d.slice(8))}
-          {#if tasks.length > 0}<span class="dot" class:late={waiting > 0 && d < today} class:finished={waiting === 0} aria-hidden="true"></span>{/if}
+          {#if tasks.length + ahead > 0}<span class="dot" class:late={waiting > 0 && d < today} class:finished={waiting + ahead === 0} class:repeat={tasks.length === 0} aria-hidden="true"></span>{/if}
         </button>
       {/each}
     </div>
@@ -89,7 +169,7 @@
       <div class="agenda">
         <header>
           <span class="label">{longDay(selected)}</span>
-          <button type="button" class="nav" aria-label="Bu güne görev ekle" title="Görev ekle" onclick={() => ((adding = true), (draft = ''))}>+</button>
+          <button type="button" class="nav" aria-label="Bu güne görev ekle" title="Görev ekle" onclick={() => ((adding = true), (draft = ''), (every = null))}>+</button>
         </header>
         {#if adding}
           <input
@@ -110,6 +190,12 @@
             }}
             onblur={submit}
           />
+          <!-- mousedown engellenir: secim yaparken yazi alani odagi (ve yazilan) kaybolmasin. -->
+          <div class="every" role="group" aria-label="Tekrar">
+            {#each [null, ...EVERY] as option (option)}
+              <button type="button" class:on={every === option} aria-pressed={every === option} onmousedown={(e) => e.preventDefault()} onclick={() => (every = option)}>{option ? EVERY_NAMES[option] : 'Bir kez'}</button>
+            {/each}
+          </div>
         {/if}
         {#each list as c (c.id)}
           <div class="task" class:done={c.column === 'done'}>
@@ -121,17 +207,24 @@
               onclick={() => app.cards.move(c.id, c.column === 'done' ? (selected! > today ? 'next' : 'today') : 'done')}>{c.column === 'done' ? '✓' : ''}</button
             >
             <span class="text">{c.text}</span>
+            {#if c.repeatId && repeatById.has(c.repeatId)}{@render repeatLabel(c.repeatId)}{/if}
             <button type="button" class="nav" title="Tarihi kaldır" aria-label="{c.text}: tarihi kaldır" onclick={() => app.cards.setDue(c.id, null)}>×</button>
           </div>
-        {:else}
-          {#if !adding}<p class="empty">Görev yok.</p>{/if}
         {/each}
+        {#each repeating as r (r.id)}
+          <div class="task">
+            <span class="mark" aria-hidden="true">↻</span>
+            <span class="text">{r.text}</span>
+            {@render repeatLabel(r.id)}
+          </div>
+        {/each}
+        {#if list.length + repeating.length === 0 && !adding}<p class="empty">Görev yok.</p>{/if}
       </div>
     {:else if next.length > 0}
       <div class="agenda">
-        <span class="label">Yaklaşan</span>
-        {#each next as c (c.id)}
-          <button type="button" class="soon" onclick={() => select(c.due!)}><span class="text">{c.text}</span><span class="when">{c.due === today ? 'bugün' : shortDay(c.due!)}</span></button>
+        {#if size === 'l'}<span class="label">Yaklaşan</span>{/if}
+        {#each next as c (c.key)}
+          {@render soon({ day: c.due, label: c.text })}
         {/each}
       </div>
     {/if}
@@ -241,6 +334,39 @@
     margin-left: -2.5px;
     border-radius: 50%;
     background: var(--warn);
+  }
+  .dot.repeat {
+    box-sizing: border-box;
+    border: 1.5px solid var(--warn);
+    background: none;
+  }
+  .every {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .every button,
+  .repeat-label {
+    padding: 1px 8px;
+    border: 1px solid color-mix(in srgb, var(--text) 20%, transparent);
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .every .on {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .repeat-label:hover,
+  .repeat-label.sure {
+    border-color: var(--important);
+    color: var(--text);
+  }
+  .mark {
+    width: 18px;
+    color: var(--muted);
+    text-align: center;
   }
   .dot.late {
     background: var(--important);

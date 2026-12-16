@@ -39,19 +39,20 @@
         {#if showGraphs}<svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d={sparkPath(app.state.history.cpu, 100, 24)} /></svg>{/if}
       </div>
       {#if sys.gpu}
+        {@const wide = compact && layout === 'full'}
         <div class="stat" class:warn={gpuHot}>
           <span class="label">GPU</span>
           <span class="value num">
-            {#if compact}{sys.gpu.tempC === null ? `${Math.round(sys.gpu.load)}%` : `${Math.round(sys.gpu.tempC)}°C`}{:else}{Math.round(sys.gpu.load)}%{#if sys.gpu.tempC !== null}<span class="sub"> · {Math.round(sys.gpu.tempC)}°C</span>{/if}{/if}{#if gpuHot}<span> ▲</span>{/if}
+            {#if compact && !wide}{sys.gpu.tempC === null ? `${Math.round(sys.gpu.load)}%` : `${Math.round(sys.gpu.tempC)}°C`}{:else}{Math.round(sys.gpu.load)}%{#if sys.gpu.tempC !== null}<span class="sub"> · {Math.round(sys.gpu.tempC)}°C</span>{/if}{/if}{#if gpuHot}<span> ▲</span>{/if}
           </span>
-          {#if !compact && sys.gpu.vramTotalMb > 0}<span class="sub num">VRAM {gb(sys.gpu.vramUsedMb)} / {gb(sys.gpu.vramTotalMb)} GB</span>{/if}
+          {#if (!compact || wide) && sys.gpu.vramTotalMb > 0}<span class="sub num">VRAM {gb(sys.gpu.vramUsedMb)} / {gb(sys.gpu.vramTotalMb)} GB</span>{/if}
           {#if showGraphs}<svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d={sparkPath(app.state.history.gpu, 100, 24)} /></svg>{/if}
         </div>
       {/if}
       <div class="stat" class:warn={ramHigh}>
         <span class="label">RAM</span>
         <span class="value num">{ram}%{#if ramHigh}<span> ▲</span>{/if}</span>
-        {#if !compact}<span class="sub num">{gb(sys.ramUsedMb)} / {gb(sys.ramTotalMb)} GB</span>{/if}
+        {#if !compact || layout === 'full'}<span class="sub num">{gb(sys.ramUsedMb)} / {gb(sys.ramTotalMb)} GB</span>{/if}
         {#if showGraphs}<svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d={sparkPath(app.state.history.ram, 100, 24)} /></svg>{/if}
       </div>
     </div>
@@ -83,7 +84,8 @@
   }
   .compact .stats {
     display: flex;
-    gap: 14px;
+    flex-wrap: wrap;
+    gap: 4px 18px;
   }
   .stat {
     display: flex;

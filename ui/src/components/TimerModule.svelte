@@ -31,8 +31,10 @@
     {#if compact}
       <div class="row">
         <span class="label">Zamanlayıcı</span>
-        <button type="button" class="chip" onclick={app.timer.pomodoro}>25/5</button>
-        <button type="button" class="chip" onclick={() => app.timer.start(10)}>10 dk</button>
+        <button type="button" class="chip" title="Pomodoro" onclick={app.timer.pomodoro}>25/5</button>
+        {#each layout === 'full' ? PRESETS_MIN : [10] as m (m)}
+          <button type="button" class="chip num" onclick={() => app.timer.start(m)}>{m} dk</button>
+        {/each}
         <button type="button" class="chip" aria-expanded={customOpen} onclick={() => (customOpen = !customOpen)}>Özel</button>
       </div>
     {:else}

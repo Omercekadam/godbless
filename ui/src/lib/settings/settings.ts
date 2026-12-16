@@ -1,3 +1,4 @@
+import { sanitizeFrames, type Frame } from '../photos/frame'
 import { DEFAULT_THRESHOLDS, type Thresholds } from '../notifications/board'
 import { DEFAULT_SYSTEM_THRESHOLDS, type SystemThresholds } from '../system/system'
 import { SKELETON_IDS, type SkeletonId } from '../theme/types'
@@ -34,6 +35,8 @@ export type Settings = {
   // Fotograf karti: kac dakikada bir degissin (0: sabit) ve en son gosterilen.
   photoMinutes: number
   photoId: string
+  // Fotograf basina kartta gorunen yer.
+  photoFrames: Record<string, Frame>
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -58,6 +61,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoUpdate: true,
   photoMinutes: 15,
   photoId: '',
+  photoFrames: {},
 }
 
 
@@ -118,5 +122,6 @@ export function withDefaults(loaded: unknown): Settings {
     autoUpdate: flag(s.autoUpdate, d.autoUpdate),
     photoMinutes: [0, 1, 5, 15, 60].includes(s.photoMinutes as number) ? (s.photoMinutes as number) : d.photoMinutes,
     photoId: typeof s.photoId === 'string' ? s.photoId.slice(0, 24) : d.photoId,
+    photoFrames: sanitizeFrames(s.photoFrames),
   }
 }

@@ -222,9 +222,16 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
+  /* Dugmeler yazinin ustunde belirir; gizliyken yer kaplayip yaziyi daraltmaz. */
   .tools {
+    position: absolute;
+    top: 3px;
+    right: 4px;
     display: flex;
     gap: 2px;
+    padding: 1px 4px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--text) 10%, var(--bg));
     opacity: 0;
   }
   .card:hover .tools,

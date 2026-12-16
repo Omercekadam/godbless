@@ -69,7 +69,7 @@ describe('layout', () => {
     const moved = placeModule(p, 'clock', 0, 'notifications')
     expect(moved.modules[0]).toEqual({ id: 'clock', size: 'm', col: 0 })
     const strip = placeModule(p, 'clock', -1, 'notifications')
-    expect(strip.modules[0]).toEqual({ id: 'clock', size: 'm' })
+    expect(strip.modules[0]).toEqual({ id: 'clock', size: 'm', col: 1 })
   })
 
   test('layout toggle switches the active profile between strip and full', async () => {

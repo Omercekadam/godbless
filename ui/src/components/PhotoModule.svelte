@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { CENTER, frameStyle } from '../lib/photos/frame'
+  import PhotoFramer from './PhotoFramer.svelte'
   import type { ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
 
@@ -11,7 +13,12 @@
   const minutes = $derived(app.state.settings.photoMinutes)
   const index = $derived(Math.max(0, ids.indexOf(app.state.settings.photoId)))
   const id = $derived(ids[index] ?? null)
-  const url = $derived(app.state.photos.shown?.url ?? null)
+  const shown = $derived(app.state.photos.shown)
+  const url = $derived(shown?.url ?? null)
+  const frame = $derived((shown && app.state.settings.photoFrames[shown.id]) || CENTER)
+  const framing = $derived(app.state.photos.framing)
+  let width = $state(0)
+  let height = $state(0)
 
   $effect(() => {
     if (id) app.photos.load(id)
@@ -23,7 +30,7 @@
 
   // Elle gecince sure bastan baslar (id degisir, zamanlayici yeniden kurulur).
   $effect(() => {
-    if (!id || minutes === 0 || ids.length < 2) return
+    if (!id || minutes === 0 || ids.length < 2 || framing.length > 0) return
     const t = setTimeout(() => go(1), minutes * 60_000)
     return () => clearTimeout(t)
   })
@@ -32,12 +39,12 @@
   const label = (m: number) => (m === 0 ? 'Sabit' : `${m} dk`)
 </script>
 
-<section class="module" style:min-height={layout === 'strip' ? `${STRIP_HEIGHT[size]}px` : undefined}>
+<section class="module" bind:clientWidth={width} bind:clientHeight={height} style:min-height={layout === 'strip' ? `${STRIP_HEIGHT[size]}px` : undefined}>
   {#if ids.length === 0}
     <button type="button" class="empty" onclick={app.photos.pick}>Fotoğraf ekle…</button>
   {:else}
     {#key url}
-      {#if url}<img src={url} alt="" draggable="false" />{/if}
+      {#if url}<img src={url} alt="" draggable="false" style={frameStyle(frame)} />{/if}
     {/key}
     <div class="tools">
       {#if ids.length > 1}
@@ -46,11 +53,18 @@
         <button type="button" class="num" title="Değişme süresi" aria-label="Değişme süresi: {label(minutes)}" onclick={() => app.updateSettings({ photoMinutes: nextMinutes() })}>{label(minutes)}</button>
       {/if}
       <span class="space"></span>
+      <button type="button" aria-label="Fotoğrafı konumla" title="Konumla: kartta hangi kısmı görünsün" onclick={() => id && app.photos.frame(id)}>⛶</button>
       <button type="button" aria-label="Fotoğraf ekle" title="Fotoğraf ekle" onclick={app.photos.pick}>+</button>
       <button type="button" aria-label="Bu fotoğrafı karttan kaldır" title="Karttan kaldır (asıl dosya silinmez)" onclick={() => id && app.photos.remove(id)}>×</button>
     </div>
   {/if}
 </section>
+
+{#if shown && framing[0] === shown.id && height > 0}
+  {#key shown.id}
+    <PhotoFramer url={shown.url} box={width / height} {frame} left={framing.length - 1} onsave={(f) => app.photos.framed(shown.id, f)} oncancel={() => app.photos.framed(shown.id, null)} />
+  {/key}
+{/if}
 
 <style>
   .module {

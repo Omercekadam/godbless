@@ -86,7 +86,7 @@
   {/if}
 
   {#if items.length > 0}
-    <ul>
+    <ul class:pack={size === 's'}>
       {#each items as h (h.id)}
         {@const n = streak(h.days, today)}
         <li style:--c="var(--{h.color})">
@@ -195,6 +195,12 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+  /* S: genis kartta yan yana, bos yer kalmasin. */
+  .pack {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+    column-gap: 24px;
   }
   li {
     display: flex;

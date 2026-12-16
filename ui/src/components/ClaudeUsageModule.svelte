@@ -46,7 +46,7 @@
     <div class="line">
       <span class="label">Claude</span>
       {#each rows as r (r.label)}
-        {#if r.w}<span class="num" class:warn={pct(r.w) >= WARN}>{r.short} %{pct(r.w)}{#if pct(r.w) >= WARN}<span> ▲</span>{/if}</span>{/if}
+        {#if r.w}<span class="num" class:warn={pct(r.w) >= WARN}>{r.short} %{pct(r.w)}{#if pct(r.w) >= WARN}<span> ▲</span>{/if}</span>{#if layout === 'full'}<span class="muted">{resetText(r)}</span>{/if}{/if}
       {/each}
     </div>
   {:else}

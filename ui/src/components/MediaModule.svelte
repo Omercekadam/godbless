@@ -48,10 +48,13 @@
     <p class="empty">Çalan bir şey yok</p>
   {:else if isCompact(layout, size)}
     <div class="strip">
+      {#if art}<img class="thumb" src={art} alt="" />{/if}
       <button type="button" class="title" onclick={() => app.focusApp(current.sessionId)}>{label}</button>
+      {#if layout === 'full'}<button type="button" class="control" aria-label="Önceki" onclick={() => app.mediaCommand('previous', current.sessionId)}>⏮</button>{/if}
       <button type="button" class="control" aria-label="Oynat/duraklat" onclick={toggle}>
         {current.status === 'playing' ? '❚❚' : '▶'}
       </button>
+      {#if layout === 'full'}<button type="button" class="control" aria-label="Sonraki" onclick={() => app.mediaCommand('next', current.sessionId)}>⏭</button>{/if}
     </div>
   {:else}
     <div class="full-body">
@@ -101,6 +104,13 @@
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+  .thumb {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    object-fit: cover;
   }
   .title {
     min-width: 0;
