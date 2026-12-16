@@ -241,7 +241,8 @@
     white-space: nowrap;
   }
   .due.late {
-    color: var(--important);
+    color: color-mix(in srgb, var(--important) 65%, var(--text));
+    font-weight: 600;
   }
   .date {
     position: relative;

@@ -28,8 +28,9 @@
     // Yeni durum geldi: yerel ilerletme o andan baslar.
     void current?.positionMs
     void current?.status
-    receivedAt = Date.now()
-    tickNow = receivedAt
+    const now = Date.now() // receivedAt geri okunmaz: efekt kendini tetiklerdi
+    receivedAt = now
+    tickNow = now
   })
 
   $effect(() => {
