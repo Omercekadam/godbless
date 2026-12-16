@@ -28,6 +28,10 @@ internal static class Program
             .OnBeforeUninstallFastCallback(_ => Installation.CleanUp())
             .Run();
 
+        // Panelden acilan uygulamalar calisma klasorunu devralir; kurulum klasoru olsaydi onlar acikken
+        // guncelleme o klasoru degistiremezdi.
+        Environment.CurrentDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
         _restarted = args.Contains(RestartedFlag);
         var updated = args.Contains(VelopackFeed.UpdatedFlag);
         using var mutex = new Mutex(initiallyOwned: true, @"Local\godbless", out var created);
@@ -60,7 +64,7 @@ internal static class Program
 
         _host = new AppHost(feed);
         Application.Run(_host);
-        if (_host.ApplyUpdateOnExit) feed.ApplyAfterExit();
+        if (_host.ApplyUpdateOnExit) feed.ApplyAfterExit(_host.Log.Warn);
         return 0;
     }
 

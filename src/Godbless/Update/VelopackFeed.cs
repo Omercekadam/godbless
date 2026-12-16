@@ -32,14 +32,35 @@ internal sealed class VelopackFeed : IUpdateFeed
     // Onceki calismada inmis guncelleme varsa kurup yeniden baslatir; bu surec o anda kapanir.
     public void ApplyPendingAtStartup()
     {
-        if (Supported && _manager.UpdatePendingRestart is { } pending) _manager.ApplyUpdatesAndRestart(pending, [UpdatedFlag]);
+        try
+        {
+            if (Supported && _manager.UpdatePendingRestart is { } pending) _manager.ApplyUpdatesAndRestart(pending, [UpdatedFlag]);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Kurulamadi: eldeki surumle acilir, guncelleme sonraki denetimde yine bulunur.
+        }
     }
 
-    // Panel duzgunce kapandiktan sonra cagrilir: surec bitince kurulur ve panel yeniden acilir.
-    public void ApplyAfterExit()
+    // Panel duzgunce kapandiktan sonra cagrilir: surec bitince kurulur ve panel yeniden acilir. Kurulum
+    // baslatilamazsa (paket silinmis, guncelleyici calismiyor) ayni surum yeniden acilir; panel kapali kalmaz.
+    public void ApplyAfterExit(Action<string> warn)
     {
-        if (Supported && _manager.UpdatePendingRestart is { } pending)
-            _manager.WaitExitThenApplyUpdates(pending, silent: false, restart: true, [UpdatedFlag]);
+        try
+        {
+            if (Supported && _manager.UpdatePendingRestart is { } pending)
+            {
+                _manager.WaitExitThenApplyUpdates(pending, silent: false, restart: true, [UpdatedFlag]);
+                return;
+            }
+            warn("Guncelleme kurulamadi (paket yok)");
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            warn($"Guncelleme kurulamadi ({ex.GetType().Name})");
+        }
+        if (Environment.ProcessPath is { } exe)
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, UpdatedFlag) { UseShellExecute = false })?.Dispose();
     }
 
     private static IUpdateSource Source()

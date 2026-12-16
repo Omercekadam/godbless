@@ -1,6 +1,7 @@
 # godbless derleme betigi: arayuz (lint, test, build) + C# (test, publish).
 # Herhangi bir adim basarisiz olursa betik durur ve sifirdan farkli kodla cikar.
 # Kullanim: ./build.ps1        (cikti: publish\godbless.exe + publish\wwwroot)
+param([string]$Output = 'publish')
 
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
@@ -20,9 +21,9 @@ Step 'Arayuz lint' { npm --prefix ui run lint }
 Step 'Arayuz testleri' { npm --prefix ui run test }
 Step 'Arayuz derlemesi' { npm --prefix ui run build }
 Step 'C# testleri' { dotnet test godbless.sln --nologo }
-Step 'Yayin (Release, win-x64)' { dotnet publish src/Godbless -c Release -r win-x64 --self-contained false -o publish --nologo }
+Step 'Yayin (Release, win-x64)' { dotnet publish src/Godbless -c Release -r win-x64 --self-contained false -o $Output --nologo }
 
-foreach ($f in 'publish\godbless.exe', 'publish\wwwroot\index.html') {
+foreach ($f in "$Output\godbless.exe", "$Output\wwwroot\index.html") {
     if (-not (Test-Path -LiteralPath $f)) {
         Write-Host "BASARISIZ: $f yok" -ForegroundColor Red
         exit 1
@@ -30,4 +31,4 @@ foreach ($f in 'publish\godbless.exe', 'publish\wwwroot\index.html') {
 }
 
 Write-Host ""
-Write-Host "Tamam: publish\godbless.exe hazir." -ForegroundColor Green
+Write-Host "Tamam: $Output\godbless.exe hazir." -ForegroundColor Green
