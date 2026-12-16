@@ -16,6 +16,9 @@
   // Hava durumu: sehir ayarliysa 30 dk'da bir Open-Meteo'dan (hata olursa son deger kalir).
   const city = $derived(app.state.settings.weatherCity)
   let weather = $state<Weather | null>(null)
+  // Ayrintilar (ruzgar, nem, gunlerin yagis ve ruzgari; seritte gunlerin kendisi) tiklayinca acilir, kaydedilmez.
+  let open = $state(false)
+  const STRONG_WIND = 40
   $effect(() => {
     const c = city
     weather = null
@@ -31,29 +34,66 @@
   })
 </script>
 
-<section class="module" class:inline={layout === 'strip' && size === 's'}>
-  <div class="when">
-    <span class="time num">{time.format(date)}</span>
-    {#if showDate}<span class="date">{weekday.format(date)}, {dayMonth.format(date)}</span>{/if}
+<section class="module">
+  <div class="head" class:inline={layout === 'strip' && size === 's'}>
+    <div class="when">
+      <span class="time num">{time.format(date)}</span>
+      {#if showDate}<span class="date">{weekday.format(date)}, {dayMonth.format(date)}</span>{/if}
+    </div>
+    {#if weather}
+      <button
+        type="button"
+        class="weather"
+        title="{weather.place} · {weather.label}"
+        aria-label="Hava ayrıntıları: {weather.label}, {weather.temp}°"
+        aria-expanded={open}
+        onclick={() => (open = !open)}
+      >
+        <span class="now num"><span aria-hidden="true">{weather.icon}</span> {weather.temp}°</span>
+        {#if showDate}
+          <span class="sub">Hissedilen {weather.feels}° · {weather.hi}° / {weather.lo}°</span>
+          {#if weather.rain}<span class="rain">Yağmur {weather.rain.hour}'te %{weather.rain.prob}</span>{/if}
+        {/if}
+      </button>
+    {/if}
   </div>
   {#if weather}
-    <div class="weather" title="{weather.place} · {weather.label}">
-      <span class="now num"><span aria-hidden="true">{weather.icon}</span> {weather.temp}°</span>
-      {#if showDate}
-        <span class="sub">Hissedilen {weather.feels}° · {weather.hi}° / {weather.lo}°</span>
-        {#if weather.rain}<span class="rain">Yağmur {weather.rain.hour}'te %{weather.rain.prob}</span>{/if}
-      {/if}
-    </div>
+    {#if (weather.wind && (open || weather.wind.kmh >= STRONG_WIND)) || (open && weather.humidity !== null)}
+      <p class="extra" class:strong={!!weather.wind && weather.wind.kmh >= STRONG_WIND}>
+        {#if weather.wind}<span>Rüzgâr {weather.wind.kmh} km/sa {weather.wind.dir}</span>{/if}
+        {#if open && weather.humidity !== null}<span>Nem %{weather.humidity}</span>{/if}
+      </p>
+    {/if}
+    {#if weather.days.length > 0 && (open || layout === 'full')}
+      <ul class="days">
+        {#each weather.days as d (d.name)}
+          <li title={d.label}>
+            <span class="sub">{d.name}</span>
+            <span class="icon" aria-hidden="true">{d.icon}</span>
+            <span class="num">{d.hi}° <span class="sub">{d.lo}°</span></span>
+            {#if open}
+              {#if d.rain !== null}<span class="rain" title="Yağış ihtimali">%{d.rain}</span>{/if}
+              {#if d.wind !== null}<span class="sub" title="En yüksek rüzgâr">{d.wind} km/sa</span>{/if}
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
   {/if}
 </section>
 
 <style>
   .module {
     display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .head {
+    display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    padding: 8px 10px;
   }
   .when {
     display: flex;
@@ -70,7 +110,47 @@
     flex-direction: column;
     align-items: flex-end;
     gap: 2px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
     text-align: right;
+    text-shadow: inherit;
+    cursor: pointer;
+  }
+  .extra {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .extra.strong {
+    color: var(--accent);
+  }
+  .days {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .days li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .icon {
+    font-size: 18px;
+    line-height: 1.2;
   }
   .now {
     font-size: 20px;

@@ -9,7 +9,13 @@ export type Weather = {
   icon: string
   label: string
   rain: { hour: string; prob: number } | null
+  wind: { kmh: number; dir: string } | null
+  humidity: number | null
+  // Yarindan baslayan en fazla 5 gun.
+  days: WeatherDay[]
 }
+
+export type WeatherDay = { name: string; icon: string; label: string; hi: number; lo: number; rain: number | null; wind: number | null }
 
 export function describe(code: number): { icon: string; label: string } {
   if (code === 0) return { icon: '☀️', label: 'Açık' }
@@ -21,10 +27,55 @@ export function describe(code: number): { icon: string; label: string } {
   return { icon: '⛈️', label: 'Fırtınalı' }
 }
 
+const DIRECTIONS = ['kuzey', 'kuzeydoğu', 'doğu', 'güneydoğu', 'güney', 'güneybatı', 'batı', 'kuzeybatı']
+// Ruzgarin estigi yon.
+export const compass = (deg: number) => DIRECTIONS[Math.round(deg / 45) % 8]
+
+type Maybe = number | null | undefined
+const round = (v: Maybe) => (typeof v === 'number' ? Math.round(v) : null)
+
+// Sonradan eklenen alanlar istege bagli: gelmeyen alan yalnizca kendi satirini gizler.
 type Forecast = {
-  current: { temperature_2m: number; apparent_temperature: number; weather_code: number }
+  current: {
+    temperature_2m: number
+    apparent_temperature: number
+    weather_code: number
+    wind_speed_10m?: Maybe
+    wind_direction_10m?: Maybe
+    relative_humidity_2m?: Maybe
+  }
   hourly: { time: string[]; precipitation_probability: (number | null)[] }
-  daily: { temperature_2m_max: number[]; temperature_2m_min: number[] }
+  daily: {
+    time?: string[]
+    temperature_2m_max: Maybe[]
+    temperature_2m_min: Maybe[]
+    weather_code?: Maybe[]
+    precipitation_probability_max?: Maybe[]
+    wind_speed_10m_max?: Maybe[]
+  }
+}
+
+const shortDay = new Intl.DateTimeFormat('tr-TR', { weekday: 'short', timeZone: 'UTC' })
+
+function nextDays(d: Forecast['daily'], today: string): WeatherDay[] {
+  return (d.time ?? [])
+    .flatMap((date, i): WeatherDay[] => {
+      const hi = round(d.temperature_2m_max[i])
+      const lo = round(d.temperature_2m_min[i])
+      if (date <= today || hi === null || lo === null) return []
+      const code = d.weather_code?.[i]
+      return [
+        {
+          name: shortDay.format(new Date(`${date}T00:00:00Z`)),
+          ...(typeof code === 'number' ? describe(code) : { icon: '', label: '' }),
+          hi,
+          lo,
+          rain: round(d.precipitation_probability_max?.[i]),
+          wind: round(d.wind_speed_10m_max?.[i]),
+        },
+      ]
+    })
+    .slice(0, 5)
 }
 
 // nowLocal: konumun yerel saatiyle "YYYY-MM-DDTHH:mm" (Open-Meteo timezone=auto ile ayni bicim).
@@ -41,14 +92,19 @@ export function summarize(f: Forecast, place: string, nowLocal: string): Weather
       }
     }
   const r = Math.round
+  const kmh = round(f.current.wind_speed_10m)
+  const deg = f.current.wind_direction_10m
   return {
     place,
     temp: r(f.current.temperature_2m),
     feels: r(f.current.apparent_temperature),
-    hi: r(f.daily.temperature_2m_max[0]),
-    lo: r(f.daily.temperature_2m_min[0]),
+    hi: r(f.daily.temperature_2m_max[0] ?? f.current.temperature_2m),
+    lo: r(f.daily.temperature_2m_min[0] ?? f.current.temperature_2m),
     ...describe(f.current.weather_code),
     rain,
+    wind: kmh !== null && typeof deg === 'number' ? { kmh, dir: compass(deg) } : null,
+    humidity: round(f.current.relative_humidity_2m),
+    days: nextDays(f.daily, nowLocal.slice(0, 10)),
   }
 }
 
@@ -63,7 +119,7 @@ export async function fetchWeather(city: string, now = new Date()): Promise<Weat
     geo = { lat: hit.latitude, lon: hit.longitude, name: hit.name, tz: hit.timezone }
     cache.set(city, geo)
   }
-  const q = `latitude=${geo.lat}&longitude=${geo.lon}&current=temperature_2m,apparent_temperature,weather_code&hourly=precipitation_probability&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2`
+  const q = `latitude=${geo.lat}&longitude=${geo.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,relative_humidity_2m&hourly=precipitation_probability&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=6`
   const f = (await (await fetch(`https://api.open-meteo.com/v1/forecast?${q}`)).json()) as Forecast
   const local = new Intl.DateTimeFormat('sv-SE', { timeZone: geo.tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
     .format(now)
