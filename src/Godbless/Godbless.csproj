@@ -10,7 +10,16 @@
     <AssemblyName>godbless</AssemblyName>
     <RootNamespace>Godbless</RootNamespace>
     <ApplicationIcon>Assets\godbless.ico</ApplicationIcon>
+    <Version>1.1.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
+  <!-- Yalnizca guncelleme denemesi: -p:LocalUpdateDir=... verilirse GitHub yerine o klasore bakilir. Yayinda verilmez. -->
+  <PropertyGroup Condition="'$(LocalUpdateDir)' != ''">
+    <DefineConstants>$(DefineConstants);LOCAL_UPDATES</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(LocalUpdateDir)' != ''">
+    <AssemblyMetadata Include="LocalUpdateDir" Value="$(LocalUpdateDir)" />
+  </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="Assets\godbless.ico" LogicalName="godbless.ico" />

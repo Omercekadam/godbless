@@ -15,6 +15,7 @@ using Godbless.Core.Notifications;
 using Godbless.Core.Shell;
 using Godbless.Notifications;
 using Godbless.Core.Store;
+using Godbless.Core.Update;
 using Godbless.Shell;
 using Godbless.Shortcuts;
 
@@ -23,7 +24,7 @@ namespace Godbless;
 // Uygulamanin baglanti noktasi: kayit, depo, kopru ve pencere burada kurulur; adaptorler buraya baglanir.
 internal sealed class AppHost : ApplicationContext
 {
-    public AppHost()
+    public AppHost(IUpdateFeed feed)
     {
         var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "godbless");
         Log = new RollingLog(Path.Combine(root, "logs"));
@@ -287,6 +288,18 @@ internal sealed class AppHost : ApplicationContext
             return Task.CompletedTask;
         });
 
+        _update = new UpdateFlow(feed, e => Events.Send("update.state", e), Log.Warn, DateTimeOffset.Now);
+        UiReady += _update.Resend;
+        Router.Register<UpdateSetAutoCommand>("update.setAuto", c => Done(() => _update.Auto = c.On));
+        Router.Register<UpdateCheckCommand>("update.check", c => Done(() => _ = _update.CheckAsync(DateTimeOffset.Now)));
+        Router.Register<UpdateApplyCommand>("update.apply", _ => Done(() =>
+        {
+            if (!_update.CanApply) return;
+            // Normal cikis yolu: arayuz bekleyen kayitlari yazar; kurulum surec bitince baslar (Program.Main).
+            ApplyUpdateOnExit = true;
+            RequestExit();
+        }));
+
         _tray = new TrayMenu(
             onAction: (action, id) => Events.Send("tray.action", new TrayActionEvent(action, id)),
             onBringToFront: Shell.BringToFrontNoActivate,
@@ -373,6 +386,11 @@ internal sealed class AppHost : ApplicationContext
         if (_switches.Finish() is { } next && next != _browserMode) StartGpuSwitch(next);
     }
 
+    private readonly UpdateFlow _update;
+
+    // Kullanici "Guncelleme hazir"a basti: panel kapaninca kurulacak.
+    public bool ApplyUpdateOnExit { get; private set; }
+
     private readonly System.Windows.Forms.Timer _shellTimer = new() { Interval = 1000 };
     private readonly PerfModeApplier _perfApplier;
     private readonly AppLauncher _launcher;
@@ -413,6 +431,7 @@ internal sealed class AppHost : ApplicationContext
 
     private void PollShell()
     {
+        _ = _update.TickAsync(DateTimeOffset.Now, _appliedMode == PerfMode.Game);
         // Oyun modunda Chromium'un geri aldigi oncelikleri 5 sn'de bir yeniden dusur.
         if (_reassert.Due(DateTimeOffset.Now, _appliedMode)) _perfApplier.Reassert();
         // Serit en ustte kalmali, ekrani kaplayan tam ekran pencere varken de arkasina gecmeli (ZOrderPolicy).
