@@ -172,7 +172,7 @@ Kod hazır ve commit'li (0c2f6df): kısık seste vuruşlar bulunur; 8 sn ses gel
 7. **Hava:** iki düzende de 5 gün ve ayrıntı doğru görünür; eksik alanlı cevapta kart bozulmaz.
 8. Tüm arayüz ve C# testleri geçer.
 
-Kurulum denemeleri bu bilgisayarda, `%AppData%\godbless` yedeklendikten sonra yapılır. Güncelleme denemesi GitHub'a hiçbir şey yüklemeden, yerel klasörden güncellenen özel bir deneme derlemesiyle yapılır. Bu seçenek yayınlanan derlemede bulunmaz.
+Kurulum denemeleri bu bilgisayarda, `%AppData%\godbless` yedeklendikten sonra yapılır. Güncelleme denemesi GitHub'a hiçbir şey yüklemeden, yerel klasörden güncellenen özel bir deneme derlemesiyle yapılır. Bu seçenek yayınlanan derlemede bulunmaz. Setup ve panel bu denemelerde Claude oturumundan değil, Gezgin'den açılır: Claude paketli bir uygulama olduğu için onun başlattığı süreçler `%AppData%` yı ayrı bir kopyada görür ve sonuç yanıltıcı olur.
 
 ## Uygulayıcıya kalanlar
 
