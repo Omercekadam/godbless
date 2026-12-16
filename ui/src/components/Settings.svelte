@@ -202,6 +202,10 @@
       <input type="text" maxlength="60" placeholder="ör. İstanbul" value={s.weatherCity} use:keyboardFocus={app.keyboard} onchange={(e) => app.updateSettings({ weatherCity: e.currentTarget.value.trim() })} />
     </label>
     <label class="check">
+      <input type="checkbox" checked={s.specialDays} onchange={(e) => app.updateSettings({ specialDays: e.currentTarget.checked })} />
+      <span>Takvimde resmî tatiller ve özel günler</span>
+    </label>
+    <label class="check">
       <input type="checkbox" checked={s.timerSound} onchange={(e) => app.updateSettings({ timerSound: e.currentTarget.checked })} />
       <span>Zamanlayıcı bitince kısa ses</span>
     </label>

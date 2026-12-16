@@ -34,7 +34,7 @@ WhatsApp, Discord ve diğer uygulamaların Windows bildirimlerini bir akış ola
 | ⚡ **Kısayollar** | Uygulama, klasör, site, betik, hazır eylemler (kilitle, ekranı kapat, mikrofonu kapat) ve tek tıkla açılan gruplar. |
 | 📝 **Notlar, görevler, zamanlayıcı** | Renkli not duvarı, Bugün/Sırada/Bitti panosu (görevlere tarih verilebilir), pomodoro. |
 | 🔥 **Günlük takip** | Her gün işaretlediğin alışkanlıklar ve zincirin uzunluğu; tıklayınca GitHub tarzı 26 haftalık grafik. |
-| 📅 **Takvim** | Ay görünümü; tarihli görevler gününde nokta olarak görünür, günü gelen "Sırada" görevi "Bugün"e geçer. Her hafta / ay / yıl tekrarlanan görevler (kira, doğum günü) ve gün araması. |
+| 📅 **Takvim** | Ay görünümü; tarihli görevler gününde nokta olarak görünür, günü gelen "Sırada" görevi "Bugün"e geçer. Her hafta / ay / yıl tekrarlanan görevler (kira, doğum günü), resmî tatiller ve özel günler (yılbaşı, bayramlar, kandiller, anneler günü), gün araması. |
 | 🖼️ **Fotoğraf** | Seçtiğin fotoğraflar sırayla geçer (1/5/15/60 dk ya da sabit); kartta hangi kısmın görüneceğini sen seçersin. |
 | 🎮 **Oyun modu** | Tek tıkla şeride iner, ekran kartını oyuna bırakır, arka plan işlerini kısar. |
 | 🎨 **Temalar** | Sakin, CarPlay ve Cam (kendi arka plan görselinle, saydamlığı ayarlanır) iskeletleri; 8 renkli tema editörü. |
@@ -105,7 +105,8 @@ Düzenleme modunda her kartın köşesindeki harf boyutunu değiştirir: **S** k
 
 - Görev kartındaki takvim simgesiyle tarih ver ya da kartı takvimdeki bir güne sürükle. Takvimde bir güne tıklayınca o günün görevleri açılır, oradan yeni görev de eklenir.
 - Tekrarlanan görev: günü seç, `+`, adını yaz, "Her ay" ya da "Her yıl"a bas, Enter. Günü gelince kendiliğinden "Bugün"e düşer; panel o gün kapalıysa sonraki açılışta düşer.
-- Takvimdeki arama `18`, `31 temmuz`, `cuma`, `yarın` gibi günleri ve görev adlarını bulur.
+- Takvimdeki arama `18`, `31 temmuz`, `cuma`, `yarın` gibi günleri, görev adlarını ve `anneler günü` gibi özel günleri bulur.
+- Resmî tatiller kırmızı, özel günler vurgu renginde yazılır; Ayarlar'dan kapatılabilir. Dini günler Diyanet takvimine göre 2030'a kadar hazırdır.
 - Günlük takipte son 7 gün işaretlenebilir. Bugünü henüz işaretlememek zinciri bozmaz; gün boş geçerse zincir sıfırlanır.
 
 ### Oyun modu

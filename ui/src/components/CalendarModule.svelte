@@ -4,6 +4,7 @@
   import { addDays, addMonths, dayKey, longDay, monthGrid, shortDay, toDate, weekdayIndex, type DayKey } from '../lib/calendar/days'
   import { EVERY, EVERY_NAMES, nextOn, repeatsOn, type Every } from '../lib/calendar/repeats'
   import { searchCalendar, type Hit } from '../lib/calendar/search'
+  import { nextSpecials, specialsOn, specialsWithin, type Special } from '../lib/calendar/special'
   import { CARD_DRAG, dueOn, MAX_TEXT, upcoming } from '../lib/cards/cards'
   import type { ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
@@ -33,6 +34,8 @@
   const days = $derived(week ? Array.from({ length: 7 }, (_, i) => addDays(shown, i - weekdayIndex(shown))) : monthGrid(month))
   const tomorrow = $derived(addDays(today, 1))
   const repeatById = $derived(new Map(app.state.repeats.items.map((r) => [r.id, r])))
+  const special = $derived(app.state.settings.specialDays)
+  const specialOf = (d: DayKey): Special[] => (special ? specialsOn(d) : [])
   // Yaklasanlar: tarihli gorevler + her tekrarin yarindan sonraki ilk gunu. S ve M'de yalnizca yarinkiler yazilir.
   const coming = $derived(
     [
@@ -40,7 +43,13 @@
       ...app.state.repeats.items.map((r) => ({ key: r.id, text: r.text, due: nextOn(r, tomorrow) })),
     ].sort((a, b) => a.due.localeCompare(b.due)),
   )
-  const next = $derived(size === 'l' ? coming.slice(0, 6) : coming.filter((c) => c.due === tomorrow).slice(0, 3))
+  // Ozel gunler: S ve M'de bugun ve yarin, L'de iki hafta.
+  const near = $derived(special ? specialsWithin(today, size === 'l' ? 14 : 2).map((s) => ({ key: s.due + s.text, ...s })) : [])
+  const next = $derived(
+    [...near, ...(size === 'l' ? coming : coming.filter((c) => c.due === tomorrow))]
+      .sort((a, b) => a.due.localeCompare(b.due))
+      .slice(0, size === 'l' ? 6 : 3),
+  )
   const whenText = (d: DayKey) => (d === today ? 'bugün' : d === tomorrow ? 'yarın' : shortDay(d))
   const go = (step: number) => (anchor = week ? addDays(shown, step * 7) : `${addMonths(month, step)}-01`)
   const list = $derived(selected ? dueOn(app.state.cards, selected) : [])
@@ -50,6 +59,7 @@
       ? searchCalendar(query, today, [
           ...app.state.cards.items.filter((c) => c.due && !c.archived).map((c) => ({ text: c.text, due: c.due! })),
           ...app.state.repeats.items.map((r) => ({ text: r.text, due: nextOn(r, tomorrow) })),
+          ...(special ? nextSpecials(today) : []),
         ])
       : [],
   )
@@ -120,7 +130,7 @@
         class="input"
         type="text"
         maxlength="60"
-        placeholder="18, 31 temmuz, cuma, kira…"
+        placeholder="18, 31 temmuz, kira, anneler günü…"
         aria-label="Gün ya da görev ara"
         use:autoFocus
         use:keyboardFocus={app.keyboard}
@@ -142,14 +152,18 @@
         {@const tasks = dueOn(app.state.cards, d)}
         {@const waiting = tasks.filter((t) => t.column !== 'done').length}
         {@const ahead = repeatsOn(app.state.repeats, d, today).length}
+        {@const marks = specialOf(d)}
         <button
           type="button"
           class="day num"
           class:other={d.slice(0, 7) !== month}
           class:today={d === today}
           class:selected={d === selected}
+          class:holiday={marks.some((m) => m.off)}
+          class:special={marks.length > 0 && !marks[0].off}
+          title={marks.map((m) => m.name).join(' · ') || undefined}
           class:over={d === over}
-          aria-label="{longDay(d)}{tasks.length + ahead ? `, ${tasks.length + ahead} görev` : ''}"
+          aria-label="{[longDay(d), ...marks.map((m) => m.name)].join(', ')}{tasks.length + ahead ? `, ${tasks.length + ahead} görev` : ''}"
           aria-pressed={d === selected}
           onclick={() => select(d)}
           ondragover={(e) => {
@@ -197,6 +211,13 @@
             {/each}
           </div>
         {/if}
+        {#each specialOf(selected) as s (s.name)}
+          <div class="task">
+            <span class="mark star" class:off={s.off} aria-hidden="true">★</span>
+            <span class="text">{s.name}</span>
+            {#if s.off}<span class="off-label">{s.off === 'full' ? 'resmî tatil' : 'öğleden sonra tatil'}</span>{/if}
+          </div>
+        {/each}
         {#each list as c (c.id)}
           <div class="task" class:done={c.column === 'done'}>
             <button
@@ -218,7 +239,7 @@
             {@render repeatLabel(r.id)}
           </div>
         {/each}
-        {#if list.length + repeating.length === 0 && !adding}<p class="empty">Görev yok.</p>{/if}
+        {#if list.length + repeating.length + specialOf(selected).length === 0 && !adding}<p class="empty">Görev yok.</p>{/if}
       </div>
     {:else if next.length > 0}
       <div class="agenda">
@@ -316,6 +337,16 @@
   .day.other {
     opacity: 0.4;
   }
+  .day.special {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  /* Koyu zemin: kirmizi rakam, kirmizi bir arka plan gorselinin ustunde de okunsun. */
+  .day.holiday {
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    color: var(--important);
+    font-weight: 700;
+  }
   .day.today {
     background: var(--accent);
     color: #101318;
@@ -367,6 +398,17 @@
     width: 18px;
     color: var(--muted);
     text-align: center;
+  }
+  .star {
+    color: var(--accent);
+  }
+  .star.off {
+    color: var(--important);
+  }
+  .off-label {
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
   }
   .dot.late {
     background: var(--important);

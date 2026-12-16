@@ -69,6 +69,21 @@ describe('takvim', () => {
   })
 })
 
+test('special_days_are_shown_by_default_and_can_be_turned_off', async () => {
+  vi.setSystemTime(new Date('2026-12-31T12:00:00'))
+  const { app } = await started()
+  const view = render(CalendarModule, { app, size: 'm', layout: 'full' })
+  // Bugun ve yarin, gun secilmeden de yazar.
+  expect([...view.container.querySelectorAll('.soon .text')].map((e) => e.textContent)).toEqual(['Yılbaşı gecesi', 'Yılbaşı'])
+  await fireEvent.click(view.getByLabelText('1 Ocak Cuma, Yılbaşı'))
+  expect(view.getByText('resmî tatil')).toBeTruthy()
+  expect(view.queryByText('Görev yok.')).toBeNull()
+  app.updateSettings({ specialDays: false })
+  flushSync()
+  expect(view.getByLabelText('1 Ocak Cuma')).toBeTruthy()
+  expect(view.getByText('Görev yok.')).toBeTruthy()
+})
+
 describe('fotograf konumlama', () => {
   const [A, B, C] = ['a', 'b', 'c'].map((c) => c.repeat(24))
 
