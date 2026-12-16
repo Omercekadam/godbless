@@ -1,6 +1,6 @@
 # godbless v1.1: kurulum, otomatik güncelleme, cam saydamlığı, 5 günlük hava (tasarım)
 
-Tarih: 2026-12-16. Durum: kullanıcı onayı bekliyor.
+Tarih: 2026-12-16. Durum: onaylandı (2026-12-16).
 
 ## Amaç ve neden
 
