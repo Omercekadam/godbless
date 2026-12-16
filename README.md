@@ -26,12 +26,16 @@ WhatsApp, Discord ve diğer uygulamaların Windows bildirimlerini bir akış ola
 | 💬 **Bildirim panosu** | Mesajlar sohbet başına tek kart olur ve cevaplayana kadar durur. Bekleme süresi renkle yaşlanır; sabitleme, susturma, erteleme, gizli mod. Adın geçen mesaj en üste çıkar. |
 | 🎵 **Medya ve şarkı sözleri** | Çalan parça ve kontroller. Sözler şarkıyla senkron akar ([LRCLIB](https://lrclib.net)). |
 | ✨ **Söz kartında ışık** | Kartın çevresinde albüm kapağı renklerinde, müziğin gerçek vuruşuyla atan bir hale. Sakin bölümde kısık, nakaratta parlak. |
+| 🎚️ **Ses spektrumu** | Çalan müziğin frekansları, albüm kapağı renklerinde ince çubuklar olarak akar. Oyun modunda durur. |
 | 🌤️ **Saat ve hava durumu** | Saat, tarih; sıcaklık, hissedilen, sıradaki yağmur ve 5 günlük tahmin. Tıklayınca rüzgâr, nem ve günlerin yağış ihtimali ([Open-Meteo](https://open-meteo.com), anahtarsız). |
 | 🖥️ **Sistem ve ağ** | CPU, GPU (NVIDIA: yük, sıcaklık, VRAM), RAM; modem ve internet ping'i, indirme/yükleme. Eşik aşılınca uyarı. |
 | 🤖 **Claude Code** | Cevap ya da izin bekleyen oturumlar en üstte; 5 saatlik ve haftalık kullanım limitin. |
 | 🔊 **Ses** | Çıkış cihazı değiştirme, çıkış/mikrofon sesi ve uygulama bazında ses. |
 | ⚡ **Kısayollar** | Uygulama, klasör, site, betik, hazır eylemler (kilitle, ekranı kapat, mikrofonu kapat) ve tek tıkla açılan gruplar. |
-| 📝 **Notlar, görevler, zamanlayıcı** | Renkli not duvarı, Bugün/Sırada/Bitti panosu, pomodoro. |
+| 📝 **Notlar, görevler, zamanlayıcı** | Renkli not duvarı, Bugün/Sırada/Bitti panosu (görevlere tarih verilebilir), pomodoro. |
+| 🔥 **Günlük takip** | Her gün işaretlediğin alışkanlıklar ve zincirin uzunluğu; tıklayınca GitHub tarzı 26 haftalık grafik. |
+| 📅 **Takvim** | Ay görünümü; tarihli görevler gününde nokta olarak görünür, günü gelen "Sırada" görevi "Bugün"e geçer. |
+| 🖼️ **Fotoğraf** | Seçtiğin fotoğraflar sırayla geçer (1/5/15/60 dk ya da sabit). |
 | 🎮 **Oyun modu** | Tek tıkla şeride iner, ekran kartını oyuna bırakır, arka plan işlerini kısar. |
 | 🎨 **Temalar** | Sakin, CarPlay ve Cam (kendi arka plan görselinle, saydamlığı ayarlanır) iskeletleri; 8 renkli tema editörü. |
 
@@ -73,6 +77,7 @@ Windows Ayarlar → Uygulamalar → godbless → Kaldır. Ayarların ve notları
 - **Hava durumu:** Ayarlar → Sistem ve zamanlayıcı → "Hava durumu şehri" (yazıp Enter).
 - **Tema:** Ayarlar → Tema. Cam temasında "Arka plan görseli seç…" ile kendi görselin.
 - **Söz kartında ışık:** Ayarlar → Tema (varsayılan açık).
+- **Fotoğraf kartı:** Ayarlar → Profiller → Modüller → "Fotoğraf", sonra kartta "Fotoğraf ekle…".
 
 ## Kullanım
 
@@ -91,6 +96,11 @@ Windows Ayarlar → Uygulamalar → godbless → Kaldır. Ayarların ve notları
 - Karta tıklayınca uygulama öne gelir ve kart düşer.
 - Sağ tık: sabitle / normal / sessiz, erteleme, "Göreve çevir".
 - Kart, uygulamada cevap verince ya da bildirim temizlenince kendiliğinden düşer.
+
+### Görevler, takvim ve günlük takip
+
+- Görev kartındaki takvim simgesiyle tarih ver ya da kartı takvimdeki bir güne sürükle. Takvimde bir güne tıklayınca o günün görevleri açılır, oradan yeni görev de eklenir.
+- Günlük takipte son 7 gün işaretlenebilir. Bugünü henüz işaretlememek zinciri bozmaz; gün boş geçerse zincir sıfırlanır.
 
 ### Oyun modu
 
@@ -124,13 +134,15 @@ Claude Code'a giriş yaptıysan modül 5 saatlik ve haftalık limit yüzdesini k
 ## Gizlilik
 
 - **Mesaj içerikleri hiçbir zaman diske veya günlüğe yazılmaz.** Ertelemeler yalnızca sohbet adını saklar.
-- **Söz kartı ışığı** yalnızca çalan müzik uygulamasının sesini bellekte işler; ses kaydedilmez, gönderilmez.
+- **Söz kartı ışığı ve ses spektrumu** yalnızca çalan müzik uygulamasının sesini bellekte işler; ses kaydedilmez, gönderilmez.
+- **Fotoğraf kartı** seçtiğin görselin küçültülmüş kopyasını saklar; asıl dosyaya dokunmaz, yerini kaydetmez, hiçbir yere göndermez.
 - **Dışarıya giden istekler:** şarkı sözleri için parça adı/sanatçı/albüm/süre ([lrclib.net](https://lrclib.net)), hava durumu için şehir adı ve koordinat ([open-meteo.com](https://open-meteo.com)), ping için modem ve `1.1.1.1`. Claude kullanım limiti için Anthropic, güncelleme için bu deponun sürümleri (github.com; kişisel bilgi gönderilmez). Arayüzün güvenlik politikası (CSP) başka hiçbir adrese bağlantıya izin vermez.
 - **Claude Code:** `~/.claude/.credentials.json` içinden yalnızca erişim anahtarı okunur, hiçbir yere yazılmaz ve günlüğe geçmez.
 
 | Ne | Nerede |
 |---|---|
 | Ayarlar, profiller, notlar, temalar, kısayollar | `%APPDATA%\godbless\data\` (her dosyanın `.bak` yedeği var) |
+| Fotoğraf kartı kopyaları | `%APPDATA%\godbless\data\photos\` |
 | Günlük | `%APPDATA%\godbless\logs\godbless.log` (en fazla 3 × 5 MB) |
 | WebView2 verisi | `%LOCALAPPDATA%\godbless\WebView2` |
 | Program (Setup ile) | `%LOCALAPPDATA%\GodblessPanel` |
