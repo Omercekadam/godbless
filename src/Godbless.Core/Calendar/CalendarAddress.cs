@@ -22,6 +22,8 @@ public static class CalendarAddress
         return true;
     }
 
+    public static bool IsPublicGoogle(Uri u) => SourceOf(u) == "google" && u.AbsolutePath.Contains("/public/", StringComparison.Ordinal);
+
     private static string? SourceOf(Uri u)
     {
         var host = u.IdnHost.ToLowerInvariant();

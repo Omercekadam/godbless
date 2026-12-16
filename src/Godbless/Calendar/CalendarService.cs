@@ -97,15 +97,21 @@ internal sealed class CalendarService : IDisposable
                 return;
             }
             var entry = new Entry();
-            if (!Fill(entry, text, out var name))
+            if (!Fill(entry, text, out var content))
             {
                 Result("content");
+                return;
+            }
+            // Basliksiz takvim ise yaramaz: kullanici gizli adresi kopyalasin.
+            if (CalendarAddress.IsPublicGoogle(uri) && content!.OnlyBusy)
+            {
+                Result("busy");
                 return;
             }
             Succeed(entry, fetched.ETag);
             lock (_lock)
             {
-                if (_feeds.Add(uri, source, name) is not { } feed)
+                if (_feeds.Add(uri, source, content!.Name) is not { } feed)
                 {
                     Result("duplicate");
                     return;
@@ -237,11 +243,10 @@ internal sealed class CalendarService : IDisposable
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
 
-    private static bool Fill(Entry entry, string text, out string? name)
+    private static bool Fill(Entry entry, string text, out CalendarContent? content)
     {
         var today = Today;
-        var content = CalendarReader.Read(text, today.AddDays(-PastDays), today.AddDays(FutureDays), TimeZoneInfo.Local);
-        name = content?.Name;
+        content = CalendarReader.Read(text, today.AddDays(-PastDays), today.AddDays(FutureDays), TimeZoneInfo.Local);
         if (content is null) return false;
         entry.Text = text;
         entry.Day = today;

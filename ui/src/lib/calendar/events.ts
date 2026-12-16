@@ -67,7 +67,7 @@ export function nextEvents(events: CalendarEvent[], today: DayKey): { text: stri
   return [...seen].map(([text, due]) => ({ text, due }))
 }
 
-export type AddError = 'address' | 'duplicate' | 'full' | 'gone' | 'network' | 'content'
+export type AddError = 'address' | 'duplicate' | 'full' | 'gone' | 'network' | 'content' | 'busy'
 
 // Yanlis adreste ne yapilacagini soyler; en sik hata tarayicinin adres cubugundakini kopyalamak.
 export function addErrorText(error: AddError, url: string): string {
@@ -84,6 +84,7 @@ export function addErrorText(error: AddError, url: string): string {
     duplicate: 'Bu takvim zaten bağlı.',
     full: 'En fazla 8 takvim bağlanabilir.',
     network: 'Takvime ulaşılamadı. İnternetini kontrol edip yeniden dene.',
+    busy: 'Bu herkese açık adres başlıkları vermiyor, her etkinlik “Busy” görünür. Sayfada biraz aşağıdaki “iCal biçimindeki gizli adres”i kopyala; içinde /private- geçer.',
     content: 'Adres açıldı ama içinde takvim yok. Bağlantıyı yeniden kopyala.',
   }[error]
 }

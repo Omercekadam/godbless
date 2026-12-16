@@ -80,7 +80,7 @@
         <ol>
           <li><button type="button" class="link" onclick={() => app.calendar.openSite('google')}>Google Takvim ayarlarını aç</button> (bilgisayarda; telefondaki uygulamada bu ayar yok).</li>
           <li>Solda <b>Takvimlerimin ayarları</b> altında takvimine, sonra <b>Takvimi entegre et</b>’e tıkla.</li>
-          <li><b>iCal biçimindeki gizli adres</b>i kopyala ve buraya yapıştır.</li>
+          <li>En alttaki <b>iCal biçimindeki gizli adres</b>i kopyala ve buraya yapıştır. Üstündeki “herkese açık adres” başlıkları vermez.</li>
         </ol>
         <p class="muted">Takvimin gizli kalır. Adres şifre gibidir, kimseyle paylaşma. Okul ya da iş hesabında bu kutu yoksa yönetici kapatmış olabilir.</p>
       {:else}

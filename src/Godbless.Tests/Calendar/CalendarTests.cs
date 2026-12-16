@@ -173,6 +173,19 @@ public class CalendarTests
     }
 
     [Fact]
+    public void Free_busy_calendars_are_recognised()
+    {
+        const string e = "BEGIN:VEVENT\nUID:{0}\nDTSTART:20261217T080000Z\nDTEND:20261217T090000Z\nSUMMARY:{1}\nEND:VEVENT\n";
+        CalendarContent Of(params string[] titles) => CalendarReader.Read(
+            "BEGIN:VCALENDAR\nVERSION:2.0\n" + string.Concat(titles.Select((t, i) => string.Format(e, i, t))) + "END:VCALENDAR\n", new(2026, 12, 1), new(2026, 12, 31), Istanbul)!;
+        Assert.True(Of("Busy", "Busy").OnlyBusy);
+        Assert.False(Of("Busy", "deneme").OnlyBusy);
+        Assert.False(Of().OnlyBusy);
+        Assert.True(CalendarAddress.IsPublicGoogle(new("https://calendar.google.com/calendar/ical/a/public/basic.ics")));
+        Assert.False(CalendarAddress.IsPublicGoogle(new("https://calendar.google.com/calendar/ical/a/private-b/basic.ics")));
+    }
+
+    [Fact]
     public void Name_is_read_and_other_text_is_refused()
     {
         DateOnly a = new(2026, 12, 1), b = new(2026, 12, 31);

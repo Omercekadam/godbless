@@ -338,8 +338,8 @@
   }
   .day {
     position: relative;
-    height: 26px;
-    padding: 0;
+    height: 28px;
+    padding: 0 0 6px;
     border: 1px solid transparent;
     border-radius: 7px;
     font-size: 12px;
@@ -419,6 +419,18 @@
     height: 5px;
     border-radius: 50%;
     background: var(--warn);
+  }
+  /* Bugunun zemini vurgu renginde: ayni renkte nokta kaybolmasin. */
+  .today .dots {
+    bottom: 1px;
+    width: fit-content;
+    margin: 0 auto;
+    padding: 1px 3px;
+    border-radius: 999px;
+    background: #101318;
+  }
+  .today .dots:not(:has(.dot)) {
+    display: none;
   }
   .dot.repeat {
     box-sizing: border-box;

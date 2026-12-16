@@ -46,4 +46,5 @@ test('a wrong address explains which one to copy', () => {
   expect(addErrorText('address', 'https://calendar.google.com/calendar/u/0/r')).toContain('gizli adres')
   expect(addErrorText('address', 'https://www.icloud.com/calendar/')).toContain('webcal')
   expect(addErrorText('gone', 'https://calendar.google.com/calendar/ical/a/public/basic.ics')).toContain('herkese açık değil')
+  expect(addErrorText('busy', 'https://calendar.google.com/calendar/ical/a/public/basic.ics')).toContain('/private-')
 })

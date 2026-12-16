@@ -7,7 +7,11 @@ namespace Godbless.Core.Calendar;
 // EndDay son gundur (dahil).
 public sealed record CalendarItem(string Day, string EndDay, string? Start, string? End, string Title, string? Place);
 
-public sealed record CalendarContent(string? Name, IReadOnlyList<CalendarItem> Items);
+public sealed record CalendarContent(string? Name, IReadOnlyList<CalendarItem> Items)
+{
+    // Google'in herkese acik adresi, takvim "yalnizca musait/mesgul" paylasiliyorsa her basligin yerine "Busy" yazar.
+    public bool OnlyBusy => Items.Count > 0 && Items.All(i => i.Title == "Busy");
+}
 
 // ICS metnini verilen gun araligindaki etkinliklere cevirir (tekrarlar, istisnalar ve saat dilimleri dahil).
 public static class CalendarReader

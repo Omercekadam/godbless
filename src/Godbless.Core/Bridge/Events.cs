@@ -129,5 +129,5 @@ public sealed record CalendarEventView(string Feed, string Day, string EndDay, s
 
 public sealed record CalendarEventsEvent(IReadOnlyList<CalendarEventView> Items);
 
-// Error: null (eklendi) | "address" | "duplicate" | "full" | "gone" | "network" | "content"
+// Error: null (eklendi) | "address" | "duplicate" | "full" | "gone" | "network" | "content" | "busy"
 public sealed record CalendarAddResultEvent(string? Error);
