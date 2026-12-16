@@ -37,7 +37,7 @@ export type MediaState = {
   isCurrent: boolean
 }
 
-export type StoreKey = 'settings' | 'profiles' | 'rules' | 'snoozes' | 'cards' | 'timer' | 'themes'
+export type StoreKey = 'settings' | 'profiles' | 'rules' | 'snoozes' | 'cards' | 'timer' | 'themes' | 'habits'
 export type PerfModeName = 'game' | 'normal'
 export type Edge = 'left' | 'right'
 export type Layout = 'strip' | 'full'

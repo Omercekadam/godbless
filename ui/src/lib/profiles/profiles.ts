@@ -2,9 +2,9 @@ import type { CommandMap, Edge, Layout, PerfModeName, Screen } from '../bridge/t
 
 // Profiller (spec 5.4): hangi ekranda, hangi duzende, hangi modullerle ve hangi performans modunda.
 
-export type ModuleId = 'clock' | 'notifications' | 'media' | 'system' | 'network' | 'timer' | 'cards' | 'audio' | 'shortcuts' | 'notes' | 'claude' | 'lyrics'
+export type ModuleId = 'clock' | 'notifications' | 'media' | 'system' | 'network' | 'timer' | 'cards' | 'audio' | 'shortcuts' | 'notes' | 'claude' | 'lyrics' | 'habits' | 'calendar'
 
-export const MODULE_IDS: readonly ModuleId[] = ['clock', 'notifications', 'media', 'lyrics', 'system', 'network', 'timer', 'notes', 'cards', 'audio', 'shortcuts', 'claude']
+export const MODULE_IDS: readonly ModuleId[] = ['clock', 'notifications', 'media', 'lyrics', 'system', 'network', 'timer', 'notes', 'cards', 'habits', 'calendar', 'audio', 'shortcuts', 'claude']
 
 export const MODULE_NAMES: Record<ModuleId, string> = {
   clock: 'Saat',
@@ -19,6 +19,8 @@ export const MODULE_NAMES: Record<ModuleId, string> = {
   claude: 'Claude kullanımı',
   audio: 'Ses',
   shortcuts: 'Kısayollar',
+  habits: 'Günlük takip',
+  calendar: 'Takvim',
 }
 export type ModuleSize = 's' | 'm' | 'l'
 
@@ -65,6 +67,8 @@ export function defaultProfiles(screens: Screen[]): ProfilesState {
         // Tam izgarada 8 + 4 sutun; bildirimler iki satir, medya ve saat sagda alt alta.
         modules: [
           { id: 'notifications', size: 'l' },
+          { id: 'habits', size: 'm' },
+          { id: 'calendar', size: 'm' },
           { id: 'media', size: 's' },
           { id: 'lyrics', size: 'm' },
           { id: 'clock', size: 's' },
@@ -193,6 +197,8 @@ export const DEFAULT_COLUMN: Record<ModuleId, number> = {
   notifications: 0,
   claude: 0,
   timer: 0,
+  habits: 0,
+  calendar: 0,
   notes: 1,
   cards: 1,
   shortcuts: 1,
@@ -229,6 +235,22 @@ export function addFaz4Modules(s: ProfilesState): ProfilesState {
         p.layout === 'full' ? [{ id: 'notes', size: 'm' }, { id: 'claude', size: 's' }] : [{ id: 'claude', size: 's' }]
       const missing = wanted.filter((w) => !p.modules.some((m) => m.id === w.id))
       return missing.length ? { ...p, modules: [...p.modules, ...missing] } : p
+    }),
+  }
+}
+
+// v1.2 modulleri bir kez, yalnizca tam duzene: bildirimlerin hemen arkasina, onun sutununa.
+export function addV12Modules(s: ProfilesState): ProfilesState {
+  return {
+    ...s,
+    items: s.items.map((p) => {
+      if (p.layout !== 'full') return p
+      const at = p.modules.findIndex((m) => m.id === 'notifications')
+      const col = p.modules[at]?.col
+      const missing = (['habits', 'calendar'] as const)
+        .filter((id) => !p.modules.some((m) => m.id === id))
+        .map((id): Profile['modules'][number] => ({ id, size: 'm', ...(col !== undefined ? { col } : {}) }))
+      return missing.length ? { ...p, modules: [...p.modules.slice(0, at + 1), ...missing, ...p.modules.slice(at + 1)] } : p
     }),
   }
 }

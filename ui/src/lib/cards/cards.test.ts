@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { addCard, archiveOld, deleteCard, EMPTY_CARDS, MAX_TEXT, moveCard, sanitizeCards, updateCard, visible } from './cards'
+import { EMPTY_CARDS, MAX_TEXT, addCard, addDated, archiveOld, deleteCard, moveCard, rollDue, sanitizeCards, setDue, updateCard, visible, type CardsState, type Column } from './cards'
 
 const DAY = 86_400_000
 const T0 = Date.parse('2026-12-06T10:00:00Z')
@@ -60,5 +60,45 @@ describe('cards', () => {
       { id: 'c', title: '', text: 'x', color: 'plain', column: 'done', createdAt: 0, doneAt: null, archived: true },
     ])
     expect(sanitizeCards('bozuk')).toEqual(EMPTY_CARDS)
+  })
+})
+
+describe('tarihli gorevler', () => {
+  const TODAY = '2026-12-16'
+  const one = (column: Column, due?: string): CardsState => ({
+    version: 1,
+    items: [{ id: 'a', title: '', text: 'x', color: 'plain', column, createdAt: 0, doneAt: null, archived: false, ...(due ? { due } : {}) }],
+  })
+
+  test('future_date_waits_in_next_and_moves_on_its_day', () => {
+    const s = setDue(one('today'), 'a', '2026-12-18', TODAY)
+    expect(s.items[0]).toMatchObject({ column: 'next', due: '2026-12-18' })
+    expect(rollDue(s, TODAY)).toBe(s)
+    expect(rollDue(s, '2026-12-18').items[0].column).toBe('today')
+    expect(rollDue(s, '2026-12-25').items[0].column).toBe('today')
+  })
+
+  test('done_cards_keep_their_column', () => {
+    expect(setDue(one('done'), 'a', '2026-12-18', TODAY).items[0].column).toBe('done')
+    const s = one('done', '2026-12-01')
+    expect(rollDue(s, TODAY)).toBe(s)
+  })
+
+  test('clearing_a_date_keeps_the_card_and_undated_next_never_moves', () => {
+    const s = setDue(one('next', '2026-12-18'), 'a', null, TODAY)
+    expect(s.items[0]).not.toHaveProperty('due')
+    expect(s.items[0].column).toBe('next')
+    expect(rollDue(s, '2030-01-01')).toBe(s)
+  })
+
+  test('adding_from_the_calendar_picks_the_column', () => {
+    expect(addDated(EMPTY_CARDS, 'x', TODAY, TODAY, 1).items[0]).toMatchObject({ column: 'today', due: TODAY })
+    expect(addDated(EMPTY_CARDS, 'x', '2026-12-20', TODAY, 1).items[0]).toMatchObject({ column: 'next', due: '2026-12-20' })
+    expect(addDated(EMPTY_CARDS, ' ', TODAY, TODAY, 1)).toBe(EMPTY_CARDS)
+  })
+
+  test('only_valid_dates_survive_loading', () => {
+    expect(sanitizeCards(one('next', '2026-12-18')).items[0].due).toBe('2026-12-18')
+    expect(sanitizeCards(one('next', '2026-02-31')).items[0]).not.toHaveProperty('due')
   })
 })

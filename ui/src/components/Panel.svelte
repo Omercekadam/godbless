@@ -3,9 +3,11 @@
   import { activeProfile, columnCount, columnOf, GROWS, MODULE_NAMES, type ModuleId, type ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
   import AudioModule from './AudioModule.svelte'
+  import CalendarModule from './CalendarModule.svelte'
   import CardsModule from './CardsModule.svelte'
   import ClaudeUsageModule from './ClaudeUsageModule.svelte'
   import ClockModule from './ClockModule.svelte'
+  import HabitsModule from './HabitsModule.svelte'
   import LyricsHalo from './LyricsHalo.svelte'
   import LyricsModule from './LyricsModule.svelte'
   import MediaModule from './MediaModule.svelte'
@@ -38,9 +40,11 @@
     notes: NotesModule,
     claude: ClaudeUsageModule,
     lyrics: LyricsModule,
+    habits: HabitsModule,
+    calendar: CalendarModule,
   }
   const WEIGHT: Record<ModuleSize, number> = { s: 1, m: 2, l: 3 }
-  const STRIP_HIDDEN: ModuleId[] = ['cards', 'shortcuts', 'notes']
+  const STRIP_HIDDEN: ModuleId[] = ['cards', 'shortcuts', 'notes', 'calendar']
 
   const profile = $derived(activeProfile(app.state.profiles!))
   const canEdit = $derived(app.state.perfMode === 'normal')
@@ -146,6 +150,7 @@
       role="listitem"
       draggable={editing}
       ondragstart={(e) => {
+        if (!editing) return // gorev karti surukleniyor, modul degil
         dragId = module.id
         e.dataTransfer?.setData('text/plain', module.id)
       }}

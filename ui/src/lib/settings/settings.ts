@@ -44,7 +44,7 @@ export const DEFAULT_SETTINGS: Settings = {
   systemThresholds: DEFAULT_SYSTEM_THRESHOLDS,
   timerSound: false,
   themeId: null,
-  modulesVersion: 5,
+  modulesVersion: 6,
   autostart: false,
   firstRunDone: false,
   backgroundDim: 35,

@@ -11,7 +11,7 @@ public sealed record StoreReadResult(string? Json, bool RestoredFromBackup);
 // listesiyle tutulur ki arayuz onlara yazamasin (spec 9: kisayollar yalnizca kimlikle calisir).
 public sealed class JsonStore(string rootDirectory, int maxBytes = 1_048_576, IReadOnlyList<string>? keys = null)
 {
-    public static IReadOnlyList<string> AllowedKeys { get; } = ["settings", "profiles", "rules", "snoozes", "cards", "timer", "themes"];
+    public static IReadOnlyList<string> AllowedKeys { get; } = ["settings", "profiles", "rules", "snoozes", "cards", "timer", "themes", "habits"];
 
     private readonly IReadOnlyList<string> _keys = keys ?? AllowedKeys;
 

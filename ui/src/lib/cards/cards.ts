@@ -1,6 +1,8 @@
 // Kartlar (spec 7): yapiskan notlar + mini kanban. Model { id, text, color, column? }; sutunsuz kart nottur.
 // "Bitti" sutunu 7 gunden eski kartlari arsivler (gorunmez olur); arsiv 90 gun sonra silinir.
 
+import { isDayKey, type DayKey } from '../calendar/days'
+
 export type Column = 'today' | 'next' | 'done'
 export type CardColor = 'plain' | 'accent' | 'warn' | 'ok'
 
@@ -14,6 +16,8 @@ export type TaskCard = {
   createdAt: number
   doneAt: number | null
   archived: boolean
+  // Yalnizca gorevlerde. Gelecek tarihli gorev Sirada bekler, gunu gelince Bugun'e gecer (rollDue).
+  due?: DayKey
 }
 
 export type CardsState = { version: 1; items: TaskCard[] }
@@ -25,6 +29,8 @@ export const MAX_NOTE = 5000
 export const MAX_TITLE = 80
 export const COLUMNS: Column[] = ['today', 'next', 'done']
 export const COLORS: CardColor[] = ['plain', 'accent', 'warn', 'ok']
+// Panodan takvime surukleme: dataTransfer turu (modul surukleme 'text/plain' kullanir, karismaz).
+export const CARD_DRAG = 'application/x-godbless-card'
 const DAY = 86_400_000
 
 let counter = 0
@@ -101,6 +107,33 @@ export function moveCard(s: CardsState, id: string, column: Column | null, now: 
   }
 }
 
+// Tarih sutunu da belirler: gelecek gun Sirada, bugun ve gecmis Bugun. Biten kart yerinde kalir. null: tarihi kaldirir.
+export function setDue(s: CardsState, id: string, due: DayKey | null, today: DayKey): CardsState {
+  return {
+    ...s,
+    items: s.items.map((c) => {
+      if (c.id !== id || c.column === null) return c
+      const rest = { ...c }
+      delete rest.due
+      if (due === null) return rest
+      return { ...rest, due, column: c.column === 'done' ? 'done' : due > today ? 'next' : 'today' }
+    }),
+  }
+}
+
+export function addDated(s: CardsState, text: string, due: DayKey, today: DayKey, now: number): CardsState {
+  const next = addCard(s, text, 'today', now)
+  return next === s ? s : setDue(next, next.items[next.items.length - 1].id, due, today)
+}
+
+// Gunu gelen gorevler Sirada'dan Bugun'e gecer. Degisiklik yoksa ayni nesne doner.
+export function rollDue(s: CardsState, today: DayKey): CardsState {
+  const ripe = (c: TaskCard) => c.column === 'next' && c.due !== undefined && c.due <= today
+  return s.items.some(ripe) ? { ...s, items: s.items.map((c) => (ripe(c) ? { ...c, column: 'today' as const } : c)) } : s
+}
+
+export const dueOn = (s: CardsState, day: DayKey) => s.items.filter((c) => c.due === day && !c.archived && c.column !== null)
+
 export function deleteCard(s: CardsState, id: string): CardsState {
   return { ...s, items: s.items.filter((c) => c.id !== id) }
 }
@@ -150,6 +183,7 @@ export function sanitizeCards(value: unknown): CardsState {
       createdAt: num(raw.createdAt) ?? 0,
       doneAt: column === 'done' ? num(raw.doneAt) : null,
       archived: raw.archived === true && column === 'done',
+      ...(column !== null && isDayKey(raw.due) ? { due: raw.due } : {}),
     })
     if (items.length >= MAX_CARDS) break
   }

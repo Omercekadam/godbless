@@ -1,3 +1,4 @@
+import { dayKey } from '../calendar/days'
 import type { Transport } from './client'
 import type { EventMap, EventType } from './types'
 
@@ -117,6 +118,27 @@ export function mockTransport(): Transport {
         setInterval(tick, 1000)
       } else if (type === 'store.load' && data.key === 'settings' && preview) {
         emit('store.data', { key: 'settings', json: JSON.stringify({ firstRunDone: true, skeleton: preview, glassClarity: Number(query.get('cam') ?? 0), weatherCity: query.get('sehir') ?? '' }), restoredFromBackup: false })
+      } else if (type === 'store.load' && preview && (data.key === 'habits' || data.key === 'cards')) {
+        const day = (n: number) => dayKey(now + n * 86_400_000)
+        const chain = (length: number, skip: number) => Array.from({ length }, (_, i) => i).filter((i) => i % skip !== skip - 1 || i < 5).map((i) => day(-i - 1)).reverse()
+        const sample =
+          data.key === 'habits'
+            ? {
+                items: [
+                  { id: 'a', name: 'Kitap oku', color: 'accent', createdAt: 0, days: [...chain(150, 9), day(0)] },
+                  { id: 'b', name: 'Spor', color: 'ok', createdAt: 0, days: chain(90, 3) },
+                  { id: 'c', name: '2 litre su iç', color: 'warn', createdAt: 0, days: chain(40, 12) },
+                ],
+              }
+            : {
+                items: [
+                  { id: 'k1', text: 'Sunumu bitir', column: 'today', due: day(0) },
+                  { id: 'k2', text: 'Fatura öde', column: 'next', due: day(3) },
+                  { id: 'k3', text: 'Kargoyu al', column: 'done', due: day(-2), doneAt: now },
+                  { id: 'k4', text: 'Yedek al', column: 'today', due: day(-1) },
+                ],
+              }
+        emit('store.data', { key: data.key, json: JSON.stringify(sample), restoredFromBackup: false })
       } else if (type === 'store.load' && data.key) {
         emit('store.data', { key: data.key as EventMap['store.data']['key'], json: null, restoredFromBackup: false })
       }

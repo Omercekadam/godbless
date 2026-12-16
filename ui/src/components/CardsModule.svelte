@@ -1,7 +1,8 @@
 <script lang="ts">
   import { autoFocus } from '../lib/actions/autoFocus'
   import { keyboardFocus } from '../lib/actions/keyboard'
-  import { COLORS, COLUMNS, visible, type CardColor, type Column, type TaskCard } from '../lib/cards/cards'
+  import { dayKey, shortDay } from '../lib/calendar/days'
+  import { CARD_DRAG, COLORS, COLUMNS, visible, type CardColor, type Column, type TaskCard } from '../lib/cards/cards'
   import type { ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
 
@@ -22,6 +23,7 @@
   let editDraft = $state('')
   let dragId = $state<string | null>(null)
 
+  const today = $derived(dayKey(app.state.now))
   const items = (l: Lane) => visible(app.state.cards, toColumn(l))
 
   function submitAdd(l: Lane) {
@@ -91,7 +93,10 @@
             class:done={c.column === 'done'}
             role="listitem"
             draggable={editing !== c.id}
-            ondragstart={() => (dragId = c.id)}
+            ondragstart={(e) => {
+              dragId = c.id
+              e.dataTransfer?.setData(CARD_DRAG, c.id)
+            }}
             ondragend={() => (dragId = null)}
             ondblclick={() => startEdit(c)}
           >
@@ -108,9 +113,22 @@
                 onblur={() => submitEdit(c.id)}
               />
             {:else}
-              <span class="text">{c.text}</span>
+              <span class="text">
+                {c.text}
+                {#if c.due}<span class="due" class:late={c.due < today && c.column !== 'done'}>{c.due === today ? 'bugün' : shortDay(c.due)}</span>{/if}
+              </span>
               <span class="tools">
                 <button type="button" title="Renk: {COLOR_NAMES[c.color]}" aria-label="Rengi değiştir" onclick={() => cycleColor(c)}>●</button>
+                <label class="date" title="Tarih ver">
+                  <span aria-hidden="true">▦</span>
+                  <input
+                    type="date"
+                    aria-label="Görevin tarihi"
+                    value={c.due ?? ''}
+                    onclick={(e) => e.currentTarget.showPicker?.()}
+                    onchange={(e) => app.cards.setDue(c.id, e.currentTarget.value || null)}
+                  />
+                </label>
                 {#if c.column !== 'done'}
                   <button type="button" title="Bitti" aria-label="Bitti olarak işaretle" onclick={() => app.cards.move(c.id, 'done')}>✓</button>
                 {/if}
@@ -214,6 +232,30 @@
     background: transparent;
     color: var(--muted);
     font: inherit;
+    cursor: pointer;
+  }
+  .due {
+    margin-left: 4px;
+    color: var(--accent);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .due.late {
+    color: var(--important);
+  }
+  .date {
+    position: relative;
+    padding: 0 3px;
+    color: var(--muted);
+  }
+  .date:hover {
+    color: var(--accent);
+  }
+  .date input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
     cursor: pointer;
   }
   .tools button:hover {

@@ -1,7 +1,9 @@
 import { rememberLyrics, type LyricsData } from '../media/lyrics'
 import type { Bridge } from '../bridge/client'
 import type { AudioState, AudioTarget, BeatSourceStatus, ClaudeSession, ClaudeUsage, EventMap, ShortcutAction, MediaState, NetworkStats, PerfModeName, RawNotification, Screen, SystemStats, UpdateState } from '../bridge/types'
-import { addCard, addNote, archiveOld, deleteCard, dropEmptyNote, updateNote, moveCard, sanitizeCards, updateCard, EMPTY_CARDS, type CardColor, type CardsState, type Column } from '../cards/cards'
+import { dayKey, type DayKey } from '../calendar/days'
+import { addDated, addCard, addNote, rollDue, setDue, archiveOld, deleteCard, dropEmptyNote, updateNote, moveCard, sanitizeCards, updateCard, EMPTY_CARDS, type CardColor, type CardsState, type Column } from '../cards/cards'
+import { addHabit, EMPTY_HABITS, removeHabit, sanitizeHabits, toggleDay, type HabitsState } from '../habits/habits'
 import { pushHistory, ramPct, sustained } from '../system/system'
 import * as timers_ from '../timer/timer'
 import { applyColors, sanitizeThemes, EMPTY_THEMES, type CustomTheme, type ThemesState } from '../theme/custom'
@@ -34,7 +36,7 @@ import {
   addFaz2Modules,
   addFaz3Modules,
   addFaz4Modules,
-  addLyricsModule,
+  addV12Modules, addLyricsModule,
   placeModule as placeModuleIn,
   toggleModule as toggleModuleIn,
   type ModuleId,
@@ -117,6 +119,7 @@ export function createAppState(
     claudeUsage: null as ClaudeUsage | null,
     background: null as EventMap['theme.background'] | null,
     openNote: null as string | null,
+    habits: EMPTY_HABITS as HabitsState,
     update: { status: 'idle', current: '', next: null } as UpdateState,
     // Sarki sozleri: baslik + sanatci anahtariyla, yalnizca bellekte.
     lyrics: {} as Record<string, LyricsData>,
@@ -142,6 +145,7 @@ export function createAppState(
   const saveSettings = () => persist.save('settings', state.settings)
   const saveCards = () => persist.save('cards', state.cards)
   const saveTimer = () => persist.save('timer', state.timer)
+  const saveHabits = () => persist.save('habits', state.habits)
   const saveThemes = () => persist.save('themes', state.themes)
 
   // --- profil ---
@@ -386,7 +390,7 @@ export function createAppState(
 
   function minuteTick() {
     state.now = clock()
-    const cards = archiveOld(state.cards, state.now)
+    const cards = rollDue(archiveOld(state.cards, state.now), dayKey(state.now))
     if (cards !== state.cards) {
       state.cards = cards
       saveCards()
@@ -527,7 +531,7 @@ export function createAppState(
   async function start() {
     subscribe()
     bridge.send('ui.ready', {})
-    const [settings, profiles, rules, snoozes, cards, timer, themes] = await Promise.all([
+    const [settings, profiles, rules, snoozes, cards, timer, themes, habits] = await Promise.all([
       persist.load<unknown>('settings'),
       persist.load<ProfilesState>('profiles'),
       persist.load<Rules>('rules'),
@@ -535,6 +539,7 @@ export function createAppState(
       persist.load<unknown>('cards'),
       persist.load<unknown>('timer'),
       persist.load<unknown>('themes'),
+      persist.load<unknown>('habits'),
     ])
     await screensReady
 
@@ -543,18 +548,20 @@ export function createAppState(
     state.profiles = cleanProfiles ?? defaultProfiles(state.screens)
     state.rules = isRules(rules.value) ? rules.value : DEFAULT_RULES
     state.reminders = sanitizeReminders(snoozes.value) ?? EMPTY_REMINDERS
-    state.cards = sanitizeCards(cards.value)
+    state.cards = rollDue(sanitizeCards(cards.value), dayKey(clock()))
+    state.habits = sanitizeHabits(habits.value)
     state.timer = timers_.sanitizeTimer(timer.value)
     state.themes = sanitizeThemes(themes.value)
-    state.restoredFromBackup = [settings, profiles, rules, snoozes, cards, timer, themes].some((r) => r.restoredFromBackup)
+    state.restoredFromBackup = [settings, profiles, rules, snoozes, cards, timer, themes, habits].some((r) => r.restoredFromBackup)
     if (!cleanProfiles) saveProfiles()
     // Faz 1'den kalan profillere yeni moduller bir kez eklenir.
-    if (state.settings.modulesVersion < 5) {
+    if (state.settings.modulesVersion < 6) {
       if (state.settings.modulesVersion < 2) state.profiles = addFaz2Modules(state.profiles)
       if (state.settings.modulesVersion < 3) state.profiles = addFaz3Modules(state.profiles)
       if (state.settings.modulesVersion < 4) state.profiles = addFaz4Modules(state.profiles)
-      state.profiles = addLyricsModule(state.profiles)
-      state.settings = { ...state.settings, modulesVersion: 5 }
+      if (state.settings.modulesVersion < 5) state.profiles = addLyricsModule(state.profiles)
+      state.profiles = addV12Modules(state.profiles)
+      state.settings = { ...state.settings, modulesVersion: 6 }
       saveProfiles()
       saveSettings()
     }
@@ -643,6 +650,20 @@ export function createAppState(
     update: (id: string, patch: { text?: string; color?: CardColor }) => setCards(updateCard(state.cards, id, patch)),
     move: (id: string, column: Column | null) => setCards(moveCard(state.cards, id, column, clock())),
     remove: (id: string) => setCards(deleteCard(state.cards, id)),
+    addDated: (text: string, due: DayKey) => setCards(addDated(state.cards, text, due, dayKey(clock()), clock())),
+    setDue: (id: string, due: DayKey | null) => setCards(setDue(state.cards, id, due, dayKey(clock()))),
+  }
+
+  // --- gunluk takip ---
+  function setHabits(next: HabitsState) {
+    if (next === state.habits) return
+    state.habits = next
+    saveHabits()
+  }
+  const habitsApi = {
+    add: (name: string) => setHabits(addHabit(state.habits, name, clock())),
+    remove: (id: string) => setHabits(removeHabit(state.habits, id)),
+    toggle: (id: string, day: DayKey) => setHabits(toggleDay(state.habits, id, day, dayKey(clock()))),
   }
 
   // --- zamanlayici eylemleri ---
@@ -915,6 +936,7 @@ export function createAppState(
     bridge,
     cardToTask,
     cards: cardsApi,
+    habits: habitsApi,
     timer: timerApi,
     setThemes,
     setTheme,
