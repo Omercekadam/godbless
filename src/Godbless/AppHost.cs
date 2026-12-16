@@ -239,6 +239,13 @@ internal sealed class AppHost : ApplicationContext
         Router.Register<PhotosPickCommand>("photos.pick", _ => Done(photos.Pick));
         Router.Register<PhotosGetCommand>("photos.get", c => photos.GetAsync(c.Id));
         Router.Register<PhotosRemoveCommand>("photos.remove", c => Done(() => photos.Remove(c.Id)));
+        _calendar = new Calendar.CalendarService(Path.Combine(root, "data"), Events, Log, () => _appliedMode == PerfMode.Game);
+        UiReady += _calendar.SendCurrent;
+        Router.Register<CalendarAddCommand>("calendar.add", c => _calendar.AddAsync(c.Url));
+        Router.Register<CalendarIdCommand>("calendar.remove", c => Done(() => _calendar.Remove(c.Id)));
+        Router.Register<CalendarIdCommand>("calendar.color", c => Done(() => _calendar.NextColor(c.Id)));
+        Router.Register<CalendarRefreshCommand>("calendar.refresh", _ => Done(_calendar.Refresh));
+        Router.Register<CalendarOpenSiteCommand>("calendar.openSite", c => Done(() => _calendar.OpenSite(c.Source)));
         _shortcuts = new ShortcutService(Path.Combine(root, "data"), Events, Log, _audio, Shell, _icons);
         UiReady += _shortcuts.SendList;
         Router.Register<ShortcutIdCommand>("shortcuts.run", c => Done(() => _shortcuts.Run(c.Id)));
@@ -408,6 +415,7 @@ internal sealed class AppHost : ApplicationContext
     private readonly NotifyServer _notify;
     private readonly AudioService _audio;
     private readonly LyricsService _lyrics;
+    private readonly Calendar.CalendarService _calendar;
     private readonly BeatCapture _beat;
     private readonly ShortcutService _shortcuts;
     private readonly Theme.BackgroundService _background;
@@ -508,6 +516,7 @@ internal sealed class AppHost : ApplicationContext
         Media.Dispose();
         _beat.Dispose();
         _lyrics.Dispose();
+        _calendar.Dispose();
         _monitors.Dispose();
         _notify.Dispose();
         _usagePoller?.Dispose();

@@ -7,6 +7,20 @@
 
 Kurulum dosyası ve güncelleme Velopack ile yapılır; kitaplığı (`Velopack.dll`) uygulamayla birlikte dağıtılır.
 
+## Ical.Net
+
+- Proje: https://github.com/ical-org/ical.net
+- Lisans: MIT
+
+Bağlanan takvimlerin (ICS) okunması ve tekrar eden etkinliklerin açılması için kullanılır; uygulamayla birlikte dağıtılır.
+
+## Noda Time
+
+- Proje: https://nodatime.org
+- Lisans: Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+
+Ical.Net'in saat dilimi hesapları için kullandığı kitaplık; uygulamayla birlikte dağıtılır.
+
 ## PhoneBox
 
 - Proje: https://github.com/ersinkoc/phonebox

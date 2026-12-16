@@ -34,7 +34,7 @@ WhatsApp, Discord ve diğer uygulamaların Windows bildirimlerini bir akış ola
 | ⚡ **Kısayollar** | Uygulama, klasör, site, betik, hazır eylemler (kilitle, ekranı kapat, mikrofonu kapat) ve tek tıkla açılan gruplar. |
 | 📝 **Notlar, görevler, zamanlayıcı** | Renkli not duvarı, Bugün/Sırada/Bitti panosu (görevlere tarih verilebilir), pomodoro. |
 | 🔥 **Günlük takip** | Her gün işaretlediğin alışkanlıklar ve zincirin uzunluğu; tıklayınca GitHub tarzı 26 haftalık grafik. |
-| 📅 **Takvim** | Ay görünümü; tarihli görevler gününde nokta olarak görünür, günü gelen "Sırada" görevi "Bugün"e geçer. Her hafta / ay / yıl tekrarlanan görevler (kira, doğum günü), resmî tatiller ve özel günler (yılbaşı, bayramlar, kandiller, anneler günü), gün araması. |
+| 📅 **Takvim** | Ay görünümü; tarihli görevler gününde nokta olarak görünür, günü gelen "Sırada" görevi "Bugün"e geçer. Her hafta / ay / yıl tekrarlanan görevler (kira, doğum günü), resmî tatiller ve özel günler (yılbaşı, bayramlar, kandiller, anneler günü), gün araması. Google ve Apple takvimini bağlayınca derslerin ve etkinliklerin saatleriyle görünür. |
 | 🖼️ **Fotoğraf** | Seçtiğin fotoğraflar sırayla geçer (1/5/15/60 dk ya da sabit); kartta hangi kısmın görüneceğini sen seçersin. |
 | 🎮 **Oyun modu** | Tek tıkla şeride iner, ekran kartını oyuna bırakır, arka plan işlerini kısar. |
 | 🎨 **Temalar** | Sakin, CarPlay ve Cam (kendi arka plan görselinle, saydamlığı ayarlanır) iskeletleri; 8 renkli tema editörü. |
@@ -107,7 +107,21 @@ Düzenleme modunda her kartın köşesindeki harf boyutunu değiştirir: **S** k
 - Tekrarlanan görev: günü seç, `+`, adını yaz, "Her ay" ya da "Her yıl"a bas, Enter. Günü gelince kendiliğinden "Bugün"e düşer; panel o gün kapalıysa sonraki açılışta düşer.
 - Takvimdeki arama `18`, `31 temmuz`, `cuma`, `yarın` gibi günleri, görev adlarını ve `anneler günü` gibi özel günleri bulur.
 - Resmî tatiller kırmızı, özel günler vurgu renginde yazılır; Ayarlar'dan kapatılabilir. Dini günler Diyanet takvimine göre 2030'a kadar hazırdır.
+- Görevler gibi etkinlikler de güne tıklayınca listelenir; bugünün ve yarının etkinlikleri takvimin altında yazar.
 - Günlük takipte son 7 gün işaretlenebilir. Bugünü henüz işaretlememek zinciri bozmaz; gün boş geçerse zincir sıfırlanır.
+
+### Google ve Apple takvimini bağlama
+
+Takvim kartındaki **Bağla** (ya da Ayarlar → Takvim) adım adım gösterir:
+
+| | Adres nereden alınır |
+|---|---|
+| **Google** | Bilgisayarda Google Takvim → Ayarlar → takvimin → *Takvimi entegre et* → **iCal biçimindeki gizli adres** |
+| **Apple** | [icloud.com/calendar](https://www.icloud.com/calendar/) → *Takvim Bilgileri* → *Genel Takvim* → **Kopyala**; ya da iPhone'da Takvimler → ⓘ → *Herkese Açık Takvim* → **Bağlantıyı Paylaş** |
+
+- En fazla 8 takvim bağlanır, her birinin rengi ayrıdır (Ayarlar'da renge tıklayınca değişir). Outlook'un yayımladığı `.ics` adresleri de kabul edilir.
+- Tek yönlüdür: etkinlikler panelde görünür, panelden eklenen görev takvime yazılmaz. Panel 15 dakikada bir bakar; Google ya da Apple bağlantıyı daha geç güncelleyebilir.
+- Google adresi gizlidir, kimseyle paylaşma. Apple'da gizli adres yoktur: bağlantıyı bilen herkes o takvimi görebilir.
 
 ### Oyun modu
 
@@ -143,7 +157,7 @@ Claude Code'a giriş yaptıysan modül 5 saatlik ve haftalık limit yüzdesini k
 - **Mesaj içerikleri hiçbir zaman diske veya günlüğe yazılmaz.** Ertelemeler yalnızca sohbet adını saklar.
 - **Söz kartı ışığı ve ses spektrumu** yalnızca çalan müzik uygulamasının sesini bellekte işler; ses kaydedilmez, gönderilmez.
 - **Fotoğraf kartı** seçtiğin görselin küçültülmüş kopyasını saklar; asıl dosyaya dokunmaz, yerini kaydetmez, hiçbir yere göndermez.
-- **Dışarıya giden istekler:** şarkı sözleri için parça adı/sanatçı/albüm/süre ([lrclib.net](https://lrclib.net)), hava durumu için şehir adı ve koordinat ([open-meteo.com](https://open-meteo.com)), ping için modem ve `1.1.1.1`. Claude kullanım limiti için Anthropic, güncelleme için bu deponun sürümleri (github.com; kişisel bilgi gönderilmez). Arayüzün güvenlik politikası (CSP) başka hiçbir adrese bağlantıya izin vermez.
+- **Dışarıya giden istekler:** şarkı sözleri için parça adı/sanatçı/albüm/süre ([lrclib.net](https://lrclib.net)), hava durumu için şehir adı ve koordinat ([open-meteo.com](https://open-meteo.com)), ping için modem ve `1.1.1.1`. Takvim bağlarsan yalnızca o adres (google.com, icloud.com ya da Outlook) okunur; adres diske Windows hesabınla şifrelenerek yazılır, etkinlikler diske yazılmaz. Claude kullanım limiti için Anthropic, güncelleme için bu deponun sürümleri (github.com; kişisel bilgi gönderilmez). Arayüzün güvenlik politikası (CSP) başka hiçbir adrese bağlantıya izin vermez.
 - **Claude Code:** `~/.claude/.credentials.json` içinden yalnızca erişim anahtarı okunur, hiçbir yere yazılmaz ve günlüğe geçmez.
 
 | Ne | Nerede |

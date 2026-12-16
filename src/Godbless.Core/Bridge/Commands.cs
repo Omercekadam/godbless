@@ -294,3 +294,27 @@ public sealed record PhotosRemoveCommand(string Id) : ICommand
 {
     public bool IsValid() => PhotoStore.IsId(Id);
 }
+
+// --- v1.4: Google / Apple / Outlook takvimi ---
+
+// Kullanicinin yapistirdigi adres: yalnizca bilinen takvim servisleri (CalendarAddress) kabul edilir.
+public sealed record CalendarAddCommand(string Url) : ICommand
+{
+    public bool IsValid() => Url.Length <= Calendar.CalendarAddress.MaxLength;
+}
+
+public sealed record CalendarIdCommand(string Id) : ICommand
+{
+    public bool IsValid() => Calendar.CalendarFeeds.IsId(Id);
+}
+
+public sealed record CalendarRefreshCommand() : ICommand
+{
+    public bool IsValid() => true;
+}
+
+// Servisin sabit adresli ayar sayfasini tarayicida acar.
+public sealed record CalendarOpenSiteCommand(string Source) : ICommand
+{
+    public bool IsValid() => Source is "google" or "apple";
+}

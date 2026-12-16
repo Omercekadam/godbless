@@ -39,6 +39,28 @@ export function mockTransport(): Transport {
         '</g></svg>',
     )
   const busy = query.get('gorsel') === 'karisik'
+  // ?takvim: bagli iki ornek takvim.
+  let feeds: EventMap['calendar.feeds']['items'] = query.has('takvim')
+    ? [
+        { id: 'g'.repeat(12), source: 'google', name: 'Dersler', color: 0, status: 'ok', updatedAt: now },
+        { id: 'a'.repeat(12), source: 'apple', name: 'Ev', color: 1, status: 'ok', updatedAt: now },
+      ]
+    : []
+  const sendCalendar = () => {
+    const day = (n: number) => dayKey(now + n * 86_400_000)
+    const [first, second] = [feeds[0]?.id, feeds[1]?.id]
+    const e = (feed: string | undefined, n: number, start: string | null, end: string | null, title: string, place: string | null = null, days = 0) =>
+      feed ? [{ feed, day: day(n), endDay: day(n + days), start, end, title, place }] : []
+    emit('calendar.feeds', { items: feeds })
+    emit('calendar.events', {
+      items: [0, 7, 14].flatMap((w) => [
+        ...e(first, w, '23:00', '23:50', 'Fizik', 'B blok 204'),
+        ...e(first, w + 1, '09:00', '10:40', 'Matematik', 'Amfi 3'),
+        ...e(second, w + 1, '19:00', '21:00', 'Akşam yemeği'),
+        ...e(second, w + 3, null, null, 'Gezi', null, 2),
+      ]),
+    })
+  }
   return {
     post(json) {
       const { type, data } = JSON.parse(json) as { type: string; data: { key?: string } }
@@ -78,6 +100,7 @@ export function mockTransport(): Transport {
           )
           emit('media.spectrum', { bars })
         }, 33)
+        sendCalendar()
         emit('photos.list', { ids: query.has('foto') ? ['a'.repeat(24), 'b'.repeat(24)] : [] })
         let beats = 0
         setInterval(() => {
@@ -128,6 +151,14 @@ export function mockTransport(): Transport {
         setInterval(tick, 1000)
       } else if (type === 'store.load' && data.key === 'settings' && preview) {
         emit('store.data', { key: 'settings', json: JSON.stringify({ firstRunDone: true, skeleton: preview, glassClarity: Number(query.get('cam') ?? 0), weatherCity: query.get('sehir') ?? '' }), restoredFromBackup: false })
+      } else if (type === 'calendar.add') {
+        const ok = /\.ics$|webcal:/.test((data as { url: string }).url)
+        if (ok) feeds = [...feeds, { id: `${feeds.length}`.repeat(12), source: 'google', name: 'Google Takvim', color: feeds.length % 6, status: 'ok', updatedAt: Date.now() }]
+        if (ok) sendCalendar()
+        emit('calendar.addResult', { error: ok ? null : 'address' })
+      } else if (type === 'calendar.remove') {
+        feeds = feeds.filter((f) => f.id !== (data as { id: string }).id)
+        sendCalendar()
       } else if (type === 'photos.get') {
         const id = (data as { id: string }).id
         emit('photos.data', { id, dataUrl: id[0] === 'a' ? busyBg(0) : sampleBg(4) })

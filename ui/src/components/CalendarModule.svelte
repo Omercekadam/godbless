@@ -2,8 +2,9 @@
   import { autoFocus } from '../lib/actions/autoFocus'
   import { keyboardFocus } from '../lib/actions/keyboard'
   import { addDays, addMonths, dayKey, longDay, monthGrid, shortDay, toDate, weekdayIndex, type DayKey } from '../lib/calendar/days'
+  import { comingEvents, FEED_COLORS, groupByDay, nextEvents, timeOn } from '../lib/calendar/events'
   import { EVERY, EVERY_NAMES, nextOn, repeatsOn, type Every } from '../lib/calendar/repeats'
-  import { searchCalendar, type Hit } from '../lib/calendar/search'
+  import { searchCalendar } from '../lib/calendar/search'
   import { nextSpecials, specialsOn, specialsWithin, type Special } from '../lib/calendar/special'
   import { CARD_DRAG, dueOn, MAX_TEXT, upcoming } from '../lib/cards/cards'
   import type { ModuleSize } from '../lib/profiles/profiles'
@@ -43,12 +44,25 @@
       ...app.state.repeats.items.map((r) => ({ key: r.id, text: r.text, due: nextOn(r, tomorrow) })),
     ].sort((a, b) => a.due.localeCompare(b.due)),
   )
-  // Ozel gunler: S ve M'de bugun ve yarin, L'de iki hafta.
-  const near = $derived(special ? specialsWithin(today, size === 'l' ? 14 : 2).map((s) => ({ key: s.due + s.text, ...s })) : [])
+  // Bagli takvimler.
+  const feeds = $derived(app.state.calendar.feeds)
+  const colors = $derived(new Map(feeds.map((f) => [f.id, FEED_COLORS[f.color]])))
+  const colorOf = (feed: string) => colors.get(feed) ?? FEED_COLORS[0]
+  const byDay = $derived(groupByDay(app.calendar.events()))
+  const eventsOf = (d: DayKey) => byDay.get(d) ?? []
+  const clock = $derived(new Date(app.state.now).toTimeString().slice(0, 5))
+  // Ozel gunler ve etkinlikler: S ve M'de bugun ve yarin, L'de iki hafta.
+  const span = $derived(size === 'l' ? 14 : 2)
+  type Row = { key: string; text: string; due: DayKey; time?: string; when?: string; color?: string }
+  const near = $derived<Row[]>([
+    ...(special ? specialsWithin(today, span).map((s) => ({ key: s.due + s.text, ...s })) : []),
+    ...comingEvents(app.calendar.events(), colorOf, today, clock, span),
+  ])
+  const rowOrder = (r: Row) => r.due + (r.time ?? '')
   const next = $derived(
     [...near, ...(size === 'l' ? coming : coming.filter((c) => c.due === tomorrow))]
-      .sort((a, b) => a.due.localeCompare(b.due))
-      .slice(0, size === 'l' ? 6 : 3),
+      .sort((a, b) => rowOrder(a).localeCompare(rowOrder(b)))
+      .slice(0, { s: 3, m: 4, l: 8 }[size]),
   )
   const whenText = (d: DayKey) => (d === today ? 'bugün' : d === tomorrow ? 'yarın' : shortDay(d))
   const go = (step: number) => (anchor = week ? addDays(shown, step * 7) : `${addMonths(month, step)}-01`)
@@ -60,6 +74,7 @@
           ...app.state.cards.items.filter((c) => c.due && !c.archived).map((c) => ({ text: c.text, due: c.due! })),
           ...app.state.repeats.items.map((r) => ({ text: r.text, due: nextOn(r, tomorrow) })),
           ...(special ? nextSpecials(today) : []),
+          ...nextEvents(app.calendar.events(), today),
         ])
       : [],
   )
@@ -109,8 +124,10 @@
   }
 </script>
 
-{#snippet soon(h: Hit)}
-  <button type="button" class="soon" onclick={() => openDay(h.day)}><span class="text">{h.label}</span><span class="when">{whenText(h.day)}</span></button>
+{#snippet soon(r: Omit<Row, 'key'>)}
+  <button type="button" class="soon" onclick={() => openDay(r.due)}>
+    {#if r.color}<span class="bar" style:background={r.color} aria-hidden="true"></span>{/if}<span class="text">{r.text}</span><span class="when num">{r.when ?? whenText(r.due)}</span>
+  </button>
 {/snippet}
 
 {#snippet repeatLabel(id: string)}
@@ -121,6 +138,7 @@
   <section class="module" data-size={size}>
     <header>
       <button type="button" class="title" title="Bugüne dön" onclick={() => (anchor = null)}>{title.format(toDate(`${month}-01`))}</button>
+      {#if feeds.length === 0}<button type="button" class="nav connect" title="Google ya da Apple takvimini bağla" onclick={app.calendar.setup}>Bağla</button>{/if}
       <button type="button" class="nav" aria-label="Takvimde ara" title="Gün ya da görev ara" aria-expanded={searching} onclick={() => (searching ? closeSearch() : (searching = true))}>⌕</button>
       <button type="button" class="nav" aria-label={week ? 'Önceki hafta' : 'Önceki ay'} onclick={() => go(-1)}>‹</button>
       <button type="button" class="nav" aria-label={week ? 'Sonraki hafta' : 'Sonraki ay'} onclick={() => go(1)}>›</button>
@@ -141,7 +159,7 @@
         }}
       />
       {#each hits as h, i (i)}
-        {@render soon(h)}
+        {@render soon({ text: h.label, due: h.day })}
       {:else}
         {#if query.trim()}<p class="empty">Bulunamadı.</p>{/if}
       {/each}
@@ -153,6 +171,7 @@
         {@const waiting = tasks.filter((t) => t.column !== 'done').length}
         {@const ahead = repeatsOn(app.state.repeats, d, today).length}
         {@const marks = specialOf(d)}
+        {@const events = eventsOf(d)}
         <button
           type="button"
           class="day num"
@@ -163,7 +182,7 @@
           class:special={marks.length > 0 && !marks[0].off}
           title={marks.map((m) => m.name).join(' · ') || undefined}
           class:over={d === over}
-          aria-label="{[longDay(d), ...marks.map((m) => m.name)].join(', ')}{tasks.length + ahead ? `, ${tasks.length + ahead} görev` : ''}"
+          aria-label="{[longDay(d), ...marks.map((m) => m.name)].join(', ')}{tasks.length + ahead ? `, ${tasks.length + ahead} görev` : ''}{events.length ? `, ${events.length} etkinlik` : ''}"
           aria-pressed={d === selected}
           onclick={() => select(d)}
           ondragover={(e) => {
@@ -175,7 +194,10 @@
           ondrop={(e) => drop(e, d)}
         >
           {Number(d.slice(8))}
-          {#if tasks.length + ahead > 0}<span class="dot" class:late={waiting > 0 && d < today} class:finished={waiting + ahead === 0} class:repeat={tasks.length === 0} aria-hidden="true"></span>{/if}
+          <span class="dots" aria-hidden="true">
+            {#if tasks.length + ahead > 0}<span class="dot" class:late={waiting > 0 && d < today} class:finished={waiting + ahead === 0} class:repeat={tasks.length === 0}></span>{/if}
+            {#each [...new Set(events.map((e) => colorOf(e.feed)))].slice(0, 3) as color (color)}<span class="dot" style:background={color}></span>{/each}
+          </span>
         </button>
       {/each}
     </div>
@@ -218,6 +240,13 @@
             {#if s.off}<span class="off-label">{s.off === 'full' ? 'resmî tatil' : 'öğleden sonra tatil'}</span>{/if}
           </div>
         {/each}
+        {#each eventsOf(selected) as e, i (i)}
+          <div class="task">
+            <span class="bar" style:background={colorOf(e.feed)} aria-hidden="true"></span>
+            <span class="time num">{timeOn(e, selected)}</span>
+            <span class="text">{e.title}{#if e.place}<span class="place">{e.place}</span>{/if}</span>
+          </div>
+        {/each}
         {#each list as c (c.id)}
           <div class="task" class:done={c.column === 'done'}>
             <button
@@ -239,13 +268,13 @@
             {@render repeatLabel(r.id)}
           </div>
         {/each}
-        {#if list.length + repeating.length + specialOf(selected).length === 0 && !adding}<p class="empty">Görev yok.</p>{/if}
+        {#if list.length + repeating.length + specialOf(selected).length + eventsOf(selected).length === 0 && !adding}<p class="empty">Görev yok.</p>{/if}
       </div>
     {:else if next.length > 0}
       <div class="agenda">
         {#if size === 'l'}<span class="label">Yaklaşan</span>{/if}
         {#each next as c (c.key)}
-          {@render soon({ day: c.due, label: c.text })}
+          {@render soon(c)}
         {/each}
       </div>
     {/if}
@@ -356,13 +385,38 @@
   .day.selected {
     border-color: var(--text);
   }
-  .dot {
+  .connect {
+    font-size: 12px;
+  }
+  .bar {
+    flex: none;
+    align-self: stretch;
+    width: 3px;
+    min-height: 14px;
+    border-radius: 2px;
+  }
+  .time {
+    flex: none;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .place {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .dots {
     position: absolute;
+    right: 0;
     bottom: 2px;
-    left: 50%;
+    left: 0;
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+  }
+  .dot {
     width: 5px;
     height: 5px;
-    margin-left: -2.5px;
     border-radius: 50%;
     background: var(--warn);
   }

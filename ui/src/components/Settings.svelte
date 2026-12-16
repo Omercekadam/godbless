@@ -7,6 +7,7 @@
   import type { AppState } from '../lib/state/app.svelte'
   import { SKELETONS } from '../lib/theme/skeletons'
   import BackgroundEditor from './BackgroundEditor.svelte'
+  import CalendarFeeds from './CalendarFeeds.svelte'
   import type { SkeletonId } from '../lib/theme/types'
   import ProfileEditor from './ProfileEditor.svelte'
   import ShortcutsEditor from './ShortcutsEditor.svelte'
@@ -202,12 +203,17 @@
       <input type="text" maxlength="60" placeholder="ör. İstanbul" value={s.weatherCity} use:keyboardFocus={app.keyboard} onchange={(e) => app.updateSettings({ weatherCity: e.currentTarget.value.trim() })} />
     </label>
     <label class="check">
-      <input type="checkbox" checked={s.specialDays} onchange={(e) => app.updateSettings({ specialDays: e.currentTarget.checked })} />
-      <span>Takvimde resmî tatiller ve özel günler</span>
-    </label>
-    <label class="check">
       <input type="checkbox" checked={s.timerSound} onchange={(e) => app.updateSettings({ timerSound: e.currentTarget.checked })} />
       <span>Zamanlayıcı bitince kısa ses</span>
+    </label>
+  </section>
+
+  <section>
+    <h3>Takvim</h3>
+    <CalendarFeeds {app} />
+    <label class="check">
+      <input type="checkbox" checked={s.specialDays} onchange={(e) => app.updateSettings({ specialDays: e.currentTarget.checked })} />
+      <span>Resmî tatiller ve özel günler</span>
     </label>
   </section>
 

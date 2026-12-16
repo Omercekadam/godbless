@@ -1,3 +1,4 @@
+import type { AddError, CalendarEvent, CalendarFeed } from '../calendar/events'
 import type { LyricsData } from '../media/lyrics'
 
 export type BeatSourceStatus = 'listening' | 'unavailable' | 'off'
@@ -132,6 +133,9 @@ export type EventMap = {
   'media.spectrum': { bars: number[] }
   'photos.list': { ids: string[] }
   'photos.data': { id: string; dataUrl: string }
+  'calendar.feeds': { items: CalendarFeed[] }
+  'calendar.events': { items: CalendarEvent[] }
+  'calendar.addResult': { error: AddError | null }
 }
 
 export type CommandMap = {
@@ -178,6 +182,11 @@ export type CommandMap = {
   'photos.pick': Record<string, never>
   'photos.get': { id: string }
   'photos.remove': { id: string }
+  'calendar.add': { url: string }
+  'calendar.remove': { id: string }
+  'calendar.color': { id: string }
+  'calendar.refresh': Record<string, never>
+  'calendar.openSite': { source: 'google' | 'apple' }
   'update.check': Record<string, never>
   'update.apply': Record<string, never>
   'update.setAuto': { on: boolean }

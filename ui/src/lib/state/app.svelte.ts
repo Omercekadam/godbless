@@ -4,6 +4,7 @@ import type { AudioState, AudioTarget, BeatSourceStatus, ClaudeSession, ClaudeUs
 import { dayKey, type DayKey } from '../calendar/days'
 import { addDated, addCard, addNote, rollDue, setDue, archiveOld, deleteCard, dropEmptyNote, updateNote, moveCard, sanitizeCards, updateCard, EMPTY_CARDS, type CardColor, type CardsState, type Column } from '../cards/cards'
 import { addRepeat, EMPTY_REPEATS, removeRepeat, rollRepeats, sanitizeRepeats, type Every, type RepeatsState } from '../calendar/repeats'
+import type { AddError, CalendarEvent, CalendarFeed } from '../calendar/events'
 import type { Frame } from '../photos/frame'
 import { addHabit, EMPTY_HABITS, removeHabit, sanitizeHabits, toggleDay, type HabitsState } from '../habits/habits'
 import { pushHistory, ramPct, sustained } from '../system/system'
@@ -125,6 +126,9 @@ export function createAppState(
     // Tekrarlanan gorevler (takvim); gunu gelince cards'a gorev olarak duser.
     repeats: EMPTY_REPEATS as RepeatsState,
     // Fotograf karti: kimlikler, bellekteki tek gorsel ve konumlanmayi bekleyenler (ilki duzenleniyor).
+    calendar: { feeds: [] as CalendarFeed[], adding: false, error: null as AddError | null },
+    // Ayarlar takvim baglama bolumunde acilsin.
+    settingsCalendars: false,
     photos: { ids: [] as string[], shown: null as { id: string; url: string } | null, framing: [] as string[] },
     update: { status: 'idle', current: '', next: null } as UpdateState,
     // Sarki sozleri: baslik + sanatci anahtariyla, yalnizca bellekte.
@@ -554,6 +558,9 @@ export function createAppState(
         state.photos = { ids, shown: shown && ids.includes(shown.id) ? shown : null, framing: [...framing.filter((id) => ids.includes(id)), ...added] }
         if (added.length > 0) updateSettings({ photoId: state.photos.framing[0] })
       }),
+      bridge.on('calendar.feeds', ({ items }) => (state.calendar.feeds = items)),
+      bridge.on('calendar.events', ({ items }) => (calendarEvents = items)),
+      bridge.on('calendar.addResult', ({ error }) => (state.calendar = { ...state.calendar, adding: false, error })),
       bridge.on('photos.data', ({ id, dataUrl }) => {
         if (id === photoWanted) state.photos = { ...state.photos, shown: { id, url: dataUrl } }
       }),
@@ -734,6 +741,25 @@ export function createAppState(
     load: (id: string) => {
       photoWanted = id
       if (state.photos.shown?.id !== id) bridge.send('photos.get', { id })
+    },
+  }
+
+  // --- bagli takvimler ---
+  // Yuzlerce etkinlik olabilir; derin izleme gerekmez.
+  let calendarEvents = $state.raw<CalendarEvent[]>([])
+  const calendarApi = {
+    events: () => calendarEvents,
+    add: (url: string) => {
+      state.calendar = { ...state.calendar, adding: true, error: null }
+      bridge.send('calendar.add', { url })
+    },
+    remove: (id: string) => bridge.send('calendar.remove', { id }),
+    color: (id: string) => bridge.send('calendar.color', { id }),
+    refresh: () => bridge.send('calendar.refresh', {}),
+    openSite: (source: 'google' | 'apple') => bridge.send('calendar.openSite', { source }),
+    setup: () => {
+      state.settingsCalendars = true
+      state.view = 'settings'
     },
   }
 
@@ -1022,6 +1048,7 @@ export function createAppState(
     habits: habitsApi,
     repeats: repeatsApi,
     photos: photosApi,
+    calendar: calendarApi,
     timer: timerApi,
     setThemes,
     setTheme,

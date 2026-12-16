@@ -119,3 +119,15 @@ public sealed record MediaSpectrumEvent(int[] Bars);
 public sealed record PhotosListEvent(IReadOnlyList<string> Ids);
 
 public sealed record PhotosDataEvent(string Id, string DataUrl);
+
+// Status: "ok" | "loading" | "gone" | "network". Adres arayuze gonderilmez. UpdatedAt: epoch ms.
+public sealed record CalendarFeedView(string Id, string Source, string Name, int Color, string Status, long? UpdatedAt);
+
+public sealed record CalendarFeedsEvent(IReadOnlyList<CalendarFeedView> Items);
+
+public sealed record CalendarEventView(string Feed, string Day, string EndDay, string? Start, string? End, string Title, string? Place);
+
+public sealed record CalendarEventsEvent(IReadOnlyList<CalendarEventView> Items);
+
+// Error: null (eklendi) | "address" | "duplicate" | "full" | "gone" | "network" | "content"
+public sealed record CalendarAddResultEvent(string? Error);
