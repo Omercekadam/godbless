@@ -342,9 +342,16 @@
     cursor: move;
     touch-action: none;
   }
+  /* Sigmayan kartlar kaydirilir. Eksi kenar boslugu: soz kartinin halesi kaydirma kutusunda degil, pencere kenarinda kesilir. */
   .modules {
     flex: 1;
     min-height: 0;
+    margin: -8px;
+    padding: 8px;
+    overflow: hidden auto;
+  }
+  .strip .modules > .slot {
+    flex-shrink: 0;
   }
   .strip .modules {
     display: flex;
@@ -354,13 +361,11 @@
   .columns {
     display: grid;
     gap: 8px;
-    height: 100%;
   }
   .column {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    min-height: 0;
   }
   .column > .slot {
     flex: 0 0 auto;
@@ -394,8 +399,9 @@
     position: relative;
     overflow: visible;
   }
-  .strip .slot.grow {
-    flex: 1;
+  .strip .modules > .slot.grow {
+    flex: 1 0 0;
+    min-height: 120px;
   }
   .editing .slot {
     border-style: dashed;
