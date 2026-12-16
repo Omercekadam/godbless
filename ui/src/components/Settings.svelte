@@ -2,6 +2,7 @@
   import { untrack } from 'svelte'
   import { keyboardFocus } from '../lib/actions/keyboard'
   import { isValidHotkey } from '../lib/settings/hotkey'
+  import type { UpdateState } from '../lib/bridge/types'
   import type { Settings } from '../lib/settings/settings'
   import type { AppState } from '../lib/state/app.svelte'
   import { SKELETONS } from '../lib/theme/skeletons'
@@ -29,6 +30,16 @@
     { key: 'focusPanel', label: 'Paneli öne getir kısayolu' },
     { key: 'quickNote', label: 'Hızlı not kısayolu' },
   ]
+
+  const UPDATE_TEXT: Record<UpdateState['status'], string> = {
+    idle: '',
+    current: 'Güncel',
+    checking: 'Denetleniyor…',
+    downloading: 'İndiriliyor…',
+    ready: 'Kurulmaya hazır',
+    failed: 'Denetlenemedi',
+    unsupported: '',
+  }
 
   const s = $derived(app.state.settings)
 
@@ -228,6 +239,29 @@
       <input type="checkbox" checked={s.autostart} onchange={(e) => app.setAutostart(e.currentTarget.checked)} />
       <span>Windows açılınca başlat</span>
     </label>
+  </section>
+
+  <section>
+    <h3>Sürüm</h3>
+    <p class="row">
+      <span>godbless {app.state.update.current}</span>
+      {#if UPDATE_TEXT[app.state.update.status]}<span class="muted">{UPDATE_TEXT[app.state.update.status]}</span>{/if}
+    </p>
+    {#if app.state.update.status === 'unsupported'}
+      <p class="muted">Bu kopya kurulumla yüklenmemiş, kendiliğinden güncellenmez.</p>
+    {:else}
+      <p class="row">
+        {#if app.state.update.status === 'ready'}
+          <button type="button" class="link" onclick={app.applyUpdate}>{app.state.update.next} sürümünü kur</button>
+        {:else}
+          <button type="button" class="link" onclick={app.checkUpdate}>Şimdi denetle</button>
+        {/if}
+      </p>
+      <label class="check">
+        <input type="checkbox" checked={s.autoUpdate} onchange={(e) => app.setAutoUpdate(e.currentTarget.checked)} />
+        <span>Otomatik güncelle</span>
+      </label>
+    {/if}
   </section>
 </div>
 

@@ -1,5 +1,12 @@
 # Üçüncü taraf notları
 
+## Velopack
+
+- Proje: https://github.com/velopack/velopack
+- Lisans: MIT
+
+Kurulum dosyası ve güncelleme Velopack ile yapılır; kitaplığı (`Velopack.dll`) uygulamayla birlikte dağıtılır.
+
 ## PhoneBox
 
 - Proje: https://github.com/ersinkoc/phonebox

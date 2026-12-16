@@ -80,6 +80,9 @@
     {#if app.state.restoredFromBackup}<span class="notice">Ayarlar yedekten geri yüklendi</span>{/if}
     {#each onAir as line (line)}<span class="onair" title="Şu an kullanılıyor"><span class="dot" aria-hidden="true"></span>{line}</span>{/each}
     <span class="spacer"></span>
+    {#if app.state.update.status === 'ready' && app.state.perfMode === 'normal'}
+      <button type="button" class="update" title="{app.state.update.next} kurulacak, panel birkaç saniye kapanır" onclick={app.applyUpdate}>Güncelleme hazır</button>
+    {/if}
     <ProfileSwitcher {app} />
     <!-- Oyun modu elle (otomatik algilama yok): oyun profiline gecer, tekrar basinca geri doner. -->
     <button
@@ -226,14 +229,18 @@
      + %10 beyaz. backdrop-filter kullanilmaz: GPU kapaliyken her cizimde islemcide yeniden bulaniklastirirdi. */
   :global([data-skeleton='cam']) .slot {
     background:
-      linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.1)),
+      linear-gradient(rgb(255 255 255 / var(--glass-film, 0.1)), rgb(255 255 255 / var(--glass-film, 0.1))),
+      linear-gradient(rgb(0 0 0 / var(--glass-shade, 0)), rgb(0 0 0 / var(--glass-shade, 0))),
       linear-gradient(rgb(0 0 0 / var(--bg-dim, 0)), rgb(0 0 0 / var(--bg-dim, 0))),
       var(--bg-blur, linear-gradient(var(--card), var(--card))) center / cover fixed;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
-    text-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+    text-shadow: var(--glass-shadow, 0 1px 2px rgb(0 0 0 / 0.4));
+  }
+  :global(.glass-clear[data-skeleton='cam']) .slot {
+    --muted: rgb(255 255 255 / 0.86);
   }
   :global(.bg-bright[data-skeleton='cam']) .slot {
-    text-shadow: 0 1px 3px rgb(0 0 0 / 0.65);
+    text-shadow: var(--glass-shadow, 0 1px 3px rgb(0 0 0 / 0.65));
   }
   :global([data-skeleton='carplay']) .panel,
   :global([data-skeleton='cam']) .panel {
@@ -265,6 +272,15 @@
   button {
     font: inherit;
     cursor: pointer;
+  }
+  .update {
+    padding: 2px 10px;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    color: var(--text);
+    font-size: 12px;
+    white-space: nowrap;
   }
   .onair {
     display: inline-flex;

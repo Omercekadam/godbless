@@ -85,6 +85,13 @@ export type ClaudeUsage = {
   error?: 'login' | 'network' | null
 }
 
+// next yalnizca 'ready' iken dolu. 'unsupported': kurulumla yuklenmemis kopya.
+export type UpdateState = {
+  status: 'idle' | 'current' | 'checking' | 'downloading' | 'ready' | 'failed' | 'unsupported'
+  current: string
+  next: string | null
+}
+
 export type ClaudeSession = { id: string; project: string; status: 'idle' | 'waiting'; since: number }
 
 export type EventMap = {
@@ -121,6 +128,7 @@ export type EventMap = {
   'theme.background': { image: string | null; blurred: string | null; luminance: number }
   'claude.usage': ClaudeUsage
   'app.icon': { aumid: string; dataUrl: string }
+  'update.state': UpdateState
 }
 
 export type CommandMap = {
@@ -163,6 +171,9 @@ export type CommandMap = {
   'system.openTaskManager': Record<string, never>
   'theme.pickBackground': Record<string, never>
   'theme.clearBackground': Record<string, never>
+  'update.check': Record<string, never>
+  'update.apply': Record<string, never>
+  'update.setAuto': { on: boolean }
 }
 
 export type EventType = keyof EventMap

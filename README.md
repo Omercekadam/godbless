@@ -26,32 +26,36 @@ WhatsApp, Discord ve diğer uygulamaların Windows bildirimlerini bir akış ola
 | 💬 **Bildirim panosu** | Mesajlar sohbet başına tek kart olur ve cevaplayana kadar durur. Bekleme süresi renkle yaşlanır; sabitleme, susturma, erteleme, gizli mod. Adın geçen mesaj en üste çıkar. |
 | 🎵 **Medya ve şarkı sözleri** | Çalan parça ve kontroller. Sözler şarkıyla senkron akar ([LRCLIB](https://lrclib.net)). |
 | ✨ **Söz kartında ışık** | Kartın çevresinde albüm kapağı renklerinde, müziğin gerçek vuruşuyla atan bir hale. Sakin bölümde kısık, nakaratta parlak. |
-| 🌤️ **Saat ve hava durumu** | Saat, tarih; sıcaklık, hissedilen, en yüksek/en düşük ve sıradaki yağmur ([Open-Meteo](https://open-meteo.com), anahtarsız). |
+| 🌤️ **Saat ve hava durumu** | Saat, tarih; sıcaklık, hissedilen, sıradaki yağmur ve 5 günlük tahmin. Tıklayınca rüzgâr, nem ve günlerin yağış ihtimali ([Open-Meteo](https://open-meteo.com), anahtarsız). |
 | 🖥️ **Sistem ve ağ** | CPU, GPU (NVIDIA: yük, sıcaklık, VRAM), RAM; modem ve internet ping'i, indirme/yükleme. Eşik aşılınca uyarı. |
 | 🤖 **Claude Code** | Cevap ya da izin bekleyen oturumlar en üstte; 5 saatlik ve haftalık kullanım limitin. |
 | 🔊 **Ses** | Çıkış cihazı değiştirme, çıkış/mikrofon sesi ve uygulama bazında ses. |
 | ⚡ **Kısayollar** | Uygulama, klasör, site, betik, hazır eylemler (kilitle, ekranı kapat, mikrofonu kapat) ve tek tıkla açılan gruplar. |
 | 📝 **Notlar, görevler, zamanlayıcı** | Renkli not duvarı, Bugün/Sırada/Bitti panosu, pomodoro. |
 | 🎮 **Oyun modu** | Tek tıkla şeride iner, ekran kartını oyuna bırakır, arka plan işlerini kısar. |
-| 🎨 **Temalar** | Sakin, CarPlay ve Cam (kendi arka plan görselinle) iskeletleri; 8 renkli tema editörü. |
+| 🎨 **Temalar** | Sakin, CarPlay ve Cam (kendi arka plan görselinle, saydamlığı ayarlanır) iskeletleri; 8 renkli tema editörü. |
 
 ## Kurulum
 
-### Gereksinimler
+1. [Releases](../../releases/latest) sayfasından **`GodblessPanel-win-Setup.exe`** dosyasını indir ve çalıştır.
+2. SmartScreen uyarı verirse "Ek bilgi → Yine de çalıştır" de (uygulama imzasızdır).
+3. Panel kurulur ve açılır; masaüstüne ve Başlat menüsüne kısayol eklenir.
 
-- **Windows 10 2004 (19041)** veya üstü; Windows 11 önerilir. Süreç ses yakalama (söz kartı ışığı) Windows 10 2004+ ister.
-- **[.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)** (x64). İndirme sayfasında ".NET Desktop Runtime" başlığı altındadır.
-- **WebView2 Runtime.** Windows 11'de hazır gelir; Windows 10'da yoksa [buradan](https://developer.microsoft.com/microsoft-edge/webview2/) "Evergreen Bootstrapper" ile kurulur.
+Windows 10 2004 (19041) veya üstü gerekir; Windows 11 önerilir. Panel kullanıcı klasörüne kurulur. [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) ve WebView2 eksikse Setup bunları indirip kurar; .NET kurulumu bu sırada yönetici izni isteyebilir.
 
-Yönetici izni gerekmez.
+### Güncelleme
 
-### Hazır sürümle
+Panel açılışta ve 6 saatte bir yeni sürüme bakar, varsa arka planda indirir ve üst çubukta **"Güncelleme hazır"** düğmesini gösterir. Basınca birkaç saniye kapanıp yeni sürümle açılır. Basmazsan güncelleme panelin bir sonraki açılışında kurulur; açık panel kendiliğinden kapanmaz. Ayarların, notların ve temaların korunur. Oyun modunda denetim yapılmaz.
 
-1. [Releases](../../releases) sayfasından son `godbless-*-win-x64.zip` dosyasını indir.
-2. Zip'i kalıcı bir klasöre çıkar (ör. `%LOCALAPPDATA%\Programs\godbless`). İndirilenler klasöründe bırakma; Windows ile başlat ayarı bu yolu kullanır.
-3. `godbless.exe`'yi çalıştır. SmartScreen uyarı verirse "Ek bilgi → Yine de çalıştır" (uygulama imzasızdır).
+Kapatmak ya da elle denetlemek için: Ayarlar → Sürüm.
 
-Güncellemek için uygulamayı tepsiden kapat, yeni zip'in içeriğini aynı klasöre yaz. Ayarların `%APPDATA%\godbless` altında olduğu için korunur.
+### Zip sürümünden (v1.0.0) geçiş
+
+Setup'ı çalıştırman yeterli: açık olan eski panel kapanır, ayarların yeni panelde aynen gelir. Sonra eski klasörü ve varsa elle yaptığın kısayolları silebilirsin.
+
+### Kaldırma
+
+Windows Ayarlar → Uygulamalar → godbless → Kaldır. Ayarların ve notların `%APPDATA%\godbless` altında kalır; onları da istemiyorsan bu klasörü sil.
 
 ### Kaynaktan
 
@@ -121,7 +125,7 @@ Claude Code'a giriş yaptıysan modül 5 saatlik ve haftalık limit yüzdesini k
 
 - **Mesaj içerikleri hiçbir zaman diske veya günlüğe yazılmaz.** Ertelemeler yalnızca sohbet adını saklar.
 - **Söz kartı ışığı** yalnızca çalan müzik uygulamasının sesini bellekte işler; ses kaydedilmez, gönderilmez.
-- **Dışarıya giden istekler:** şarkı sözleri için parça adı/sanatçı/albüm/süre ([lrclib.net](https://lrclib.net)), hava durumu için şehir adı ve koordinat ([open-meteo.com](https://open-meteo.com)), ping için modem ve `1.1.1.1`. Claude kullanım limiti için Anthropic. Arayüzün güvenlik politikası (CSP) başka hiçbir adrese bağlantıya izin vermez.
+- **Dışarıya giden istekler:** şarkı sözleri için parça adı/sanatçı/albüm/süre ([lrclib.net](https://lrclib.net)), hava durumu için şehir adı ve koordinat ([open-meteo.com](https://open-meteo.com)), ping için modem ve `1.1.1.1`. Claude kullanım limiti için Anthropic, güncelleme için bu deponun sürümleri (github.com; kişisel bilgi gönderilmez). Arayüzün güvenlik politikası (CSP) başka hiçbir adrese bağlantıya izin vermez.
 - **Claude Code:** `~/.claude/.credentials.json` içinden yalnızca erişim anahtarı okunur, hiçbir yere yazılmaz ve günlüğe geçmez.
 
 | Ne | Nerede |
@@ -129,9 +133,10 @@ Claude Code'a giriş yaptıysan modül 5 saatlik ve haftalık limit yüzdesini k
 | Ayarlar, profiller, notlar, temalar, kısayollar | `%APPDATA%\godbless\data\` (her dosyanın `.bak` yedeği var) |
 | Günlük | `%APPDATA%\godbless\logs\godbless.log` (en fazla 3 × 5 MB) |
 | WebView2 verisi | `%LOCALAPPDATA%\godbless\WebView2` |
+| Program (Setup ile) | `%LOCALAPPDATA%\GodblessPanel` |
 | Windows ile başlama | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\godbless` (yalnızca onayla) |
 
-Kaldırmak için: uygulamayı kapat, Ayarlar'dan "Windows açılınca başlat"ı kapat (ya da kayıt anahtarını sil), program klasörünü ve yukarıdaki iki `godbless` klasörünü sil.
+Kaldırmak için: [Kaldırma](#kaldırma).
 
 ## Kaynaktan derleme
 
@@ -143,7 +148,9 @@ cd godbless
 ./build.ps1
 ```
 
-`build.ps1` sırayla arayüz bağımlılıklarını kurar, lint ve testleri çalıştırır, arayüzü derler, C# testlerini çalıştırır ve `publish\` klasörüne yayın sürümünü çıkarır. Panel açıksa önce kapat.
+`build.ps1` sırayla arayüz bağımlılıklarını kurar, lint ve testleri çalıştırır, arayüzü derler, C# testlerini çalıştırır ve `publish\` klasörüne yayın sürümünü çıkarır. Panel açıksa önce kapat. Bu kopya kendiliğinden güncellenmez.
+
+Kurulum dosyasını `./release.ps1` üretir (çıktı: `releases\yayin\`).
 
 ### Geliştirme
 

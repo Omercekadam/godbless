@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using Godbless.Shell;
+using Godbless.Update;
+using Velopack;
 
 namespace Godbless;
 
@@ -17,9 +19,36 @@ internal static class Program
         // `godbless usage`: Claude Code statusLine komutu (Faz 4, Claude kullanim limiti).
         if (args.Length > 0 && args[0] == "usage") return Notify.NotifyClient.Usage();
 
+        // Kurulum ve kaldirma cagrilarini karsilar (onlarda surec burada biter). Bekleyen guncelleme burada
+        // uygulanmaz: kilitten once uygulansaydi kisayola ikinci kez basmak acik paneli kaydetmeden kapatirdi.
+        var firstRun = false;
+        VelopackApp.Build()
+            .SetAutoApplyOnStartup(false)
+            .OnFirstRun(_ => firstRun = true)
+            .OnBeforeUninstallFastCallback(_ => Installation.CleanUp())
+            .Run();
+
+        // Panelden acilan uygulamalar calisma klasorunu devralir; kurulum klasoru olsaydi onlar acikken
+        // guncelleme o klasoru degistiremezdi.
+        Environment.CurrentDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
         _restarted = args.Contains(RestartedFlag);
+        var updated = args.Contains(VelopackFeed.UpdatedFlag);
         using var mutex = new Mutex(initiallyOwned: true, @"Local\godbless", out var created);
-        if (!created && !(_restarted && WaitForPreviousInstance(mutex))) return 0;
+        if (!created)
+        {
+            if (firstRun) Installation.AskOtherCopiesToClose();
+            if (!((firstRun || updated || _restarted) && WaitForPreviousInstance(mutex)))
+            {
+                if (firstRun)
+                    MessageBox.Show("Açık olan eski godbless kapanmadı. Onu kapatıp godbless'i yeniden açın.", "godbless",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return 0;
+            }
+        }
+
+        var feed = new VelopackFeed();
+        if (!updated) feed.ApplyPendingAtStartup();
 
         NativeMethods.SetCurrentProcessExplicitAppUserModelID("godbless.panel");
         ApplicationConfiguration.Initialize();
@@ -33,8 +62,9 @@ internal static class Program
         // Windows bunu yalniz en az 60 sn calismis surec icin yapar; dongu olusmaz.
         _ = RegisterApplicationRestart(null, 0);
 
-        _host = new AppHost();
+        _host = new AppHost(feed);
         Application.Run(_host);
+        if (_host.ApplyUpdateOnExit) feed.ApplyAfterExit(_host.Log.Warn);
         return 0;
     }
 

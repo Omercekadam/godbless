@@ -8,3 +8,6 @@ obj/
 
 # yayin ciktisi (build.ps1)
 publish/
+
+# kurulum paketleri (release.ps1)
+releases/

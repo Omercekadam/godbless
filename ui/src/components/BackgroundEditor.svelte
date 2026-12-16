@@ -31,6 +31,21 @@
       />
       <span class="num">%{s.backgroundDim}</span>
     </label>
+    {#if s.skeleton === 'cam' && s.backgroundOn}
+      <label class="row">
+        Cam saydamlığı
+        <input
+          type="range"
+          min="0"
+          max="100"
+          step="5"
+          aria-label="Cam saydamlığı"
+          value={s.glassClarity}
+          oninput={(e) => app.setBackground({ glassClarity: Number(e.currentTarget.value) })}
+        />
+        <span class="num">%{s.glassClarity}</span>
+      </label>
+    {/if}
   {/if}
   <p class="muted">JPG, PNG ya da BMP (en fazla 30 MB). Görsel küçültülüp uygulamaya kopyalanır; en iyi Cam temasında görünür.</p>
 </div>

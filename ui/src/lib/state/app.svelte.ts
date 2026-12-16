@@ -1,6 +1,6 @@
 import { rememberLyrics, type LyricsData } from '../media/lyrics'
 import type { Bridge } from '../bridge/client'
-import type { AudioState, AudioTarget, BeatSourceStatus, ClaudeSession, ClaudeUsage, EventMap, ShortcutAction, MediaState, NetworkStats, PerfModeName, RawNotification, Screen, SystemStats } from '../bridge/types'
+import type { AudioState, AudioTarget, BeatSourceStatus, ClaudeSession, ClaudeUsage, EventMap, ShortcutAction, MediaState, NetworkStats, PerfModeName, RawNotification, Screen, SystemStats, UpdateState } from '../bridge/types'
 import { addCard, addNote, archiveOld, deleteCard, dropEmptyNote, updateNote, moveCard, sanitizeCards, updateCard, EMPTY_CARDS, type CardColor, type CardsState, type Column } from '../cards/cards'
 import { pushHistory, ramPct, sustained } from '../system/system'
 import * as timers_ from '../timer/timer'
@@ -59,6 +59,7 @@ import {
 } from '../reminders/reminders'
 import type { Persist } from '../settings/persist'
 import { withDefaults, type Settings } from '../settings/settings'
+import { glassLook, renderGlass } from '../theme/glass'
 import { applySkeleton } from '../theme/skeletons'
 import { sanitizeProfiles, sanitizeReminders } from './sanitize'
 import type { SkeletonId } from '../theme/types'
@@ -116,6 +117,7 @@ export function createAppState(
     claudeUsage: null as ClaudeUsage | null,
     background: null as EventMap['theme.background'] | null,
     openNote: null as string | null,
+    update: { status: 'idle', current: '', next: null } as UpdateState,
     // Sarki sozleri: baslik + sanatci anahtariyla, yalnizca bellekte.
     lyrics: {} as Record<string, LyricsData>,
     // Soz karti isigi: seq her vurusta artar (hale yalnizca degisimde atar).
@@ -256,12 +258,51 @@ export function createAppState(
       root.style.setProperty('--bg-dim', String(state.settings.backgroundDim / 100))
       root.classList.toggle('bg-bright', bg.luminance > 0.6)
       root.classList.add('has-bg')
+      applyGlass({ image: bg.image, bright: bg.luminance > 0.6 })
     } else {
+      applyGlass(null)
       for (const v of ['--bg-image', '--bg-blur', '--bg-dim']) root.style.removeProperty(v)
       root.classList.remove('bg-bright', 'has-bg')
     }
   }
-  function setBackground(patch: Partial<Pick<Settings, 'backgroundOn' | 'backgroundDim'>>) {
+
+  // Cam saydamligi: ortu ve yazi golgesi hemen, bulanik kopya surgu durunca degisir. Kopya gelene kadar ayni
+  // gorselin son kopyasi (yoksa cekirdeginki) gorunur; gec gelen eski istek yok sayilir.
+  let glassTimer: ReturnType<typeof setTimeout> | null = null
+  let glassWant = ''
+  let glassMade: { image: string; clarity: number; url: string } | null = null
+  function applyGlass(bg: { image: string; bright: boolean } | null) {
+    if (glassTimer) clearTimeout(glassTimer)
+    glassTimer = null
+    const clarity = state.settings.glassClarity
+    if (!bg || state.settings.skeleton !== 'cam' || clarity === 0) {
+      glassWant = ''
+      glassMade = null
+      for (const v of ['--glass-film', '--glass-shade', '--glass-shadow']) root.style.removeProperty(v)
+      root.classList.remove('glass-clear')
+      return
+    }
+    const look = glassLook(clarity, bg.bright)
+    root.style.setProperty('--glass-film', String(look.film))
+    root.style.setProperty('--glass-shade', String(look.shade))
+    root.style.setProperty('--glass-shadow', look.shadow)
+    root.classList.add('glass-clear')
+    const show = (url: string) => {
+      glassMade = { image: bg.image, clarity, url }
+      root.style.setProperty('--bg-blur', `url("${url}")`)
+    }
+    if (glassMade?.image === bg.image) root.style.setProperty('--bg-blur', `url("${glassMade.url}")`)
+    const want = `${clarity}:${bg.image.length}:${bg.image.slice(-64)}`
+    glassWant = want
+    if (glassMade?.image === bg.image && glassMade.clarity === clarity) return
+    if (clarity === 100) return show(bg.image)
+    glassTimer = setTimeout(() => {
+      void renderGlass(bg.image, clarity).then((url) => {
+        if (url && glassWant === want) show(url)
+      })
+    }, 150)
+  }
+  function setBackground(patch: Partial<Pick<Settings, 'backgroundOn' | 'backgroundDim' | 'glassClarity'>>) {
     updateSettings(patch)
     applyBackground()
   }
@@ -477,6 +518,7 @@ export function createAppState(
         state.background = d.image ? d : null
         applyTheme()
       }),
+      bridge.on('update.state', (d) => (state.update = d)),
       bridge.on('app.icon', (d) => (state.icons = { ...state.icons, [d.aumid]: d.dataUrl })),
     )
   }
@@ -522,6 +564,7 @@ export function createAppState(
     bridge.send('hotkeys.set', { ...state.settings.hotkeys })
     if (state.settings.firstRunDone) bridge.send('autostart.set', { enabled: state.settings.autostart })
     bridge.send('tray.setHidden', { on: state.hidden })
+    bridge.send('update.setAuto', { on: state.settings.autoUpdate })
 
     loaded = true
     for (const fn of queue.splice(0)) fn()
@@ -541,6 +584,7 @@ export function createAppState(
     }
     if (reminderTimer) clearTimeout(reminderTimer)
     if (timerInterval) clearInterval(timerInterval)
+    if (glassTimer) clearTimeout(glassTimer)
   }
 
   // --- eylemler ---
@@ -736,6 +780,13 @@ export function createAppState(
     bridge.send('autostart.set', { enabled })
   }
 
+  const checkUpdate = () => bridge.send('update.check', {})
+  const applyUpdate = () => bridge.send('update.apply', {})
+  function setAutoUpdate(on: boolean) {
+    updateSettings({ autoUpdate: on })
+    bridge.send('update.setAuto', { on })
+  }
+
   // Windows ile baslama kayit defterine ancak kullanici ilk acilisi bitirince yazilir.
   function finishFirstRun(keywords: string[], autostart: boolean) {
     updateSettings({ keywords, autostart, firstRunDone: true })
@@ -844,6 +895,9 @@ export function createAppState(
     gameModeOn,
     setHotkeys,
     setAutostart,
+    checkUpdate,
+    applyUpdate,
+    setAutoUpdate,
     finishFirstRun,
     keyboard,
     identify,

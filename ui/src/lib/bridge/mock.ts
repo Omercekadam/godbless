@@ -15,7 +15,8 @@ export function mockTransport(): Transport {
   const dc = 'com.squirrel.Discord.Discord'
 
   // Onizleme: ?tema=carplay|cam ilk acilis ekranini atlar ve o temayla acar; ornek arka plan svg gradyandir.
-  const preview = new URLSearchParams(globalThis.location?.search ?? '').get('tema')
+  const query = new URLSearchParams(globalThis.location?.search ?? '')
+  const preview = query.get('tema')
   const sampleBg = (blur: number) =>
     'data:image/svg+xml;base64,' +
     btoa(
@@ -23,6 +24,20 @@ export function mockTransport(): Transport {
         '<rect width="160" height="90" fill="#1a2a8c"/><g filter="url(#b)"><circle cx="25" cy="20" r="40" fill="#ff8c28"/>' +
         '<circle cx="130" cy="70" r="45" fill="#1ec8dc"/><circle cx="90" cy="10" r="30" fill="#8c3ce6"/><circle cx="45" cy="80" r="32" fill="#fa5a3c"/></g></svg>',
     )
+  // ?gorsel=karisik: acik ve keskin desenli gorsel; cam saydamligi ve okunurluk buna karsi denenir.
+  const busyBg = (blur: number) =>
+    'data:image/svg+xml;base64,' +
+    btoa(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 160 90"><filter id="b"><feGaussianBlur stdDeviation="${blur}"/></filter>` +
+        '<rect width="160" height="90" fill="#dfe9f2"/><g filter="url(#b)">' +
+        Array.from({ length: 160 }, (_, i) => {
+          const x = (i * 37) % 160
+          const y = (i * 53) % 90
+          return `<rect x="${x}" y="${y}" width="${3 + (i % 7)}" height="${2 + (i % 5)}" fill="${['#ffffff', '#2b4a6f', '#e0a458', '#7fb069', '#c8553d'][i % 5]}"/>`
+        }).join('') +
+        '</g></svg>',
+    )
+  const busy = query.get('gorsel') === 'karisik'
   return {
     post(json) {
       const { type, data } = JSON.parse(json) as { type: string; data: { key?: string } }
@@ -60,7 +75,7 @@ export function mockTransport(): Transport {
           if (beats % 2 === 0) emit('media.level', { level: 0.35 + 0.3 * Math.sin(beats / 20) })
         }, 500)
         emit('perf.mode', { mode: 'normal' })
-        emit('theme.background', { image: sampleBg(12), blurred: sampleBg(30), luminance: 0.4 })
+        emit('theme.background', busy ? { image: busyBg(0), blurred: busyBg(2.66), luminance: 0.7 } : { image: sampleBg(12), blurred: sampleBg(30), luminance: 0.4 })
         emit('privacy.inUse', { microphone: ['Discord'], webcam: [] })
         emit('audio.state', {
           outputs: [
@@ -101,7 +116,7 @@ export function mockTransport(): Transport {
         tick()
         setInterval(tick, 1000)
       } else if (type === 'store.load' && data.key === 'settings' && preview) {
-        emit('store.data', { key: 'settings', json: JSON.stringify({ firstRunDone: true, skeleton: preview }), restoredFromBackup: false })
+        emit('store.data', { key: 'settings', json: JSON.stringify({ firstRunDone: true, skeleton: preview, glassClarity: Number(query.get('cam') ?? 0), weatherCity: query.get('sehir') ?? '' }), restoredFromBackup: false })
       } else if (type === 'store.load' && data.key) {
         emit('store.data', { key: data.key as EventMap['store.data']['key'], json: null, restoredFromBackup: false })
       }
