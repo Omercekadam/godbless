@@ -56,7 +56,7 @@ describe('faz 2 state', () => {
     }
     const { app, host } = await started({ settings: { firstRunDone: true }, profiles })
 
-    expect(app.state.profiles!.items[0].modules.map((m) => m.id)).toEqual(['habits', 'calendar', 'clock', 'system', 'network', 'timer', 'cards', 'audio', 'shortcuts', 'notes', 'claude'])
+    expect(app.state.profiles!.items[0].modules.map((m) => m.id)).toEqual(['clock', 'system', 'network', 'timer', 'cards', 'spectrum', 'audio', 'shortcuts', 'notes', 'claude', 'habits', 'calendar'])
     expect(app.state.settings.modulesVersion).toBe(6)
     await flush()
     expect(host.sent('store.save').some((m) => m.data.key === 'settings')).toBe(true)

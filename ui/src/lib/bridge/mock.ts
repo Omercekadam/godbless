@@ -69,6 +69,16 @@ export function mockTransport(): Transport {
         })
         // Soz karti isigi: ornek vurus (500 ms) ve yavas degisen seviye.
         emit('media.beatSource', { status: 'listening' })
+        // Ornek spektrum: gezen uc yumusak tepe.
+        setInterval(() => {
+          const t = Date.now() / 1000
+          const hill = (i: number, at: number, w: number, h: number) => h * Math.exp(-(((i - at) / w) ** 2))
+          const bars = Array.from({ length: 40 }, (_, i) =>
+            Math.round(Math.min(100, hill(i, 6 + 2 * Math.sin(t), 3, 60 + 35 * Math.sin(t * 6)) + hill(i, 19 + 4 * Math.sin(t * 0.7), 4, 45 + 30 * Math.sin(t * 4)) + hill(i, 32, 3, 25 + 20 * Math.sin(t * 5)))),
+          )
+          emit('media.spectrum', { bars })
+        }, 33)
+        emit('photos.list', { ids: query.has('foto') ? ['a'.repeat(24), 'b'.repeat(24)] : [] })
         let beats = 0
         setInterval(() => {
           beats++
@@ -118,6 +128,9 @@ export function mockTransport(): Transport {
         setInterval(tick, 1000)
       } else if (type === 'store.load' && data.key === 'settings' && preview) {
         emit('store.data', { key: 'settings', json: JSON.stringify({ firstRunDone: true, skeleton: preview, glassClarity: Number(query.get('cam') ?? 0), weatherCity: query.get('sehir') ?? '' }), restoredFromBackup: false })
+      } else if (type === 'photos.get') {
+        const id = (data as { id: string }).id
+        emit('photos.data', { id, dataUrl: id[0] === 'a' ? busyBg(0) : sampleBg(4) })
       } else if (type === 'store.load' && preview && (data.key === 'habits' || data.key === 'cards')) {
         const day = (n: number) => dayKey(now + n * 86_400_000)
         const chain = (length: number, skip: number) => Array.from({ length }, (_, i) => i).filter((i) => i % skip !== skip - 1 || i < 5).map((i) => day(-i - 1)).reverse()

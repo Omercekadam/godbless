@@ -129,6 +129,9 @@ export type EventMap = {
   'claude.usage': ClaudeUsage
   'app.icon': { aumid: string; dataUrl: string }
   'update.state': UpdateState
+  'media.spectrum': { bars: number[] }
+  'photos.list': { ids: string[] }
+  'photos.data': { id: string; dataUrl: string }
 }
 
 export type CommandMap = {
@@ -171,6 +174,10 @@ export type CommandMap = {
   'system.openTaskManager': Record<string, never>
   'theme.pickBackground': Record<string, never>
   'theme.clearBackground': Record<string, never>
+  'spectrum.subscribe': { on: boolean }
+  'photos.pick': Record<string, never>
+  'photos.get': { id: string }
+  'photos.remove': { id: string }
   'update.check': Record<string, never>
   'update.apply': Record<string, never>
   'update.setAuto': { on: boolean }

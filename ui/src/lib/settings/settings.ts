@@ -31,6 +31,9 @@ export type Settings = {
   weatherCity: string
   // Yeni surum kendiliginden denetlenip insin (kurulum yine kullanici basinca).
   autoUpdate: boolean
+  // Fotograf karti: kac dakikada bir degissin (0: sabit) ve en son gosterilen.
+  photoMinutes: number
+  photoId: string
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -53,6 +56,8 @@ export const DEFAULT_SETTINGS: Settings = {
   lyricsGlow: true,
   weatherCity: '',
   autoUpdate: true,
+  photoMinutes: 15,
+  photoId: '',
 }
 
 
@@ -111,5 +116,7 @@ export function withDefaults(loaded: unknown): Settings {
     lyricsGlow: flag(s.lyricsGlow, d.lyricsGlow),
     weatherCity: typeof s.weatherCity === 'string' ? s.weatherCity.trim().slice(0, 60) : d.weatherCity,
     autoUpdate: flag(s.autoUpdate, d.autoUpdate),
+    photoMinutes: [0, 1, 5, 15, 60].includes(s.photoMinutes as number) ? (s.photoMinutes as number) : d.photoMinutes,
+    photoId: typeof s.photoId === 'string' ? s.photoId.slice(0, 24) : d.photoId,
   }
 }

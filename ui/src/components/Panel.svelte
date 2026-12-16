@@ -15,8 +15,10 @@
   import NoteEditor from './NoteEditor.svelte'
   import NotesModule from './NotesModule.svelte'
   import NotificationsModule from './NotificationsModule.svelte'
+  import PhotoModule from './PhotoModule.svelte'
   import ProfileSwitcher from './ProfileSwitcher.svelte'
   import ShortcutsModule from './ShortcutsModule.svelte'
+  import SpectrumModule from './SpectrumModule.svelte'
   import SystemModule from './SystemModule.svelte'
   import TimerModule from './TimerModule.svelte'
 
@@ -42,6 +44,8 @@
     lyrics: LyricsModule,
     habits: HabitsModule,
     calendar: CalendarModule,
+    spectrum: SpectrumModule,
+    photo: PhotoModule,
   }
   const WEIGHT: Record<ModuleSize, number> = { s: 1, m: 2, l: 3 }
   const STRIP_HIDDEN: ModuleId[] = ['cards', 'shortcuts', 'notes', 'calendar']

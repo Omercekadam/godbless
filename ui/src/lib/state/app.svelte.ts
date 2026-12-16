@@ -36,7 +36,7 @@ import {
   addFaz2Modules,
   addFaz3Modules,
   addFaz4Modules,
-  addV12Modules, addLyricsModule,
+  addV13Modules, addLyricsModule,
   placeModule as placeModuleIn,
   toggleModule as toggleModuleIn,
   type ModuleId,
@@ -120,6 +120,8 @@ export function createAppState(
     background: null as EventMap['theme.background'] | null,
     openNote: null as string | null,
     habits: EMPTY_HABITS as HabitsState,
+    // Fotograf karti: kimlikler ve bellekteki tek gorsel.
+    photos: { ids: [] as string[], shown: null as { id: string; url: string } | null },
     update: { status: 'idle', current: '', next: null } as UpdateState,
     // Sarki sozleri: baslik + sanatci anahtariyla, yalnizca bellekte.
     lyrics: {} as Record<string, LyricsData>,
@@ -212,6 +214,11 @@ export function createAppState(
       lastBeat = beat
       bridge.send('beat.subscribe', { on: beat })
     }
+    const spectrum = has('spectrum') && profile.perfMode !== 'game'
+    if (spectrum !== lastSpectrum) {
+      lastSpectrum = spectrum
+      bridge.send('spectrum.subscribe', { on: spectrum })
+    }
     const key = JSON.stringify(want)
     if (key === lastMonitors) return
     lastMonitors = key
@@ -220,6 +227,8 @@ export function createAppState(
   let lastAudio = false
   let lastLyrics = false
   let lastBeat = false
+  // null: cekirdek onceki arayuzun istegini hatirliyor olabilir, ilk durum her zaman bildirilir.
+  let lastSpectrum: boolean | null = null
 
   let cpuHold = sustained(state.settings.systemThresholds.cpuPct, state.settings.systemThresholds.cpuHoldSec * 1000)
 
@@ -522,6 +531,13 @@ export function createAppState(
         state.background = d.image ? d : null
         applyTheme()
       }),
+      bridge.on('photos.list', ({ ids }) => {
+        const { shown } = state.photos
+        state.photos = { ids, shown: shown && ids.includes(shown.id) ? shown : null }
+      }),
+      bridge.on('photos.data', ({ id, dataUrl }) => {
+        if (id === photoWanted) state.photos = { ...state.photos, shown: { id, url: dataUrl } }
+      }),
       bridge.on('update.state', (d) => (state.update = d)),
       bridge.on('app.icon', (d) => (state.icons = { ...state.icons, [d.aumid]: d.dataUrl })),
     )
@@ -560,7 +576,7 @@ export function createAppState(
       if (state.settings.modulesVersion < 3) state.profiles = addFaz3Modules(state.profiles)
       if (state.settings.modulesVersion < 4) state.profiles = addFaz4Modules(state.profiles)
       if (state.settings.modulesVersion < 5) state.profiles = addLyricsModule(state.profiles)
-      state.profiles = addV12Modules(state.profiles)
+      state.profiles = addV13Modules(state.profiles)
       state.settings = { ...state.settings, modulesVersion: 6 }
       saveProfiles()
       saveSettings()
@@ -652,6 +668,17 @@ export function createAppState(
     remove: (id: string) => setCards(deleteCard(state.cards, id)),
     addDated: (text: string, due: DayKey) => setCards(addDated(state.cards, text, due, dayKey(clock()), clock())),
     setDue: (id: string, due: DayKey | null) => setCards(setDue(state.cards, id, due, dayKey(clock()))),
+  }
+
+  // --- fotograf ---
+  let photoWanted = ''
+  const photosApi = {
+    pick: () => bridge.send('photos.pick', {}),
+    remove: (id: string) => bridge.send('photos.remove', { id }),
+    load: (id: string) => {
+      photoWanted = id
+      if (state.photos.shown?.id !== id) bridge.send('photos.get', { id })
+    },
   }
 
   // --- gunluk takip ---
@@ -937,6 +964,7 @@ export function createAppState(
     cardToTask,
     cards: cardsApi,
     habits: habitsApi,
+    photos: photosApi,
     timer: timerApi,
     setThemes,
     setTheme,

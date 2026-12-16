@@ -100,7 +100,7 @@ test('old_profiles_get_the_new_modules_once', async () => {
   const profiles = { activeId: 'a', gameProfileId: 'a', previousId: null, items }
   const old = await started({ settings: { firstRunDone: true, modulesVersion: 5 }, profiles })
   const got = activeProfile(old.app.state.profiles!).modules
-  expect(got.map((m) => m.id)).toEqual(['clock', 'notifications', 'habits', 'calendar'])
+  expect(got.map((m) => m.id)).toEqual(['clock', 'notifications', 'habits', 'calendar', 'spectrum'])
   expect(got[2].col).toBe(1)
   old.app.destroy()
   expect(activeProfile((await started({ profiles })).app.state.profiles!).modules).toHaveLength(2)

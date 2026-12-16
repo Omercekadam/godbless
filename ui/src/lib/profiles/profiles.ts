@@ -2,9 +2,9 @@ import type { CommandMap, Edge, Layout, PerfModeName, Screen } from '../bridge/t
 
 // Profiller (spec 5.4): hangi ekranda, hangi duzende, hangi modullerle ve hangi performans modunda.
 
-export type ModuleId = 'clock' | 'notifications' | 'media' | 'system' | 'network' | 'timer' | 'cards' | 'audio' | 'shortcuts' | 'notes' | 'claude' | 'lyrics' | 'habits' | 'calendar'
+export type ModuleId = 'clock' | 'notifications' | 'media' | 'system' | 'network' | 'timer' | 'cards' | 'audio' | 'shortcuts' | 'notes' | 'claude' | 'lyrics' | 'habits' | 'calendar' | 'spectrum' | 'photo'
 
-export const MODULE_IDS: readonly ModuleId[] = ['clock', 'notifications', 'media', 'lyrics', 'system', 'network', 'timer', 'notes', 'cards', 'habits', 'calendar', 'audio', 'shortcuts', 'claude']
+export const MODULE_IDS: readonly ModuleId[] = ['clock', 'notifications', 'media', 'lyrics', 'spectrum', 'system', 'network', 'timer', 'notes', 'cards', 'habits', 'calendar', 'photo', 'audio', 'shortcuts', 'claude']
 
 export const MODULE_NAMES: Record<ModuleId, string> = {
   clock: 'Saat',
@@ -21,6 +21,8 @@ export const MODULE_NAMES: Record<ModuleId, string> = {
   shortcuts: 'Kısayollar',
   habits: 'Günlük takip',
   calendar: 'Takvim',
+  spectrum: 'Ses spektrumu',
+  photo: 'Fotoğraf',
 }
 export type ModuleSize = 's' | 'm' | 'l'
 
@@ -77,6 +79,7 @@ export function defaultProfiles(screens: Screen[]): ProfilesState {
           { id: 'timer', size: 's' },
           { id: 'notes', size: 'm' },
           { id: 'cards', size: 'm' },
+          { id: 'spectrum', size: 'm' },
           { id: 'audio', size: 'm' },
           { id: 'shortcuts', size: 's' },
           { id: 'claude', size: 's' },
@@ -191,7 +194,7 @@ export function addFaz3Modules(s: ProfilesState): ProfilesState {
 // --- Faz 4: sutunlu tam duzen ---
 
 // Tam duzende her sutun ekrani yukaridan asagi doldurur; "buyuyen" moduller kalan yeri paylasir, digerleri icerigi kadar.
-export const GROWS: readonly ModuleId[] = ['notifications', 'notes', 'cards', 'shortcuts', 'audio']
+export const GROWS: readonly ModuleId[] = ['notifications', 'notes', 'cards', 'shortcuts', 'audio', 'photo']
 
 export const DEFAULT_COLUMN: Record<ModuleId, number> = {
   notifications: 0,
@@ -202,6 +205,8 @@ export const DEFAULT_COLUMN: Record<ModuleId, number> = {
   notes: 1,
   cards: 1,
   shortcuts: 1,
+  spectrum: 1,
+  photo: 1,
   media: 2,
   lyrics: 2,
   clock: 2,
@@ -239,18 +244,22 @@ export function addFaz4Modules(s: ProfilesState): ProfilesState {
   }
 }
 
-// v1.2 modulleri bir kez, yalnizca tam duzene: bildirimlerin hemen arkasina, onun sutununa.
-export function addV12Modules(s: ProfilesState): ProfilesState {
+// v1.3 modulleri bir kez, yalnizca tam duzene: gunluk takip ve takvim bildirimlerin, spektrum gorevlerin arkasina,
+// onlarin sutununa. Fotograf eklenmez (gorselsiz bos dururdu); profil ayarindan acilir.
+export function addV13Modules(s: ProfilesState): ProfilesState {
   return {
     ...s,
     items: s.items.map((p) => {
       if (p.layout !== 'full') return p
-      const at = p.modules.findIndex((m) => m.id === 'notifications')
-      const col = p.modules[at]?.col
-      const missing = (['habits', 'calendar'] as const)
-        .filter((id) => !p.modules.some((m) => m.id === id))
-        .map((id): Profile['modules'][number] => ({ id, size: 'm', ...(col !== undefined ? { col } : {}) }))
-      return missing.length ? { ...p, modules: [...p.modules.slice(0, at + 1), ...missing, ...p.modules.slice(at + 1)] } : p
+      const after = (list: Profile['modules'], anchor: ModuleId, ids: ModuleId[]) => {
+        const at = list.findIndex((m) => m.id === anchor)
+        const col = list[at]?.col
+        const missing = ids
+          .filter((id) => !list.some((m) => m.id === id))
+          .map((id): Profile['modules'][number] => ({ id, size: 'm', ...(col !== undefined ? { col } : {}) }))
+        return at < 0 ? [...list, ...missing] : [...list.slice(0, at + 1), ...missing, ...list.slice(at + 1)]
+      }
+      return { ...p, modules: after(after(p.modules, 'notifications', ['habits', 'calendar']), 'cards', ['spectrum']) }
     }),
   }
 }
