@@ -31,8 +31,9 @@
     void session?.positionMs
     void session?.status
     void session?.title
-    receivedAt = Date.now()
-    tickNow = receivedAt
+    const now = Date.now() // receivedAt geri okunmaz: efekt kendini tetiklerdi
+    receivedAt = now
+    tickNow = now
   })
 
   const position = $derived(
