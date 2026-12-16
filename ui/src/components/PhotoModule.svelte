@@ -3,8 +3,9 @@
   import type { AppState } from '../lib/state/app.svelte'
 
   // Fotograf: secilen gorseller sirayla gecer. Bellekte yalnizca gorunen gorsel tutulur; digeri gerekince istenir.
-  let { app, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
+  let { app, size, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
 
+  const STRIP_HEIGHT: Record<ModuleSize, number> = { s: 90, m: 150, l: 260 }
   const MINUTES = [1, 5, 15, 60, 0]
   const ids = $derived(app.state.photos.ids)
   const minutes = $derived(app.state.settings.photoMinutes)
@@ -31,7 +32,7 @@
   const label = (m: number) => (m === 0 ? 'Sabit' : `${m} dk`)
 </script>
 
-<section class="module" class:strip={layout === 'strip'}>
+<section class="module" style:min-height={layout === 'strip' ? `${STRIP_HEIGHT[size]}px` : undefined}>
   {#if ids.length === 0}
     <button type="button" class="empty" onclick={app.photos.pick}>Fotoğraf ekle…</button>
   {:else}
@@ -56,12 +57,9 @@
     position: relative;
     overflow: hidden;
     flex: 1;
-    min-height: 140px;
+    min-height: 120px;
     height: 100%;
     border-radius: inherit;
-  }
-  .strip {
-    min-height: 120px;
   }
   img {
     position: absolute;

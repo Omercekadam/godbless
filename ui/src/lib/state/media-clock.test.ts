@@ -16,7 +16,7 @@ afterEach(() => {
 
 // Yavas bilgisayarda saat her okumada ilerler: efekt kendi yazdigini geri okursa sonsuz donguye girerdi.
 test.each([MediaModule, LyricsModule])('local_clock_does_not_retrigger_itself', async (Module) => {
-  const host = fakeHost({ settings: { firstRunDone: true, modulesVersion: 6 } })
+  const host = fakeHost({ settings: { firstRunDone: true, modulesVersion: 7 } })
   app = createAppState(host.bridge, createPersist(host.bridge, 0))
   await app.start()
   await flush()

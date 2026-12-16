@@ -134,6 +134,10 @@ export function rollDue(s: CardsState, today: DayKey): CardsState {
 
 export const dueOn = (s: CardsState, day: DayKey) => s.items.filter((c) => c.due === day && !c.archived && c.column !== null)
 
+// Bugunden itibaren tarihi olan, bitmemis gorevler; yakindan uzaga.
+export const upcoming = (s: CardsState, today: DayKey) =>
+  s.items.filter((c) => c.due !== undefined && c.due >= today && !c.archived && c.column !== null && c.column !== 'done').sort((a, b) => (a.due! < b.due! ? -1 : a.due! > b.due! ? 1 : 0))
+
 export function deleteCard(s: CardsState, id: string): CardsState {
   return { ...s, items: s.items.filter((c) => c.id !== id) }
 }

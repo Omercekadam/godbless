@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { MediaState } from '../lib/bridge/types'
-  import type { ModuleSize } from '../lib/profiles/profiles'
+  import { isCompact, type ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
 
   // Medya (spec 7): seritte "Parca · Sanatci" + oynat/duraklat; tamda kapak, ilerleme, onceki/sonraki, oturum secici.
@@ -43,10 +43,10 @@
   const toggle = () => current && app.mediaCommand('playPause', current.sessionId)
 </script>
 
-<section class="module" class:full={layout === 'full'} class:small={size === 's'}>
+<section class="module" class:large={size === 'l' && layout === 'full'}>
   {#if !current}
     <p class="empty">Çalan bir şey yok</p>
-  {:else if layout === 'strip'}
+  {:else if isCompact(layout, size)}
     <div class="strip">
       <button type="button" class="title" onclick={() => app.focusApp(current.sessionId)}>{label}</button>
       <button type="button" class="control" aria-label="Oynat/duraklat" onclick={toggle}>
@@ -139,6 +139,20 @@
     height: 96px;
     border-radius: calc(var(--radius) - 2px);
     object-fit: cover;
+  }
+  .large .art {
+    width: 168px;
+    height: 168px;
+  }
+  .large .title.big {
+    font-size: 22px;
+  }
+  .large .artist {
+    font-size: 16px;
+  }
+  .large .info {
+    justify-content: center;
+    gap: 6px;
   }
   .placeholder {
     background: color-mix(in srgb, var(--text) 8%, transparent);

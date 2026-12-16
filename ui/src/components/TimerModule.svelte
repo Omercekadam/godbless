@@ -1,6 +1,6 @@
 <script lang="ts">
   import { keyboardFocus } from '../lib/actions/keyboard'
-  import type { ModuleSize } from '../lib/profiles/profiles'
+  import { isCompact, type ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
   import { format, PRESETS_MIN, remaining } from '../lib/timer/timer'
 
@@ -10,7 +10,7 @@
 
   const t = $derived(app.state.timer)
   const left = $derived(remaining(t, app.state.timerNow))
-  const compact = $derived(layout === 'strip' || size === 's')
+  const compact = $derived(isCompact(layout, size))
   // Ozel sure (Faz 4): saat + dakika, en fazla 24 saat.
   let customOpen = $state(false)
   let hours = $state(0)
@@ -26,9 +26,9 @@
   const phaseText = $derived(t.pomodoro ? `${t.pomodoro.phase === 'work' ? 'Odak' : 'Mola'} · ${t.pomodoro.round}. tur` : t.label)
 </script>
 
-<section class="module" class:done={t.status === 'done'} class:compact>
+<section class="module" class:done={t.status === 'done'} class:compact class:large={size === 'l' && layout === 'full'}>
   {#if t.status === 'idle'}
-    {#if compact && layout === 'strip'}
+    {#if compact}
       <div class="row">
         <span class="label">Zamanlayıcı</span>
         <button type="button" class="chip" onclick={app.timer.pomodoro}>25/5</button>
@@ -128,6 +128,13 @@
     font: inherit;
     font-size: 13px;
     cursor: pointer;
+  }
+  .large .time {
+    font-size: 52px;
+  }
+  .large .chip {
+    padding: 8px 16px;
+    font-size: 15px;
   }
   .chip:hover {
     border-color: var(--accent);

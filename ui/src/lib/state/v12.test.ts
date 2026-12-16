@@ -18,7 +18,7 @@ afterEach(() => {
 
 const NOW = new Date(2026, 11, 16, 20, 0).getTime()
 async function started(stored: object = {}) {
-  const host = fakeHost({ settings: { firstRunDone: true, modulesVersion: 6 }, ...stored })
+  const host = fakeHost({ settings: { firstRunDone: true, modulesVersion: 7 }, ...stored })
   app = createAppState(host.bridge, createPersist(host.bridge, 0), () => NOW)
   await app.start()
   await flush()

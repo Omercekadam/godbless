@@ -1,11 +1,11 @@
 <script lang="ts">
   import type { UsageWindow } from '../lib/bridge/types'
-  import type { ModuleSize } from '../lib/profiles/profiles'
+  import { isCompact, type ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
 
   // Claude kullanim limiti (Faz 4): 5 saatlik ve haftalik pencerenin dolulugu ve sifirlanma zamani.
   // Kaynak: Claude Code'un durum satiri (godbless usage); o yoksa cekirdek Claude Code girisiyle 5 dk'da bir sorar.
-  let { app, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
+  let { app, size, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
 
   const u = $derived(app.state.claudeUsage)
   const now = $derived(app.state.now)
@@ -39,10 +39,10 @@
   }
 </script>
 
-<section class="module" class:strip={layout === 'strip'}>
+<section class="module" class:large={size === 'l' && layout === 'full'}>
   {#if !hasData}
     <p class="muted">{errorText || 'Claude kullanımı: bir Claude Code oturumu cevap verince görünür.'}</p>
-  {:else if layout === 'strip'}
+  {:else if isCompact(layout, size)}
     <div class="line">
       <span class="label">Claude</span>
       {#each rows as r (r.label)}
@@ -107,6 +107,19 @@
     height: 100%;
     background: var(--accent);
   }
+  .large .row {
+    grid-template-columns: 64px 1fr 72px;
+  }
+  .large .name {
+    font-size: 16px;
+  }
+  .large .bar {
+    height: 16px;
+    border-radius: 8px;
+  }
+  .large .value {
+    font-size: 20px;
+  }
   .warn .fill {
     background: var(--warn);
   }
@@ -122,6 +135,9 @@
   .reset {
     grid-column: 2 / 4;
     font-size: 11px;
+  }
+  .large .reset {
+    font-size: 13px;
   }
   .muted {
     margin: 0;

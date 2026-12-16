@@ -17,7 +17,10 @@
   const city = $derived(app.state.settings.weatherCity)
   let weather = $state<Weather | null>(null)
   // Ayrintilar (ruzgar, nem, gunlerin yagis ve ruzgari; seritte gunlerin kendisi) tiklayinca acilir, kaydedilmez.
-  let open = $state(false)
+  let opened = $state(false)
+  const large = $derived(layout === 'full' && size === 'l')
+  // L'de ayrintilar hep acik.
+  const open = $derived(opened || large)
   const STRONG_WIND = 40
   $effect(() => {
     const c = city
@@ -34,7 +37,7 @@
   })
 </script>
 
-<section class="module">
+<section class="module" class:large>
   <div class="head" class:inline={layout === 'strip' && size === 's'}>
     <div class="when">
       <span class="time num">{time.format(date)}</span>
@@ -47,7 +50,7 @@
         title="{weather.place} · {weather.label}"
         aria-label="Hava ayrıntıları: {weather.label}, {weather.temp}°"
         aria-expanded={open}
-        onclick={() => (open = !open)}
+        onclick={() => (opened = !opened)}
       >
         <span class="now num"><span aria-hidden="true">{weather.icon}</span> {weather.temp}°</span>
         {#if showDate}
@@ -64,7 +67,7 @@
         {#if open && weather.humidity !== null}<span>Nem %{weather.humidity}</span>{/if}
       </p>
     {/if}
-    {#if weather.days.length > 0 && (open || layout === 'full')}
+    {#if weather.days.length > 0 && (open || (layout === 'full' && size !== 's'))}
       <ul class="days">
         {#each weather.days as d (d.name)}
           <li title={d.label}>
@@ -176,5 +179,17 @@
   }
   .date {
     color: var(--muted);
+  }
+  .large .time {
+    font-size: calc(var(--clock-size) * 1.6);
+  }
+  .large .now {
+    font-size: 30px;
+  }
+  .large .icon {
+    font-size: 28px;
+  }
+  .large .days li {
+    font-size: 15px;
   }
 </style>

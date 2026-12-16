@@ -125,9 +125,9 @@ describe('edit mode', () => {
     app.cycleModuleSize('media')
     const active = () => app.state.profiles!.items.find((p) => p.id === app.state.profiles!.activeId)!
 
+    expect(active().modules.find((m) => m.id === 'media')?.size).toBe('l')
+    app.cycleModuleSize('media')
+    app.cycleModuleSize('media')
     expect(active().modules.find((m) => m.id === 'media')?.size).toBe('m')
-    app.cycleModuleSize('media')
-    app.cycleModuleSize('media')
-    expect(active().modules.find((m) => m.id === 'media')?.size).toBe('s')
   })
 })

@@ -36,7 +36,7 @@ import {
   addFaz2Modules,
   addFaz3Modules,
   addFaz4Modules,
-  addV13Modules, addLyricsModule,
+  addV12Modules, addV13Modules, addLyricsModule, keepOldSizes,
   placeModule as placeModuleIn,
   toggleModule as toggleModuleIn,
   type ModuleId,
@@ -571,13 +571,14 @@ export function createAppState(
     state.restoredFromBackup = [settings, profiles, rules, snoozes, cards, timer, themes, habits].some((r) => r.restoredFromBackup)
     if (!cleanProfiles) saveProfiles()
     // Faz 1'den kalan profillere yeni moduller bir kez eklenir.
-    if (state.settings.modulesVersion < 6) {
+    if (state.settings.modulesVersion < 7) {
       if (state.settings.modulesVersion < 2) state.profiles = addFaz2Modules(state.profiles)
       if (state.settings.modulesVersion < 3) state.profiles = addFaz3Modules(state.profiles)
       if (state.settings.modulesVersion < 4) state.profiles = addFaz4Modules(state.profiles)
       if (state.settings.modulesVersion < 5) state.profiles = addLyricsModule(state.profiles)
-      state.profiles = addV13Modules(state.profiles)
-      state.settings = { ...state.settings, modulesVersion: 6 }
+      if (state.settings.modulesVersion < 6) state.profiles = addV12Modules(state.profiles)
+      state.profiles = addV13Modules(keepOldSizes(state.profiles))
+      state.settings = { ...state.settings, modulesVersion: 7 }
       saveProfiles()
       saveSettings()
     }

@@ -1,11 +1,11 @@
 <script lang="ts">
-  import type { ModuleSize } from '../lib/profiles/profiles'
+  import { isCompact, type ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
   import { formatUptime, ramPct, sparkPath } from '../lib/system/system'
 
   // Sistem (spec 7): seritte CPU / GPU sicakligi / RAM tek satir; tamda sayilar, son 5 dk grafikleri (normal mod),
   // acik kalma suresi ve esik asilinca en cok kullanan 3 islem. Esik asimi renk + "▲" ile (yalniz renk degil).
-  let { app, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
+  let { app, size, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
 
   const sys = $derived(app.state.system)
   const t = $derived(app.state.settings.systemThresholds)
@@ -13,8 +13,8 @@
   const gpuHot = $derived(sys?.gpu?.tempC != null && sys.gpu.tempC >= t.gpuTempC)
   const ramHigh = $derived(sys !== null && ram >= t.ramPct)
   const cpuHigh = $derived(app.state.cpuHigh)
-  const compact = $derived(layout === 'strip')
-  const showGraphs = $derived(layout === 'full' && app.state.perfMode === 'normal')
+  const compact = $derived(isCompact(layout, size))
+  const showGraphs = $derived(!compact && app.state.perfMode === 'normal')
   const gb = (mb: number) => (mb / 1024).toFixed(1)
 </script>
 
@@ -22,6 +22,7 @@
 <section
   class="module"
   class:compact
+  class:large={size === 'l' && layout === 'full'}
   role="button"
   tabindex="0"
   title="Görev Yöneticisi'ni aç"
@@ -57,7 +58,7 @@
     {#if !compact}
       <p class="muted num">Açık: {formatUptime(sys.uptimeSec)}</p>
     {/if}
-    {#if layout === 'full' && sys.top && sys.top.length > 0}
+    {#if !compact && sys.top && sys.top.length > 0}
       <ol class="top">
         {#each sys.top as p (p.name)}
           <li><span class="name">{p.name}</span><span class="num">{Math.round(p.cpu)}%</span></li>
@@ -112,12 +113,18 @@
     color: var(--muted);
     font-size: 12px;
   }
+  .large .value {
+    font-size: 28px;
+  }
   .warn .value {
     color: var(--warn);
   }
   .spark {
     width: 100%;
     height: 24px;
+  }
+  .large .spark {
+    height: 56px;
   }
   .spark path {
     fill: none;

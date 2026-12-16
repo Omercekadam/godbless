@@ -31,7 +31,7 @@ const profiles = (modules: string[]) => {
 }
 
 async function started(stored: object = {}) {
-  const host = fakeHost({ settings: { firstRunDone: true, modulesVersion: 6 }, ...stored })
+  const host = fakeHost({ settings: { firstRunDone: true, modulesVersion: 7 }, ...stored })
   app = createAppState(host.bridge, createPersist(host.bridge, 0))
   await app.start()
   await flush()
@@ -84,7 +84,7 @@ describe('fotograf', () => {
   })
 
   test('photos_change_by_themselves_and_stay_when_fixed', async () => {
-    const { host, app } = await started({ settings: { firstRunDone: true, modulesVersion: 6, photoMinutes: 1 } })
+    const { host, app } = await started({ settings: { firstRunDone: true, modulesVersion: 7, photoMinutes: 1 } })
     vi.useFakeTimers()
     render(PhotoModule, { app, size: 'm', layout: 'full' })
     host.emit('photos.list', { ids: [A, B] })

@@ -47,6 +47,8 @@
     spectrum: SpectrumModule,
     photo: PhotoModule,
   }
+  // Kucuk ses karti yalnizca iki satirdir; bos yer kaplamasin.
+  const grows = (m: { id: ModuleId; size: ModuleSize }) => GROWS.includes(m.id) && !(m.id === 'audio' && m.size === 's')
   const WEIGHT: Record<ModuleSize, number> = { s: 1, m: 2, l: 3 }
   const STRIP_HIDDEN: ModuleId[] = ['cards', 'shortcuts', 'notes', 'calendar']
 
@@ -148,7 +150,7 @@
     <div
       class="slot"
       data-module={module.id}
-      class:grow={GROWS.includes(module.id)}
+      class:grow={grows(module)}
       class:dragging={dragId === module.id}
       class:halo-host={module.id === 'lyrics' && app.state.settings.lyricsGlow}
       role="listitem"
@@ -167,7 +169,7 @@
         dropOn(col, module.id)
       }}
       ondragend={() => (dragId = null)}
-      style:flex-grow={profile.layout === 'full' && GROWS.includes(module.id) ? WEIGHT[module.size] : undefined}
+      style:flex-grow={profile.layout === 'full' && grows(module) ? WEIGHT[module.size] : undefined}
     >
       {#if editing}
         <div class="edit-bar">

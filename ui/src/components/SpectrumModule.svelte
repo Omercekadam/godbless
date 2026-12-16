@@ -9,8 +9,8 @@
   // Cekirdek yalnizca muzik uygulamasinin sesini isler. Ses yokken cizim dongusu durur; oyun modunda hic istenmez.
   let { app, size, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
 
-  const HEIGHT: Record<ModuleSize, number> = { s: 56, m: 96, l: 150 }
-  const height = $derived(layout === 'strip' ? 48 : HEIGHT[size])
+  const HEIGHT = { full: { s: 48, m: 96, l: 170 }, strip: { s: 28, m: 48, l: 90 } }
+  const height = $derived(HEIGHT[layout][size])
   const FALLBACK: [Rgb, Rgb] = [
     [100, 210, 255],
     [255, 100, 170],

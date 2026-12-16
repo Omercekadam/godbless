@@ -60,7 +60,7 @@ describe('faz 3', () => {
   test('strip shows microphone state as text', async () => {
     const { host, app } = await started()
     host.emit('audio.state', audio)
-    const view = render(AudioModule, { app, size: 's', layout: 'strip' })
+    const view = render(AudioModule, { app, size: 'm', layout: 'strip' })
     flushSync()
     expect(view.getByText('Mikrofon kapalı')).toBeTruthy()
     // Seritte de kaydiricilar var.

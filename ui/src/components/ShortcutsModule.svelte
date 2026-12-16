@@ -24,7 +24,7 @@
 </script>
 
 {#if layout === 'full'}
-  <section class="module" class:small={size === 's'}>
+  <section class="module" class:small={size === 's'} class:large={size === 'l'}>
     {#each app.state.shortcuts as s (s.id)}
       {@const icon = iconOf(s)}
       <button
@@ -60,6 +60,9 @@
   }
   .module.small {
     grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  }
+  .module.large {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
   }
   .key {
     display: flex;
@@ -118,6 +121,26 @@
     color: #fff;
     font-size: 24px;
     overflow: hidden;
+  }
+  .module.small:has(.tile) {
+    grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+    gap: 4px;
+  }
+  .module.large:has(.tile) {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 14px;
+  }
+  .small .tile .glyph {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    font-size: 18px;
+  }
+  .large .tile .glyph {
+    width: 80px;
+    height: 80px;
+    border-radius: 20px;
+    font-size: 34px;
   }
   .tile .glyph.kind-site {
     background: color-mix(in srgb, var(--important) 75%, #000);

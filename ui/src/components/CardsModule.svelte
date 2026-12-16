@@ -55,7 +55,7 @@
 </script>
 
 {#if layout === 'full'}
-  <section class="module" class:narrow={size === 's'}>
+  <section class="module" data-size={size}>
     {#each lanes as lane (lane)}
       <div
         class="lane"
@@ -153,9 +153,6 @@
     min-height: 0;
     overflow-y: auto;
   }
-  .module.narrow {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
   .lane {
     display: flex;
     flex-direction: column;
@@ -198,6 +195,14 @@
     background: color-mix(in srgb, var(--text) 6%, var(--card));
     font-size: 13px;
     cursor: grab;
+  }
+  [data-size='s'] .card {
+    padding: 3px 6px;
+    font-size: 12px;
+  }
+  [data-size='l'] .card {
+    padding: 10px 12px;
+    font-size: 16px;
   }
   .card.color-accent {
     border-left-color: var(--accent);

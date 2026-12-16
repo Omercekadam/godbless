@@ -3,7 +3,7 @@
   import { keyboardFocus } from '../lib/actions/keyboard'
   import { dayKey, longDay } from '../lib/calendar/days'
   import { heatmap, lastWeek, longestStreak, MAX_HABIT_NAME, MAX_HABITS, streak, WEEKS } from '../lib/habits/habits'
-  import type { ModuleSize } from '../lib/profiles/profiles'
+  import { isCompact, type ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
 
   // Gunluk takip ("zinciri kirma"): satir basina bir aliskanlik, son 7 gun ve seri. Ada tiklayinca GitHub tarzi
@@ -13,7 +13,7 @@
   const ALL = 'hepsi'
   const today = $derived(dayKey(app.state.now))
   const items = $derived(app.state.habits.items)
-  const days = $derived(layout === 'full' && size !== 's' ? lastWeek(today) : [today])
+  const days = $derived(isCompact(layout, size) ? [today] : lastWeek(today))
   const doneToday = $derived(items.filter((h) => h.days.includes(today)).length)
 
   let open = $state<string | null>(null)
@@ -21,8 +21,10 @@
   let draft = $state('')
   let removing = $state(false)
 
-  const shown = $derived(open === ALL ? items : items.filter((h) => h.id === open))
-  const single = $derived(open !== null && open !== ALL ? (shown[0] ?? null) : null)
+  // L'de ortak grafik hep acik; ada tiklayinca o aliskanliginkine doner.
+  const view = $derived(open ?? (size === 'l' ? ALL : null))
+  const shown = $derived(view === ALL ? items : items.filter((h) => h.id === view))
+  const single = $derived(view !== null && view !== ALL ? (shown[0] ?? null) : null)
   const grid = $derived(shown.length > 0 ? heatmap(shown, today, layout === 'full' ? WEEKS : 18) : [])
 
   function show(id: string) {
@@ -47,11 +49,11 @@
   }
 </script>
 
-<section class="module">
+<section class="module" class:large={size === 'l' && layout === 'full'}>
   <header>
     <span class="label">Günlük takip</span>
     {#if items.length > 0}
-      <button type="button" class="total num" aria-expanded={open === ALL} title="Hepsinin grafiği" onclick={() => show(ALL)}>Bugün {doneToday}/{items.length}</button>
+      <button type="button" class="total num" aria-expanded={view === ALL} title="Hepsinin grafiği" onclick={() => show(ALL)}>Bugün {doneToday}/{items.length}</button>
     {/if}
     {#if items.length < MAX_HABITS}
       <button type="button" class="add" aria-label="Alışkanlık ekle" title="Alışkanlık ekle" onclick={() => ((adding = true), (draft = ''))}>+</button>
@@ -88,7 +90,7 @@
       {#each items as h (h.id)}
         {@const n = streak(h.days, today)}
         <li style:--c="var(--{h.color})">
-          <button type="button" class="name" aria-expanded={open === h.id} title="{h.name}: grafiği aç" onclick={() => show(h.id)}>{h.name}</button>
+          <button type="button" class="name" aria-expanded={view === h.id} title="{h.name}: grafiği aç" onclick={() => show(h.id)}>{h.name}</button>
           <span class="streak num" class:alive={n > 0} title="Üst üste gün">{n > 0 ? `🔥 ${n}` : '–'}</span>
           <span class="days">
             {#each days as d (d)}
@@ -234,6 +236,11 @@
     font-size: 12px;
     line-height: 1;
   }
+  .large .day {
+    width: 28px;
+    height: 28px;
+    font-size: 15px;
+  }
   .day.today {
     border-color: var(--c);
   }
@@ -252,6 +259,9 @@
     display: grid;
     gap: 2px;
     max-width: 520px;
+  }
+  .large .map {
+    max-width: none;
   }
   .week {
     display: flex;

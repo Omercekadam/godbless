@@ -1,27 +1,31 @@
 <script lang="ts">
   import { autoFocus } from '../lib/actions/autoFocus'
   import { keyboardFocus } from '../lib/actions/keyboard'
-  import { addMonths, dayKey, longDay, monthGrid, toDate, type DayKey } from '../lib/calendar/days'
-  import { CARD_DRAG, dueOn, MAX_TEXT } from '../lib/cards/cards'
+  import { addDays, addMonths, dayKey, longDay, monthGrid, shortDay, toDate, weekdayIndex, type DayKey } from '../lib/calendar/days'
+  import { CARD_DRAG, dueOn, MAX_TEXT, upcoming } from '../lib/cards/cards'
   import type { ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
 
   // Takvim: ay gorunumu + tarihli gorevler. Gorevler panosuyla ayni kartlar; gunu gelen gorev kendiliginden Bugun'e
   // gecer. Panodan bir karti bir gunun ustune birakmak ona tarih verir. Seritte gorunmez.
-  let { app, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
+  let { app, size, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
 
   const today = $derived(dayKey(app.state.now))
   const title = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric' })
 
-  // null: bugunun ayi (ay basi kendiliginden gecer).
-  let picked = $state<string | null>(null)
+  // Gosterilen donemin bir gunu; null: bugun (ay ve hafta kendiliginden ilerler). S tek hafta, M ve L ay gosterir.
+  let anchor = $state<DayKey | null>(null)
   let selected = $state<DayKey | null>(null)
   let adding = $state(false)
   let draft = $state('')
   let over = $state<DayKey | null>(null)
 
-  const month = $derived(picked ?? today.slice(0, 7))
-  const days = $derived(monthGrid(month))
+  const week = $derived(size === 's')
+  const shown = $derived(anchor ?? today)
+  const month = $derived(shown.slice(0, 7))
+  const days = $derived(week ? Array.from({ length: 7 }, (_, i) => addDays(shown, i - weekdayIndex(shown))) : monthGrid(month))
+  const next = $derived(size === 'l' ? upcoming(app.state.cards, today).slice(0, 6) : [])
+  const go = (step: number) => (anchor = week ? addDays(shown, step * 7) : `${addMonths(month, step)}-01`)
   const list = $derived(selected ? dueOn(app.state.cards, selected) : [])
 
   function select(d: DayKey) {
@@ -47,11 +51,11 @@
 </script>
 
 {#if layout === 'full'}
-  <section class="module">
+  <section class="module" data-size={size}>
     <header>
-      <button type="button" class="title" title="Bu aya dön" onclick={() => (picked = null)}>{title.format(toDate(`${month}-01`))}</button>
-      <button type="button" class="nav" aria-label="Önceki ay" onclick={() => (picked = addMonths(month, -1))}>‹</button>
-      <button type="button" class="nav" aria-label="Sonraki ay" onclick={() => (picked = addMonths(month, 1))}>›</button>
+      <button type="button" class="title" title="Bugüne dön" onclick={() => (anchor = null)}>{title.format(toDate(`${month}-01`))}</button>
+      <button type="button" class="nav" aria-label={week ? 'Önceki hafta' : 'Önceki ay'} onclick={() => go(-1)}>‹</button>
+      <button type="button" class="nav" aria-label={week ? 'Sonraki hafta' : 'Sonraki ay'} onclick={() => go(1)}>›</button>
     </header>
     <div class="grid">
       {#each ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'] as name (name)}<span class="head">{name}</span>{/each}
@@ -123,6 +127,13 @@
           {#if !adding}<p class="empty">Görev yok.</p>{/if}
         {/each}
       </div>
+    {:else if next.length > 0}
+      <div class="agenda">
+        <span class="label">Yaklaşan</span>
+        {#each next as c (c.id)}
+          <button type="button" class="soon" onclick={() => select(c.due!)}><span class="text">{c.text}</span><span class="when">{c.due === today ? 'bugün' : shortDay(c.due!)}</span></button>
+        {/each}
+      </div>
     {/if}
   </section>
 {/if}
@@ -188,6 +199,21 @@
     padding: 0;
     border: 1px solid transparent;
     border-radius: 7px;
+    font-size: 12px;
+  }
+  [data-size='l'] .day {
+    height: 40px;
+    font-size: 15px;
+  }
+  .soon {
+    display: flex;
+    gap: 8px;
+    padding: 0;
+    font-size: 13px;
+    text-align: left;
+  }
+  .when {
+    color: var(--accent);
     font-size: 12px;
   }
   .day:hover,

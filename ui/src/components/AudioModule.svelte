@@ -1,11 +1,11 @@
 <script lang="ts">
   import type { AudioTarget } from '../lib/bridge/types'
-  import type { ModuleSize } from '../lib/profiles/profiles'
+  import { isCompact, type ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
 
   // Ses (spec 7, Faz 3): seritte cikis cihazi + mikrofon durumu ve altinda kaydiricilar (kullanici istegi);
   // tamda cihaz degistirme, cikis ve mikrofon sesi, uygulama bazinda ses. Mikrofon kapaliyken yazi + kenar cizgisiyle belirtilir (yalniz renk degil).
-  let { app, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
+  let { app, size, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
 
   const a = $derived(app.state.audio)
   const pct = (v: number) => `${Math.round(v * 100)}`
@@ -33,10 +33,10 @@
   <span class="num muted">{pct(volume)}</span>
 {/snippet}
 
-<section class="module" class:strip={layout === 'strip'}>
+<section class="module" class:large={size === 'l' && layout === 'full'}>
   {#if !a}
     <p class="muted">Ses bilgisi bekleniyor</p>
-  {:else if layout === 'strip'}
+  {:else if isCompact(layout, size)}
     <!-- Seritte cihaz adi + sessiz dugmeleri, altinda kaydiricilar (sessize alma ust satirdaki dugmelerle). -->
     <div class="row">
       <span class="device" title={a.output?.name ?? ''}>{a.output?.name ?? 'Çıkış yok'}</span>
@@ -63,7 +63,7 @@
         {@render slider('Mikrofon', 'input', a.input.volume, null)}
       </div>
     {/if}
-    {#each a.apps as ap (ap.id)}
+    {#each size === 's' ? [] : a.apps as ap (ap.id)}
       <div class="line compact" class:off={ap.muted}>
         <button
           type="button"
@@ -162,6 +162,12 @@
     align-items: center;
     gap: 8px;
   }
+  .large {
+    gap: 12px;
+  }
+  .large .line {
+    min-height: 32px;
+  }
   .line.compact {
     grid-template-columns: minmax(56px, 30%) 1fr 28px;
     gap: 6px;
@@ -192,6 +198,10 @@
     text-overflow: ellipsis;
     text-align: left;
     border-radius: 6px;
+  }
+  .large .mute {
+    padding: 6px 10px;
+    font-size: 14px;
   }
   input[type='range'] {
     width: 100%;

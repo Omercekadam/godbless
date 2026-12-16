@@ -5,7 +5,7 @@
 
   // Not duvari (Faz 4): renkli yapiskan kagitlar yan yana dizilir; tiklayinca not defteri gorunumu acilir.
   // Baslik yoksa metnin ilk cumlesi baslik olur. Seritte gorunmez.
-  let { app, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
+  let { app, size, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
 
   const notes = $derived(visible(app.state.cards, null).toReversed())
   const COLOR_NAMES: Record<CardColor, string> = { plain: 'düz', accent: 'mavi', warn: 'sarı', ok: 'yeşil' }
@@ -13,7 +13,7 @@
 </script>
 
 {#if layout === 'full'}
-  <section class="module">
+  <section class="module" data-size={size}>
     <header>
       <span class="label">Notlar</span>
       <span class="count num">{notes.length}</span>
@@ -78,6 +78,14 @@
     gap: 8px;
     min-height: 0;
     overflow-y: auto;
+  }
+  [data-size='s'] .wall {
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    grid-auto-rows: 72px;
+  }
+  [data-size='l'] .wall {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-auto-rows: 180px;
   }
   .note {
     --paper: color-mix(in srgb, var(--text) 7%, var(--card));

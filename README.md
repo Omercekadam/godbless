@@ -91,6 +91,10 @@ Windows Ayarlar → Uygulamalar → godbless → Kaldır. Ayarların ve notları
 | ✎ | Düzenleme modu: modülleri sürükle, S/M/L boyutla, paneli başka ekrana taşı |
 | ⚙ | Ayarlar |
 
+### Kart boyutları
+
+Düzenleme modunda her kartın köşesindeki harf boyutunu değiştirir: **S** kısa özet, **M** olağan görünüm, **L** büyük ve ayrıntılı (ör. takvimde hafta / ay / ay + yaklaşan görevler). Şeritte yer dar olduğu için L, kartın tam görünümünü açar.
+
 ### Bildirim kartları
 
 - Karta tıklayınca uygulama öne gelir ve kart düşer.

@@ -1,19 +1,19 @@
 <script lang="ts">
-  import type { ModuleSize } from '../lib/profiles/profiles'
+  import { isCompact, type ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
   import { formatBps, formatMs, netState } from '../lib/system/system'
 
   // Ag (spec 7): seritte ping; tamda modem ve internet ping'i, 5 dk ortalama/kayip, indirme/yukleme hizi.
   // "Internet yok" durumunda sorunun modemde mi disarida mi oldugu yazilir.
-  let { app, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
+  let { app, size, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
 
   const net = $derived(app.state.network)
   const status = $derived(netState(net?.gatewayMs ?? null, net?.internetMs ?? null, net !== null && (net.internetLoss > 0 || net.internetMs !== null || net.internetAvgMs !== null)))
-  const compact = $derived(layout === 'strip')
+  const compact = $derived(isCompact(layout, size))
   const lossy = $derived(net !== null && net.internetLoss >= 5)
 </script>
 
-<section class="module" class:compact>
+<section class="module" class:compact class:large={size === 'l' && layout === 'full'}>
   {#if !net}
     <p class="muted">Ağ verisi bekleniyor</p>
   {:else}
@@ -72,6 +72,9 @@
   .compact .value {
     font-size: 15px;
   }
+  .large .value {
+    font-size: 30px;
+  }
   .warn {
     color: var(--warn);
   }
@@ -87,6 +90,10 @@
     gap: 2px 10px;
     margin: 0;
     font-size: 13px;
+  }
+  .large .grid {
+    gap: 6px 10px;
+    font-size: 16px;
   }
   dt {
     color: var(--muted);

@@ -71,18 +71,18 @@ export function defaultProfiles(screens: Screen[]): ProfilesState {
           { id: 'notifications', size: 'l' },
           { id: 'habits', size: 'm' },
           { id: 'calendar', size: 'm' },
-          { id: 'media', size: 's' },
+          { id: 'media', size: 'm' },
           { id: 'lyrics', size: 'm' },
-          { id: 'clock', size: 's' },
-          { id: 'system', size: 's' },
-          { id: 'network', size: 's' },
-          { id: 'timer', size: 's' },
+          { id: 'clock', size: 'm' },
+          { id: 'system', size: 'm' },
+          { id: 'network', size: 'm' },
+          { id: 'timer', size: 'm' },
           { id: 'notes', size: 'm' },
           { id: 'cards', size: 'm' },
           { id: 'spectrum', size: 'm' },
           { id: 'audio', size: 'm' },
-          { id: 'shortcuts', size: 's' },
-          { id: 'claude', size: 's' },
+          { id: 'shortcuts', size: 'm' },
+          { id: 'claude', size: 'm' },
         ],
         themeId: null,
       },
@@ -244,25 +244,41 @@ export function addFaz4Modules(s: ProfilesState): ProfilesState {
   }
 }
 
-// v1.3 modulleri bir kez, yalnizca tam duzene: gunluk takip ve takvim bildirimlerin, spektrum gorevlerin arkasina,
-// onlarin sutununa. Fotograf eklenmez (gorselsiz bos dururdu); profil ayarindan acilir.
-export function addV13Modules(s: ProfilesState): ProfilesState {
+// Boyut kurali (v1.3): S tek satirlik ozet, M olagan gorunum, L buyuk/ayrintili. Seritte yer dar oldugu icin
+// S ve M ozet kalir, L tam gorunumu acar.
+export const isCompact = (layout: Profile['layout'], size: ModuleSize): boolean => size === 's' || (layout === 'strip' && size !== 'l')
+
+// v1.3 oncesinde bu modullerde S ile M ayni gorunuyordu: S secili kalanlar M'ye cekilir, duzen degismez.
+const S_WAS_M: readonly ModuleId[] = ['clock', 'media', 'system', 'network', 'timer', 'audio', 'claude', 'calendar', 'shortcuts']
+export function keepOldSizes(s: ProfilesState): ProfilesState {
+  return {
+    ...s,
+    items: s.items.map((p) =>
+      ({ ...p, modules: p.modules.map((m) => (m.size === 's' && (p.layout === 'full' ? S_WAS_M.includes(m.id) : m.id === 'audio') ? { ...m, size: 'm' as const } : m)) }),
+    ),
+  }
+}
+
+// Yeni modulleri bir kez, yalnizca tam duzene ve bir dayanak modulun hemen arkasina (onun sutununa) ekler.
+function addAfter(s: ProfilesState, anchor: ModuleId, ids: ModuleId[]): ProfilesState {
   return {
     ...s,
     items: s.items.map((p) => {
       if (p.layout !== 'full') return p
-      const after = (list: Profile['modules'], anchor: ModuleId, ids: ModuleId[]) => {
-        const at = list.findIndex((m) => m.id === anchor)
-        const col = list[at]?.col
-        const missing = ids
-          .filter((id) => !list.some((m) => m.id === id))
-          .map((id): Profile['modules'][number] => ({ id, size: 'm', ...(col !== undefined ? { col } : {}) }))
-        return at < 0 ? [...list, ...missing] : [...list.slice(0, at + 1), ...missing, ...list.slice(at + 1)]
-      }
-      return { ...p, modules: after(after(p.modules, 'notifications', ['habits', 'calendar']), 'cards', ['spectrum']) }
+      const at = p.modules.findIndex((m) => m.id === anchor)
+      const col = p.modules[at]?.col
+      const missing = ids
+        .filter((id) => !p.modules.some((m) => m.id === id))
+        .map((id): Profile['modules'][number] => ({ id, size: 'm', ...(col !== undefined ? { col } : {}) }))
+      const cut = at < 0 ? p.modules.length : at + 1
+      return { ...p, modules: [...p.modules.slice(0, cut), ...missing, ...p.modules.slice(cut)] }
     }),
   }
 }
+
+export const addV12Modules = (s: ProfilesState) => addAfter(s, 'notifications', ['habits', 'calendar'])
+// Fotograf eklenmez (gorselsiz bos dururdu); profil ayarindan acilir.
+export const addV13Modules = (s: ProfilesState) => addAfter(s, 'cards', ['spectrum'])
 
 // Sarki sozleri bir kez: medya modulu olan her profilde medyanin hemen arkasina (tamda M, seritte S).
 export function addLyricsModule(s: ProfilesState): ProfilesState {

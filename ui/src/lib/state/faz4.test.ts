@@ -67,9 +67,9 @@ describe('layout', () => {
   test('placing a module moves it before the target and into its column', () => {
     const p = defaultProfiles([])!.items[0]
     const moved = placeModule(p, 'clock', 0, 'notifications')
-    expect(moved.modules[0]).toEqual({ id: 'clock', size: 's', col: 0 })
+    expect(moved.modules[0]).toEqual({ id: 'clock', size: 'm', col: 0 })
     const strip = placeModule(p, 'clock', -1, 'notifications')
-    expect(strip.modules[0]).toEqual({ id: 'clock', size: 's' })
+    expect(strip.modules[0]).toEqual({ id: 'clock', size: 'm' })
   })
 
   test('layout toggle switches the active profile between strip and full', async () => {
@@ -116,7 +116,7 @@ describe('faz 4 extras', () => {
       sevenDay: { usedPercentage: 20, resetsAt: Math.floor(T0 / 1000) - 10 },
       receivedAt: T0,
     })
-    const view = render(ClaudeUsageModule, { app, size: 's', layout: 'full' })
+    const view = render(ClaudeUsageModule, { app, size: 'm', layout: 'full' })
     flushSync()
     expect(view.getByText(/%86/).textContent).toContain('▲')
     expect(view.getByText('sıfırlandı')).toBeTruthy()
@@ -125,7 +125,7 @@ describe('faz 4 extras', () => {
   test('claude usage login error is shown and the poller follows module visibility', async () => {
     const { host, app } = await started()
     host.emit('claude.usage', { fiveHour: null, sevenDay: null, receivedAt: 0, error: 'login' })
-    const view = render(ClaudeUsageModule, { app, size: 's', layout: 'full' })
+    const view = render(ClaudeUsageModule, { app, size: 'm', layout: 'full' })
     flushSync()
     expect(view.getByText(/otomatik yenilenemedi/)).toBeTruthy()
     const sets = host.sent('monitor.set')
