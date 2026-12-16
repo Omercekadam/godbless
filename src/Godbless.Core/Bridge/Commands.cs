@@ -253,3 +253,20 @@ public sealed record BeatSubscribeCommand(bool On) : ICommand
 {
     public bool IsValid() => true;
 }
+
+// --- Guncelleme: argumansiz; surum ve adres arayuzden alinmaz ---
+
+public sealed record UpdateCheckCommand() : ICommand
+{
+    public bool IsValid() => true;
+}
+
+public sealed record UpdateApplyCommand() : ICommand
+{
+    public bool IsValid() => true;
+}
+
+public sealed record UpdateSetAutoCommand(bool On) : ICommand
+{
+    public bool IsValid() => true;
+}

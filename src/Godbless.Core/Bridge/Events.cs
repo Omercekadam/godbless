@@ -108,3 +108,6 @@ public sealed record MediaLevelEvent(double Level);
 
 // "listening" | "unavailable" | "off"
 public sealed record MediaBeatSourceEvent(string Status);
+
+// Status: "idle" | "checking" | "downloading" | "ready" | "failed" | "unsupported". Next yalnizca "ready" iken dolu.
+public sealed record UpdateStateEvent(string Status, string Current, string? Next);
