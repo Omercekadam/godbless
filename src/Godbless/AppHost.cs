@@ -182,6 +182,11 @@ internal sealed class AppHost : ApplicationContext
             if (c.On) _beat.SetTarget(_lyrics.Target);
             _beat.SetWanted(c.On);
         }));
+        Router.Register<SpectrumSubscribeCommand>("spectrum.subscribe", c => Done(() =>
+        {
+            if (c.On) _beat.SetTarget(_lyrics.Target);
+            _beat.SetSpectrum(c.On);
+        }));
 
         // Faz 2: sistem, ag, yayinda gostergesi, Claude oturumlari ve yerel bildirim kanali.
         _monitors = new MonitorHub(Events, Log, () => _appliedMode == PerfMode.Game);
@@ -229,6 +234,11 @@ internal sealed class AppHost : ApplicationContext
         UiReady += _background.SendCurrent;
         Router.Register<ThemePickBackgroundCommand>("theme.pickBackground", _ => Done(_background.Pick));
         Router.Register<ThemeClearBackgroundCommand>("theme.clearBackground", _ => Done(_background.Clear));
+        var photos = new Theme.PhotoService(Path.Combine(root, "data"), Events, Log, Shell);
+        UiReady += photos.SendList;
+        Router.Register<PhotosPickCommand>("photos.pick", _ => Done(photos.Pick));
+        Router.Register<PhotosGetCommand>("photos.get", c => photos.GetAsync(c.Id));
+        Router.Register<PhotosRemoveCommand>("photos.remove", c => Done(() => photos.Remove(c.Id)));
         _shortcuts = new ShortcutService(Path.Combine(root, "data"), Events, Log, _audio, Shell, _icons);
         UiReady += _shortcuts.SendList;
         Router.Register<ShortcutIdCommand>("shortcuts.run", c => Done(() => _shortcuts.Run(c.Id)));

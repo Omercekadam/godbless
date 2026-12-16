@@ -111,3 +111,11 @@ public sealed record MediaBeatSourceEvent(string Status);
 
 // Status: "idle" (henuz denetlenmedi) | "current" | "checking" | "downloading" | "ready" | "failed" | "unsupported". Next yalnizca "ready" iken dolu.
 public sealed record UpdateStateEvent(string Status, string Current, string? Next);
+
+// 40 frekans cubugu (0-100), saniyede ~30. Ses verisi gonderilmez.
+public sealed record MediaSpectrumEvent(int[] Bars);
+
+// Fotograf kartindaki gorsellerin kimlikleri (eklenme sirasi); gorsel ayrica istenir (photos.get).
+public sealed record PhotosListEvent(IReadOnlyList<string> Ids);
+
+public sealed record PhotosDataEvent(string Id, string DataUrl);

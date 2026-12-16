@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using Godbless.Core.Hotkeys;
+using Godbless.Core.Imaging;
 using Godbless.Core.Store;
 
 namespace Godbless.Core.Bridge;
@@ -269,4 +270,27 @@ public sealed record UpdateApplyCommand() : ICommand
 public sealed record UpdateSetAutoCommand(bool On) : ICommand
 {
     public bool IsValid() => true;
+}
+
+// Ses spektrumu: arayuz cubuk akisini ister/birakir; dinlenecek sureci cekirdek secer.
+public sealed record SpectrumSubscribeCommand(bool On) : ICommand
+{
+    public bool IsValid() => true;
+}
+
+// --- Fotograf karti: dosya yalnizca Windows seciciyle eklenir, arayuz yalnizca kimlik gonderir ---
+
+public sealed record PhotosPickCommand() : ICommand
+{
+    public bool IsValid() => true;
+}
+
+public sealed record PhotosGetCommand(string Id) : ICommand
+{
+    public bool IsValid() => PhotoStore.IsId(Id);
+}
+
+public sealed record PhotosRemoveCommand(string Id) : ICommand
+{
+    public bool IsValid() => PhotoStore.IsId(Id);
 }

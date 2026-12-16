@@ -6,8 +6,8 @@ using Godbless.Shell;
 
 namespace Godbless.Audio;
 
-// Soz karti isigi icin muzik uygulamasinin sesinden vurus ve seviye cikarir. Yalnizca arayuz istediginde
-// (beat.subscribe) ve hedef parca calarken yakalar. Ses verisi bellekte islenip atilir: diske, kayda ya da
+// Soz karti isigi icin muzik uygulamasinin sesinden vurus ve seviye, spektrum karti icin frekans cubuklari cikarir.
+// Yalnizca arayuz istediginde (beat.subscribe, spectrum.subscribe) ve hedef parca calarken yakalar. Ses verisi bellekte islenip atilir: diske, kayda ya da
 // aga gitmez. Kayda surec adi ve parca adi yazilmaz.
 internal sealed class BeatCapture : IDisposable
 {
@@ -16,7 +16,8 @@ internal sealed class BeatCapture : IDisposable
     private readonly object _gate = new();
     private readonly CaptureRetryPolicy _retry = new();
     private readonly System.Threading.Timer _retryTimer;
-    private bool _wanted;
+    private volatile bool _wantBeat;
+    private volatile bool _wantSpectrum;
     private MediaTrack? _target;
     private Session? _session;
     private string? _sentStatus;
@@ -34,8 +35,18 @@ internal sealed class BeatCapture : IDisposable
     {
         lock (_gate)
         {
-            _wanted = on;
+            _wantBeat = on;
             _sentStatus = null; // yeniden kurulan arayuz durumu bir kez daha alsin
+        }
+        Reconcile();
+    }
+
+    public void SetSpectrum(bool on)
+    {
+        lock (_gate)
+        {
+            _wantSpectrum = on;
+            _sentStatus = null;
         }
         Reconcile();
     }
@@ -51,7 +62,7 @@ internal sealed class BeatCapture : IDisposable
         lock (_gate)
         {
             if (_disposed) return;
-            var wantSession = _wanted && _target is { Playing: true } t ? t.SessionId : null;
+            var wantSession = (_wantBeat || _wantSpectrum) && _target is { Playing: true } t ? t.SessionId : null;
             if (_session is { } running && running.SessionId == wantSession)
             {
                 SendStatus(running.Started ? "listening" : null);
@@ -186,6 +197,8 @@ internal sealed class BeatCapture : IDisposable
                 var detector = new BeatDetector(LoopbackInterop.SampleRate);
                 detector.Beat += s => owner._events.Send("media.beat", new MediaBeatEvent(Math.Round(s, 2)));
                 detector.Level += l => owner._events.Send("media.level", new MediaLevelEvent(Math.Round(l, 2)));
+                var spectrum = new SpectrumAnalyzer(LoopbackInterop.SampleRate);
+                spectrum.Frame += bars => owner._events.Send("media.spectrum", new MediaSpectrumEvent(bars));
                 client.Start();
                 if (_stop.WaitOne(0)) return;
                 _started = true;
@@ -219,7 +232,8 @@ internal sealed class BeatCapture : IDisposable
                         }
                         capture.ReleaseBuffer(frames);
                         if (mono.AsSpan(0, n).ContainsAnyExcept(0f)) lastSound = Environment.TickCount64;
-                        detector.Process(mono.AsSpan(0, n));
+                        if (owner._wantBeat) detector.Process(mono.AsSpan(0, n));
+                        if (owner._wantSpectrum) spectrum.Process(mono.AsSpan(0, n));
                     }
                 }
                 client.Stop();
