@@ -31,7 +31,9 @@ WhatsApp, Discord ve diğer uygulamaların Windows bildirimlerini bir akış ola
 | 🤖 **Claude Code** | Cevap ya da izin bekleyen oturumlar en üstte; 5 saatlik ve haftalık kullanım limitin. |
 | 🔊 **Ses** | Çıkış cihazı değiştirme, çıkış/mikrofon sesi ve uygulama bazında ses. |
 | ⚡ **Kısayollar** | Uygulama, klasör, site, betik, hazır eylemler (kilitle, ekranı kapat, mikrofonu kapat) ve tek tıkla açılan gruplar. |
-| 📝 **Notlar, görevler, zamanlayıcı** | Renkli not duvarı, Bugün/Sırada/Bitti panosu, pomodoro. |
+| 📝 **Notlar, görevler, zamanlayıcı** | Renkli not duvarı, Bugün/Sırada/Bitti panosu (görevlere tarih verilebilir), pomodoro. |
+| 🔥 **Günlük takip** | Her gün işaretlediğin alışkanlıklar ve zincirin uzunluğu; tıklayınca GitHub tarzı 26 haftalık grafik. |
+| 📅 **Takvim** | Ay görünümü; tarihli görevler gününde nokta olarak görünür, günü gelen "Sırada" görevi "Bugün"e geçer. |
 | 🎮 **Oyun modu** | Tek tıkla şeride iner, ekran kartını oyuna bırakır, arka plan işlerini kısar. |
 | 🎨 **Temalar** | Sakin, CarPlay ve Cam (kendi arka plan görselinle, saydamlığı ayarlanır) iskeletleri; 8 renkli tema editörü. |
 
@@ -91,6 +93,11 @@ Windows Ayarlar → Uygulamalar → godbless → Kaldır. Ayarların ve notları
 - Karta tıklayınca uygulama öne gelir ve kart düşer.
 - Sağ tık: sabitle / normal / sessiz, erteleme, "Göreve çevir".
 - Kart, uygulamada cevap verince ya da bildirim temizlenince kendiliğinden düşer.
+
+### Görevler, takvim ve günlük takip
+
+- Görev kartındaki takvim simgesiyle tarih ver ya da kartı takvimdeki bir güne sürükle. Takvimde bir güne tıklayınca o günün görevleri açılır, oradan yeni görev de eklenir.
+- Günlük takipte son 7 gün işaretlenebilir. Bugünü henüz işaretlememek zinciri bozmaz; gün boş geçerse zincir sıfırlanır.
 
 ### Oyun modu
 
