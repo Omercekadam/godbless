@@ -6,7 +6,7 @@ namespace Godbless.Core.Imaging;
 // Kimlik eklenme sirasini da tasir (zaman + rastgele); arayuz yalnizca kimlik gonderir, yol uretemez.
 public sealed class PhotoStore(string dir)
 {
-    public const int Max = 30;
+    public const int Max = 100; // arayuzde MAX_PHOTOS (lib/photos/order.ts)
 
     public static bool IsId(string? id) => id is { Length: 24 } && id.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
 
@@ -35,11 +35,32 @@ public sealed class PhotoStore(string dir)
         return id;
     }
 
-    public byte[]? Read(string id)
+    public string? FileOf(string id) => IsId(id) && File.Exists(PathOf(id)) ? PathOf(id) : null;
+
+    public byte[]? Read(string id) => IsId(id) ? ReadFile(PathOf(id)) : null;
+
+    public byte[]? ReadThumb(string id) => IsId(id) ? ReadFile(ThumbOf(id)) : null;
+
+    // Onizleme yalnizca hiz icindir; yazilamazsa sonraki istekte yeniden uretilir.
+    public void SaveThumb(string id, byte[] jpeg)
+    {
+        if (FileOf(id) is null) return;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(dir, "thumbs"));
+            File.WriteAllBytes(ThumbOf(id) + ".tmp", jpeg);
+            File.Move(ThumbOf(id) + ".tmp", ThumbOf(id), overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    private static byte[]? ReadFile(string path)
     {
         try
         {
-            return IsId(id) && File.Exists(PathOf(id)) ? File.ReadAllBytes(PathOf(id)) : null;
+            return File.Exists(path) ? File.ReadAllBytes(path) : null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -49,8 +70,12 @@ public sealed class PhotoStore(string dir)
 
     public void Remove(string id)
     {
-        if (IsId(id)) File.Delete(PathOf(id));
+        if (!IsId(id)) return;
+        File.Delete(PathOf(id));
+        if (File.Exists(ThumbOf(id))) File.Delete(ThumbOf(id));
     }
+
+    private string ThumbOf(string id) => Path.Combine(dir, "thumbs", id + ".jpg");
 
     private string PathOf(string id) => Path.Combine(dir, id + ".jpg");
 }

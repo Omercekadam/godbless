@@ -2,10 +2,11 @@ import { rememberLyrics, type LyricsData } from '../media/lyrics'
 import type { Bridge } from '../bridge/client'
 import type { AudioState, AudioTarget, BeatSourceStatus, ClaudeSession, ClaudeUsage, EventMap, ShortcutAction, MediaState, NetworkStats, PerfModeName, RawNotification, Screen, SystemStats, UpdateState } from '../bridge/types'
 import { dayKey, type DayKey } from '../calendar/days'
-import { addDated, addCard, addNote, rollDue, setDue, archiveOld, deleteCard, dropEmptyNote, updateNote, moveCard, sanitizeCards, updateCard, EMPTY_CARDS, type CardColor, type CardsState, type Column } from '../cards/cards'
+import { addDated, addCard, addNote, rollDue, setDue, archiveOld, deleteCard, dropEmptyNote, pinNote, updateNote, moveCard, sanitizeCards, updateCard, EMPTY_CARDS, type CardColor, type CardsState, type Column } from '../cards/cards'
 import { addRepeat, EMPTY_REPEATS, removeRepeat, rollRepeats, sanitizeRepeats, type Every, type RepeatsState } from '../calendar/repeats'
 import type { AddError, CalendarEvent, CalendarFeed } from '../calendar/events'
 import type { Frame } from '../photos/frame'
+import { moveId, orderIds } from '../photos/order'
 import { addHabit, EMPTY_HABITS, removeHabit, sanitizeHabits, toggleDay, type HabitsState } from '../habits/habits'
 import { pushHistory, ramPct, sustained } from '../system/system'
 import * as timers_ from '../timer/timer'
@@ -129,6 +130,8 @@ export function createAppState(
     calendar: { feeds: [] as CalendarFeed[], adding: false, error: null as AddError | null },
     // Ayarlar takvim baglama bolumunde acilsin.
     settingsCalendars: false,
+    // Fotograf duzenleme penceresindeki onizlemeler; pencere kapaninca bosaltilir.
+    photoThumbs: {} as Record<string, string>,
     photos: { ids: [] as string[], shown: null as { id: string; url: string } | null, framing: [] as string[] },
     update: { status: 'idle', current: '', next: null } as UpdateState,
     // Sarki sozleri: baslik + sanatci anahtariyla, yalnizca bellekte.
@@ -564,6 +567,9 @@ export function createAppState(
       bridge.on('photos.data', ({ id, dataUrl }) => {
         if (id === photoWanted) state.photos = { ...state.photos, shown: { id, url: dataUrl } }
       }),
+      bridge.on('photos.thumb', ({ id, dataUrl }) => {
+        if (thumbsWanted.includes(id)) state.photoThumbs[id] = dataUrl
+      }),
       bridge.on('update.state', (d) => (state.update = d)),
       bridge.on('app.icon', (d) => (state.icons = { ...state.icons, [d.aumid]: d.dataUrl })),
     )
@@ -717,6 +723,7 @@ export function createAppState(
   // --- fotograf ---
   let photoWanted = ''
   let photoPicking = false
+  let thumbsWanted: string[] = [] // bilerek tepkisiz: loadThumbs bir $effect icinden cagrilir
   const photosApi = {
     pick: () => {
       photoPicking = true
@@ -725,10 +732,35 @@ export function createAppState(
     remove: (id: string) => {
       const photoFrames = { ...state.settings.photoFrames }
       delete photoFrames[id]
-      updateSettings({ photoFrames })
+      const ids = orderIds(state.photos.ids, state.settings.photoOrder)
+      const at = ids.indexOf(id)
+      const rest = ids.filter((x) => x !== id)
+      const current = state.settings.photoId
+      // Gorunen fotograf kaldirilinca basa degil, sonrakine gecer.
+      const photoId = rest.includes(current) || rest.length === 0 ? current : rest[Math.max(0, at) % rest.length]
+      updateSettings({ photoFrames, photoId, photoOrder: state.settings.photoOrder.filter((x) => x !== id) })
       bridge.send('photos.remove', { id })
     },
-    frame: (id: string) => (state.photos.framing = [id]),
+    // to: yeni yeri (0: en bas).
+    move: (id: string, to: number) => updateSettings({ photoOrder: moveId(orderIds(state.photos.ids, state.settings.photoOrder), id, to) }),
+    show: (id: string) => updateSettings({ photoId: id }),
+    loadThumbs: (ids: string[]) => {
+      for (const id of ids) {
+        if (thumbsWanted.includes(id)) continue
+        thumbsWanted.push(id)
+        bridge.send('photos.thumb', { id })
+      }
+    },
+    dropThumbs: () => {
+      thumbsWanted = []
+      state.photoThumbs = {}
+    },
+    frame: (id: string) => {
+      updateSettings({ photoId: id })
+      state.photos.framing = [id]
+    },
+    // Toplu eklemede kalanlari ortali birakir.
+    skipFraming: () => (state.photos.framing = []),
     // null: oldugu gibi birak. Sirada baska yeni fotograf varsa ona gecer.
     framed: (id: string, frame: Frame | null) => {
       const framing = state.photos.framing.filter((x) => x !== id)
@@ -841,6 +873,7 @@ export function createAppState(
     },
     add: (title: string, body: string) => setCards(addNote(state.cards, title, body, clock())),
     update: (id: string, patch: { title?: string; text?: string; color?: CardColor }) => setCards(updateNote(state.cards, id, patch)),
+    pin: (id: string, on: boolean) => setCards(pinNote(state.cards, id, on ? clock() : null)),
     open: (id: string) => (state.openNote = id),
     close: () => {
       if (state.openNote) setCards(dropEmptyNote(state.cards, state.openNote))

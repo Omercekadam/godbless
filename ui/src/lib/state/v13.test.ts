@@ -80,7 +80,9 @@ describe('fotograf', () => {
     host.emit('photos.data', { id: B, dataUrl: 'data:image/jpeg;base64,BB' })
     host.emit('photos.data', { id: A, dataUrl: 'data:image/jpeg;base64,AA' })
     flushSync()
-    expect(view.container.querySelector('img')?.getAttribute('src')).toContain('BB')
+    expect([...view.container.querySelectorAll('img')].map((i) => i.getAttribute('src')!.slice(-2))).toEqual(['AA', 'BB']) // eskisi gecis bitene kadar altta
+    await fireEvent.animationEnd(view.container.querySelectorAll('.layer')[1])
+    expect(view.container.querySelectorAll('img')).toHaveLength(1)
   })
 
   test('photos_change_by_themselves_and_stay_when_fixed', async () => {
@@ -103,7 +105,7 @@ describe('fotograf', () => {
     const view = render(PhotoModule, { app, size: 'm', layout: 'full' })
     host.emit('photos.list', { ids: [A] })
     flushSync()
-    await fireEvent.click(view.getByLabelText('Bu fotoğrafı karttan kaldır'))
+    app.photos.remove(A)
     expect(host.sent('photos.remove').map((m) => m.data.id)).toEqual([A])
     host.emit('photos.list', { ids: [] })
     flushSync()

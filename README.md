@@ -32,10 +32,10 @@ WhatsApp, Discord ve diğer uygulamaların Windows bildirimlerini bir akış ola
 | 🤖 **Claude Code** | Cevap ya da izin bekleyen oturumlar en üstte; 5 saatlik ve haftalık kullanım limitin. |
 | 🔊 **Ses** | Çıkış cihazı değiştirme, çıkış/mikrofon sesi ve uygulama bazında ses. |
 | ⚡ **Kısayollar** | Uygulama, klasör, site, betik, hazır eylemler (kilitle, ekranı kapat, mikrofonu kapat) ve tek tıkla açılan gruplar. |
-| 📝 **Notlar, görevler, zamanlayıcı** | Renkli not duvarı, Bugün/Sırada/Bitti panosu (görevlere tarih verilebilir), pomodoro. |
+| 📝 **Notlar, görevler, zamanlayıcı** | Renkli not duvarı (önemli notu başa sabitle), Bugün/Sırada/Bitti panosu (görevlere tarih verilebilir), pomodoro. |
 | 🔥 **Günlük takip** | Her gün işaretlediğin alışkanlıklar ve zincirin uzunluğu; tıklayınca GitHub tarzı 26 haftalık grafik. |
 | 📅 **Takvim** | Ay görünümü; tarihli görevler gününde nokta olarak görünür, günü gelen "Sırada" görevi "Bugün"e geçer. Her hafta / ay / yıl tekrarlanan görevler (kira, doğum günü), resmî tatiller ve özel günler (yılbaşı, bayramlar, kandiller, anneler günü), gün araması. Google ve Apple takvimini bağlayınca derslerin ve etkinliklerin saatleriyle görünür. |
-| 🖼️ **Fotoğraf** | Seçtiğin fotoğraflar sırayla geçer (1/5/15/60 dk ya da sabit); kartta hangi kısmın görüneceğini sen seçersin. |
+| 🖼️ **Fotoğraf** | Seçtiğin fotoğraflar sırayla geçer (1/5/15/60 dk ya da sabit); kartta hangi kısmın görüneceğini sen seçersin. Kalem düğmesi önizlemeli düzenlemeyi açar: ekle, kaldır, sürükleyerek sırala. |
 | 🎮 **Oyun modu** | Tek tıkla şeride iner, ekran kartını oyuna bırakır, arka plan işlerini kısar. |
 | 🎨 **Temalar** | Sakin, CarPlay ve Cam (kendi arka plan görselinle, saydamlığı ayarlanır) iskeletleri; 8 renkli tema editörü. |
 

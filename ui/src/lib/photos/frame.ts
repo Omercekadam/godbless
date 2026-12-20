@@ -34,7 +34,7 @@ export function frameStyle(f: Frame): string {
 export function sanitizeFrames(value: unknown): Record<string, Frame> {
   const out: Record<string, Frame> = {}
   if (typeof value !== 'object' || value === null) return out
-  for (const [id, f] of Object.entries(value as Record<string, Partial<Frame> | null>).slice(0, 60)) {
+  for (const [id, f] of Object.entries(value as Record<string, Partial<Frame> | null>).slice(0, 200)) {
     if (!/^[0-9a-f]{24}$/.test(id) || !f || ![f.x, f.y, f.zoom].every((n) => Number.isFinite(n))) continue
     out[id] = { x: clamp(f.x!, 0, 1), y: clamp(f.y!, 0, 1), zoom: clamp(f.zoom!, 1, MAX_ZOOM) }
   }

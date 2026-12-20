@@ -57,6 +57,7 @@
       {/each}
       <span class="muted num">{note.text.length} / {MAX_NOTE}</span>
       <span class="spacer"></span>
+      <button type="button" class="link" aria-pressed={!!note.pinnedAt} onclick={() => app.notes.pin(note.id, !note.pinnedAt)}>{note.pinnedAt ? 'Sabitlemeyi kaldır' : 'Başa sabitle'}</button>
       <button type="button" class="link danger" onclick={remove}>Sil</button>
       <button type="button" class="link" onclick={app.notes.close}>Kapat</button>
     </footer>

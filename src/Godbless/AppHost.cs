@@ -238,6 +238,7 @@ internal sealed class AppHost : ApplicationContext
         UiReady += photos.SendList;
         Router.Register<PhotosPickCommand>("photos.pick", _ => Done(photos.Pick));
         Router.Register<PhotosGetCommand>("photos.get", c => photos.GetAsync(c.Id));
+        Router.Register<PhotosThumbCommand>("photos.thumb", c => photos.ThumbAsync(c.Id));
         Router.Register<PhotosRemoveCommand>("photos.remove", c => Done(() => photos.Remove(c.Id)));
         _calendar = new Calendar.CalendarService(Path.Combine(root, "data"), Events, Log, () => _appliedMode == PerfMode.Game);
         UiReady += _calendar.SendCurrent;

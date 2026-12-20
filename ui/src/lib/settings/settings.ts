@@ -1,4 +1,5 @@
 import { sanitizeFrames, type Frame } from '../photos/frame'
+import { sanitizeOrder } from '../photos/order'
 import { DEFAULT_THRESHOLDS, type Thresholds } from '../notifications/board'
 import { DEFAULT_SYSTEM_THRESHOLDS, type SystemThresholds } from '../system/system'
 import { SKELETON_IDS, type SkeletonId } from '../theme/types'
@@ -37,6 +38,8 @@ export type Settings = {
   photoId: string
   // Fotograf basina kartta gorunen yer.
   photoFrames: Record<string, Frame>
+  // Elle verilen sira; listede olmayanlar (yeni eklenenler) sona gelir.
+  photoOrder: string[]
   // Takvimde resmi tatiller ve ozel gunler.
   specialDays: boolean
 }
@@ -64,6 +67,7 @@ export const DEFAULT_SETTINGS: Settings = {
   photoMinutes: 15,
   photoId: '',
   photoFrames: {},
+  photoOrder: [],
   specialDays: true,
 }
 
@@ -126,6 +130,7 @@ export function withDefaults(loaded: unknown): Settings {
     photoMinutes: [0, 1, 5, 15, 60].includes(s.photoMinutes as number) ? (s.photoMinutes as number) : d.photoMinutes,
     photoId: typeof s.photoId === 'string' ? s.photoId.slice(0, 24) : d.photoId,
     photoFrames: sanitizeFrames(s.photoFrames),
+    photoOrder: sanitizeOrder(s.photoOrder),
     specialDays: flag(s.specialDays, d.specialDays),
   }
 }

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { noteTitle, visible, type CardColor } from '../lib/cards/cards'
+  import { noteTitle, notesInOrder, type CardColor } from '../lib/cards/cards'
+  import { flip } from 'svelte/animate'
   import type { ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
 
@@ -7,7 +8,7 @@
   // Baslik yoksa metnin ilk cumlesi baslik olur. Seritte gorunmez.
   let { app, size, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
 
-  const notes = $derived(visible(app.state.cards, null).toReversed())
+  const notes = $derived(notesInOrder(app.state.cards))
   const COLOR_NAMES: Record<CardColor, string> = { plain: 'düz', accent: 'mavi', warn: 'sarı', ok: 'yeşil' }
   const body = (title: string, text: string) => (title ? text : text.trim().split('\n').slice(1).join('\n') || text)
 </script>
@@ -21,10 +22,15 @@
     </header>
     <div class="wall">
       {#each notes as n (n.id)}
-        <button type="button" class="note color-{n.color}" aria-label="{noteTitle(n)} notunu aç ({COLOR_NAMES[n.color]})" onclick={() => app.notes.open(n.id)}>
-          <span class="title">{noteTitle(n)}</span>
-          {#if n.text.trim()}<span class="body">{body(n.title, n.text)}</span>{/if}
-        </button>
+        <div class="cell" class:pinned={n.pinnedAt} animate:flip={{ duration: 220 }}>
+          <button type="button" class="note color-{n.color}" aria-label="{noteTitle(n)} notunu aç ({COLOR_NAMES[n.color]})" onclick={() => app.notes.open(n.id)}>
+            <span class="title">{noteTitle(n)}</span>
+            {#if n.text.trim()}<span class="body">{body(n.title, n.text)}</span>{/if}
+          </button>
+          <button type="button" class="pin" aria-label="{noteTitle(n)} notunu sabitle" aria-pressed={!!n.pinnedAt} title={n.pinnedAt ? 'Sabitlemeyi kaldır' : 'Başa sabitle'} onclick={() => app.notes.pin(n.id, !n.pinnedAt)}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1.5h6V3l-1 .8v3.4l2 1.8v1.5H8.7V15L8 16l-.7-1v-4.5H4V9l2-1.8V3.8L5 3z" /></svg>
+          </button>
+        </div>
       {:else}
         <p class="muted">Henüz not yok. "+ Not" ya da Ctrl+Alt+N.</p>
       {/each}
@@ -87,7 +93,54 @@
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     grid-auto-rows: 180px;
   }
+  .cell {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+  }
+  .pin {
+    position: absolute;
+    top: 7px;
+    right: 5px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .pin svg {
+    width: 13px;
+    height: 13px;
+    fill: currentColor;
+    transform: rotate(35deg);
+  }
+  .pin:hover {
+    background: color-mix(in srgb, var(--text) 14%, transparent);
+    color: var(--text);
+  }
+  .cell:hover .pin,
+  .pin:focus-visible,
+  .pinned .pin {
+    opacity: 1;
+  }
+  .pinned .pin {
+    color: var(--accent);
+  }
+  /* Baslik sabitleme dugmesinin altina girmesin. */
+  .cell .title {
+    padding-right: 20px;
+  }
   .note {
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
     --paper: color-mix(in srgb, var(--text) 7%, var(--card));
     display: flex;
     flex-direction: column;

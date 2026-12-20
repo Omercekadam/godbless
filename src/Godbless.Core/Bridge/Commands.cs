@@ -290,6 +290,12 @@ public sealed record PhotosGetCommand(string Id) : ICommand
     public bool IsValid() => PhotoStore.IsId(Id);
 }
 
+// Duzenleme penceresindeki kucuk onizleme.
+public sealed record PhotosThumbCommand(string Id) : ICommand
+{
+    public bool IsValid() => PhotoStore.IsId(Id);
+}
+
 public sealed record PhotosRemoveCommand(string Id) : ICommand
 {
     public bool IsValid() => PhotoStore.IsId(Id);

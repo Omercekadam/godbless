@@ -20,6 +20,8 @@ export type TaskCard = {
   due?: DayKey
   // Tekrarlanan bir gorevden olustuysa onun kimligi (lib/calendar/repeats).
   repeatId?: string
+  // Yalnizca notlarda: sabitlendigi an; sabit notlar duvarda en basta durur.
+  pinnedAt?: number
 }
 
 export type CardsState = { version: 1; items: TaskCard[] }
@@ -75,6 +77,25 @@ export function updateNote(s: CardsState, id: string, patch: { title?: string; t
     ),
   }
 }
+
+// at: sabitlenme ani; null sabitlemeyi kaldirir.
+export function pinNote(s: CardsState, id: string, at: number | null): CardsState {
+  return {
+    ...s,
+    items: s.items.map((c) => {
+      if (c.id !== id || c.column !== null) return c
+      const rest = { ...c }
+      delete rest.pinnedAt
+      return at === null ? rest : { ...rest, pinnedAt: at }
+    }),
+  }
+}
+
+// Not duvarinin sirasi: once sabitler (son sabitlenen basta), sonra yeniden eskiye.
+export const notesInOrder = (s: CardsState) =>
+  visible(s, null)
+    .toReversed()
+    .sort((a, b) => (b.pinnedAt ?? 0) - (a.pinnedAt ?? 0))
 
 // Baslik yoksa metnin ilk cumlesi (en fazla 60 karakter).
 export function noteTitle(c: Pick<TaskCard, 'title' | 'text'>): string {
@@ -192,6 +213,7 @@ export function sanitizeCards(value: unknown): CardsState {
       createdAt: num(raw.createdAt) ?? 0,
       doneAt: column === 'done' ? num(raw.doneAt) : null,
       archived: raw.archived === true && column === 'done',
+      ...(column === null && num(raw.pinnedAt) ? { pinnedAt: num(raw.pinnedAt)! } : {}),
       ...(column !== null && isDayKey(raw.due) ? { due: raw.due } : {}),
       ...(column !== null && typeof raw.repeatId === 'string' ? { repeatId: raw.repeatId.slice(0, 32) } : {}),
     })

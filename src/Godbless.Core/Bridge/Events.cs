@@ -120,6 +120,8 @@ public sealed record PhotosListEvent(IReadOnlyList<string> Ids);
 
 public sealed record PhotosDataEvent(string Id, string DataUrl);
 
+public sealed record PhotosThumbEvent(string Id, string DataUrl);
+
 // Status: "ok" | "loading" | "gone" | "network". Adres arayuze gonderilmez. UpdatedAt: epoch ms.
 public sealed record CalendarFeedView(string Id, string Source, string Name, int Color, string Status, long? UpdatedAt);
 

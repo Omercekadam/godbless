@@ -18,6 +18,11 @@ export function mockTransport(): Transport {
   // Onizleme: ?tema=carplay|cam ilk acilis ekranini atlar ve o temayla acar; ornek arka plan svg gradyandir.
   const query = new URLSearchParams(globalThis.location?.search ?? '')
   const preview = query.get('tema')
+  const photoSample = (id: string) => {
+    const hue = parseInt(id[0], 16) * 37
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="${id[0] === 'c' ? 2200 : 1000}"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="hsl(${hue} 60% 55%)"/><stop offset="1" stop-color="hsl(${hue + 60} 60% 25%)"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/><circle cx="1100" cy="400" r="220" fill="hsl(${hue + 30} 80% 75%)"/></svg>`
+    return id[0] === 'a' ? busyBg(0) : id[0] === 'b' ? sampleBg(4) : `data:image/svg+xml,${encodeURIComponent(svg)}`
+  }
   const sampleBg = (blur: number) =>
     'data:image/svg+xml;base64,' +
     btoa(
@@ -101,7 +106,7 @@ export function mockTransport(): Transport {
           emit('media.spectrum', { bars })
         }, 33)
         sendCalendar()
-        emit('photos.list', { ids: query.has('foto') ? ['a'.repeat(24), 'b'.repeat(24)] : [] })
+        emit('photos.list', { ids: query.has('foto') ? [...'abcdef012'].map((c) => c.repeat(24)) : [] })
         let beats = 0
         setInterval(() => {
           beats++
@@ -159,9 +164,9 @@ export function mockTransport(): Transport {
       } else if (type === 'calendar.remove') {
         feeds = feeds.filter((f) => f.id !== (data as { id: string }).id)
         sendCalendar()
-      } else if (type === 'photos.get') {
+      } else if (type === 'photos.get' || type === 'photos.thumb') {
         const id = (data as { id: string }).id
-        emit('photos.data', { id, dataUrl: id[0] === 'a' ? busyBg(0) : sampleBg(4) })
+        emit(type === 'photos.get' ? 'photos.data' : 'photos.thumb', { id, dataUrl: photoSample(id) })
       } else if (type === 'store.load' && preview && data.key === 'repeats') {
         const items = [
           { id: 'r1', text: 'Kira günü', every: 'month', start: '2026-01-18', last: dayKey(now) },

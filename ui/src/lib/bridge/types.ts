@@ -133,6 +133,7 @@ export type EventMap = {
   'media.spectrum': { bars: number[] }
   'photos.list': { ids: string[] }
   'photos.data': { id: string; dataUrl: string }
+  'photos.thumb': { id: string; dataUrl: string }
   'calendar.feeds': { items: CalendarFeed[] }
   'calendar.events': { items: CalendarEvent[] }
   'calendar.addResult': { error: AddError | null }
@@ -181,6 +182,7 @@ export type CommandMap = {
   'spectrum.subscribe': { on: boolean }
   'photos.pick': Record<string, never>
   'photos.get': { id: string }
+  'photos.thumb': { id: string }
   'photos.remove': { id: string }
   'calendar.add': { url: string }
   'calendar.remove': { id: string }

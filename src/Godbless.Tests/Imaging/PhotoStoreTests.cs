@@ -33,6 +33,21 @@ public sealed class PhotoStoreTests : IDisposable
         Assert.Null(s.Add([1], T0.AddDays(1)));
     }
 
+    [Fact]
+    public void Thumbnail_is_kept_until_the_photo_is_removed()
+    {
+        var s = Create();
+        var a = s.Add([1], T0)!;
+        Assert.Null(s.ReadThumb(a));
+        s.SaveThumb(a, [9]);
+        Assert.Equal([9], s.ReadThumb(a)!);
+        Assert.Equal([a], s.List());
+        s.Remove(a);
+        Assert.Null(s.ReadThumb(a));
+        s.SaveThumb(a, [9]); // bu sirada silinmis fotografin onizlemesi geride kalmaz
+        Assert.Null(s.ReadThumb(a));
+    }
+
     [Theory]
     [InlineData("../settings")]
     [InlineData("..\\..\\background")]
@@ -42,6 +57,9 @@ public sealed class PhotoStoreTests : IDisposable
     {
         Assert.False(PhotoStore.IsId(id));
         Assert.Null(Create().Read(id));
+        Assert.Null(Create().FileOf(id));
+        Assert.Null(Create().ReadThumb(id));
+        Create().SaveThumb(id, [1]);
         Create().Remove(id);
     }
 

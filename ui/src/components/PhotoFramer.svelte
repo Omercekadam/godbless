@@ -4,7 +4,7 @@
 
   // Fotografi kartta konumlama: gorselin tamami gorunur, kartin disinda kalan yerler karartilir. Parlak cerceve
   // surukleyerek tasinir; tekerlek ya da kaydirici yakinlastirir. Esc ve disari tiklama degisikligi birakir.
-  let { url, box, frame, left, onsave, oncancel }: { url: string; box: number; frame: Frame; left: number; onsave: (f: Frame) => void; oncancel: () => void } = $props()
+  let { url, box, frame, left, onsave, oncancel, onskip }: { url: string; box: number; frame: Frame; left: number; onsave: (f: Frame) => void; oncancel: () => void; onskip: () => void } = $props()
 
   let draft = $state(untrack(() => frame))
   let imageW = $state(0)
@@ -59,6 +59,7 @@
     </label>
     <button type="button" onclick={() => (draft = CENTER)}>Ortala</button>
     <span class="space"></span>
+    {#if left > 0}<button type="button" title="Kalanlar ortalanır, sonra da konumlayabilirsin" onclick={onskip}>Kalanları geç</button>{/if}
     <button type="button" onclick={oncancel}>Vazgeç</button>
     <button type="button" class="main" onclick={() => onsave(draft)}>{left > 0 ? 'Sıradaki' : 'Tamam'}</button>
   </footer>
