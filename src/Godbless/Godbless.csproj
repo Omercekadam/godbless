@@ -10,7 +10,7 @@
     <AssemblyName>godbless</AssemblyName>
     <RootNamespace>Godbless</RootNamespace>
     <ApplicationIcon>Assets\godbless.ico</ApplicationIcon>
-    <Version>1.4.5</Version>
+    <Version>1.4.7</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
   <!-- Yalnizca guncelleme denemesi: -p:LocalUpdateDir=... verilirse GitHub yerine o klasore bakilir. Yayinda verilmez. -->

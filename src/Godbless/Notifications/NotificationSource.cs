@@ -7,12 +7,19 @@ using Windows.UI.Notifications.Management;
 
 namespace Godbless.Notifications;
 
-// Bildirim merkezini saniyede bir okur (paketsiz uygulamada "yeni bildirim" olayi yok; olculdu) ve farki arayuze yollar.
+// Paketsiz uygulamada "yeni bildirim" olayi yok (olculdu): saniyede bir Windows'un bildirim veritabaninin yazilma
+// zamanina bakilir (icerigi acilmaz), degistiyse bildirim merkezi okunur ve fark arayuze gider (ReadGate).
 // Mesaj icerigi yalnizca bellekte ve kopruden gecer; kayda yazilmaz.
 internal sealed class NotificationSource(KnownAumids known, IEventSink events, RollingLog log) : IDisposable
 {
     public const string OwnAumid = "godbless.panel";
 
+    private static readonly string Store = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "Windows", "Notifications", "wpndatabase.db");
+
+    private readonly ReadGate _gate = new();
+    // Uygulama adini sormak bildirim basina ~20 ms: bir kez okunan bildirim merkezden kalkana kadar saklanir.
+    private Dictionary<uint, RawNotification> _known = [];
     private readonly NotificationDiffer _differ = new(OwnAumid);
     private readonly CancellationTokenSource _cts = new();
     private readonly Lock _lock = new();
@@ -62,15 +69,18 @@ internal sealed class NotificationSource(KnownAumids known, IEventSink events, R
                         }
                     }
 
+                    if (!_gate.Due(Stamp(), DateTimeOffset.Now)) continue;
                     var list = await listener.GetNotificationsAsync(NotificationKinds.Toast);
                     // Okunamayan tek bildirim tum yoklamayi bozmasin (inceleme M10): atlanir, digerleri gelir.
                     var raws = new List<RawNotification>(list.Count);
                     var skipped = 0;
                     foreach (var n in list)
                     {
-                        try { raws.Add(Map(n)); }
+                        try { raws.Add(_known.TryGetValue(n.Id, out var seen) ? seen : Map(n)); }
                         catch (Exception ex) when (ex is not OperationCanceledException) { skipped++; }
                     }
+                    _known = raws.DistinctBy(r => r.Id).ToDictionary(r => r.Id);
+                    if (skipped > 0) _gate.Failed();
                     if (skipped > 0 && _throttle.Allow("atlandi", DateTimeOffset.Now))
                         log.Warn($"Okunamayan {skipped} bildirim atlandi");
                     foreach (var raw in raws) known.Add(raw.Aumid);
@@ -91,6 +101,7 @@ internal sealed class NotificationSource(KnownAumids known, IEventSink events, R
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
+                    _gate.Failed();
                     if (_throttle.Allow("okuma", DateTimeOffset.Now)) log.Error("Bildirimler okunamadi", ex);
                 }
             }
@@ -98,6 +109,21 @@ internal sealed class NotificationSource(KnownAumids known, IEventSink events, R
         catch (OperationCanceledException)
         {
             // kapanis
+        }
+    }
+
+    // Yeni kayitlar once -wal dosyasina, ara sira ana dosyaya yazilir. Bulunamazsa null: her turda okunur.
+    private static long? Stamp()
+    {
+        try
+        {
+            var log = new FileInfo(Store + "-wal");
+            var main = new FileInfo(Store);
+            return log.Exists && main.Exists ? HashCode.Combine(log.LastWriteTimeUtc, log.Length, main.LastWriteTimeUtc) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 
