@@ -50,7 +50,7 @@ public static class NoteTools
                 "id": { "type": "string" },
                 "version": { "type": "string", "description": "note_read sonucundaki version" },
                 "title": { "type": "string", "maxLength": 80 },
-                "text": { "type": "string", "maxLength": 5000, "description": "Düz metin; işaretlenen maddeler \"- [ ] \" ile başlar" },
+                "text": { "type": "string", "maxLength": 20000, "description": "Düz metin; işaretlenen maddeler \"- [ ] \" ile başlar" },
                 "color": { "type": "string", "enum": ["plain", "blue", "yellow", "green"] },
                 "pinned": { "type": "boolean" }
               },

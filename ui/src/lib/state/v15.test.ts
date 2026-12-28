@@ -1,5 +1,5 @@
 import { fireEvent, render } from '@testing-library/svelte'
-import { flushSync } from 'svelte'
+import { flushSync, tick } from 'svelte'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { fakeHost, flush } from '../../test/fakeHost'
 import App from '../../App.svelte'
@@ -223,26 +223,56 @@ describe('maddeli notlar', () => {
 
     app.notes.open(id)
     const open = render(NoteEditor, { app })
-    expect(open.queryByLabelText('Not içeriği')).toBeNull()
+    const items = () => open.getAllByLabelText('Madde yazısı') as HTMLTextAreaElement[]
+    expect(items().map((t) => t.value)).toEqual(['Sticker', 'Kablo'])
     await fireEvent.click(open.getByRole('checkbox', { name: 'Kablo' }))
-    const add = open.getByLabelText('Madde ekle')
-    await fireEvent.input(add, { target: { value: 'Masa örtüsü' } })
-    await fireEvent.keyDown(add, { key: 'Enter' })
+    await fireEvent.click(open.getByText('+ Madde ekle'))
+    await tick()
+    expect(document.activeElement).toBe(items()[2])
+    await fireEvent.input(items()[2], { target: { value: 'Masa örtüsü' } })
     expect(app.state.cards.items[0].text).toBe('- [x] Sticker\n- [ ] Kablo\n- [ ] Masa örtüsü')
-    await fireEvent.click(open.getByText('Yazıyı düzenle'))
-    expect((open.getByLabelText('Not içeriği') as HTMLTextAreaElement).value).toContain('- [ ] Kablo')
+    // Kapaninca yazilmamis madde kalmaz.
+    await fireEvent.click(open.getByText('+ Madde ekle'))
+    app.notes.close()
+    expect(app.state.cards.items[0].text).toBe('- [x] Sticker\n- [ ] Kablo\n- [ ] Masa örtüsü')
   })
 
-  test('the button turns a plain note into items', async () => {
+  test('a plain note becomes items, line by line, and never shows the raw marks', async () => {
     const { app } = await started()
-    app.notes.add('Alışveriş', 'süt')
+    app.notes.add('Alışveriş', 'liste\nsüt')
     app.notes.open(app.state.cards.items[0].id)
+    const text = () => app.state.cards.items[0].text
     const view = render(NoteEditor, { app })
+    const fields = () => [...view.container.querySelectorAll('textarea')]
+    const key = async (key: string, at?: number) => {
+      const el = document.activeElement as HTMLTextAreaElement
+      if (at !== undefined) el.setSelectionRange(at, at)
+      await fireEvent.keyDown(el, { key })
+      await tick()
+    }
+    fields()[0].focus()
+    fields()[0].setSelectionRange(9, 9)
     await fireEvent.click(view.getByText('Madde yap'))
-    expect(app.state.cards.items[0].text).toBe('- [ ] süt')
-    const area = view.getByLabelText('Not içeriği') as HTMLTextAreaElement
-    await fireEvent.keyDown(area, { key: 'Enter' })
-    expect(app.state.cards.items[0].text).toBe('- [ ] süt\n- [ ] ')
+    await tick()
+    expect(fields().map((f) => f.value)).toEqual(['liste', 'süt'])
+    expect(text()).toBe('liste\n- [ ] süt')
+
+    await key('Enter')
+    expect(document.activeElement).toBe(fields()[2])
+    await fireEvent.input(fields()[2], { target: { value: 'ekmek' } })
+    await key('Enter', 5)
+    await key('Enter')
+    expect(text()).toBe('liste\n- [ ] süt\n- [ ] ekmek\n')
+    expect(fields().map((f) => f.value)).toEqual(['liste', 'süt', 'ekmek', ''])
+
+    await key('Backspace', 0)
+    expect(document.activeElement).toBe(fields()[2])
+    await key('ArrowUp')
+    expect(document.activeElement).toBe(fields()[1])
+    await fireEvent.click(view.getByText('Düz yazı yap'))
+    await tick()
+    expect(text()).toBe('liste\nsüt\n- [ ] ekmek')
+    expect(fields().some((f) => f.value.includes('- ['))).toBe(false)
   })
 })
 
@@ -285,6 +315,7 @@ describe('kullanim karti', () => {
     expect(large.getByText('İkisi').getAttribute('aria-pressed')).toBe('true')
     await fireEvent.click(large.getByRole('button', { name: 'Antigravity' }))
     expect(large.queryByText('%34')).toBeNull()
+    expect(large.getByText(/, %86 kaldı$/)).toBeTruthy()
     expect(wants(host)).toEqual([false, true])
     large.unmount()
     const medium = render(UsageModule, { app, size: 'm', layout: 'full' })

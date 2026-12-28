@@ -13,7 +13,7 @@ public sealed class AntigravityTests
                 {"bucketId":"gemini-weekly","window":"weekly","remainingFraction":0.86248946,"resetTime":"2026-12-30T00:30:03Z"},
                 {"bucketId":"gemini-5h","window":"5h","remainingFraction":1,"resetTime":"2026-12-29T00:48:52Z"}]},
               {"displayName":"Claude and GPT models","buckets":[
-                {"window":"weekly","remainingFraction":1},
+                {"window":"weekly","remainingFraction":1.0037695},
                 {"window":"5h","resetTime":"2026-12-29T00:48:52Z"}]}],
               "description":"x"}}
             """);

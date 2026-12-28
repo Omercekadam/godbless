@@ -2,7 +2,7 @@
   import type { UsageWindow } from '../lib/bridge/types'
   import { isCompact, type ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
-  import { pct, resetText, shownSources } from '../lib/usage/usage'
+  import { leftText, pct, resetText, shownSources } from '../lib/usage/usage'
 
   // Kullanim limitleri: Claude (Faz 4) ve Antigravity (1.5). 5 saatlik ve haftalik pencerenin dolulugu ve sifirlanma
   // zamani. Claude: Claude Code'un durum satiri, o yoksa cekirdek 5 dk'da bir sorar. Antigravity: bu bilgisayardaki
@@ -123,7 +123,7 @@
               <span class="name">{r.label}</span>
               {@render bar(g, r.label, r.w)}
               {@render value(r.w)}
-              <span class="muted reset">{resetText(r.w, r.week, now)}</span>
+              <span class="muted reset">{[resetText(r.w, r.week, now), g.from && leftText(r.w, now)].filter(Boolean).join(', ')}</span>
             </div>
           {/if}
         {/each}

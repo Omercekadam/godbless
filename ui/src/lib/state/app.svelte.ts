@@ -6,6 +6,7 @@ import {
   addDated, addCard, addNote, rollDue, setDue, archiveOld, deleteCard, dropEmptyNote, isBlank, noteTitle, pinNote, updateNote, moveCard, restoreCard, sanitizeCards,
   setFlags, stampChanged, trashCard, trashed, updateCard, EMPTY_CARDS, type CardColor, type CardsState, type Column, type TaskCard,
 } from '../cards/cards'
+import { dropEmptyItems } from '../cards/checklist'
 import { EMPTY_HISTORY, lastOwn, pruneHistory, remember, sanitizeHistory, versionsOf, type HistoryState, type Version } from '../cards/history'
 import { runTool, type AiResult } from '../ai/tools'
 import { BEFORE_NEWS, NEWS, newsBetween, parseNews, type News } from '../news/news'
@@ -1043,8 +1044,13 @@ export function createAppState(
       const id = state.openNote
       state.openNote = null
       lastEdit = null
-      const c = id ? findCard(id) : undefined
+      let c = id ? findCard(id) : undefined
       if (!id || !c || c.deletedAt !== undefined) return
+      const text = dropEmptyItems(c.text)
+      if (text !== c.text) {
+        setCards(updateNote(state.cards, id, { text }))
+        c = findCard(id)!
+      }
       const old = historyApi.of(id)[0]
       if (isBlank(c) && old) {
         setCards(updateNote(state.cards, id, { title: old.title, text: old.text }))

@@ -28,16 +28,66 @@ export function toggleItem(text: string, index: number): string {
   return lines.join('\n')
 }
 
-// Yeni madde son maddenin altina gelir (madde yoksa sona).
-export function appendItem(text: string, item: string): string {
-  const t = item.replace(/\s+/g, ' ').trim()
-  if (!t) return text
-  if (!text.trim()) return `- [ ] ${t}`
+// Son maddenin altina (madde yoksa sona) bos madde acar; orada zaten bos madde varsa onu kullanir. at: imlecin yeri.
+export function addItem(text: string): { text: string; at: number } {
+  if (!text.trim()) return { text: '- [ ] ', at: 6 }
   const lines = text.split('\n')
-  const last = lines.findLastIndex((l) => ITEM.test(l))
-  if (last < 0) return `${text.trimEnd()}\n- [ ] ${t}`
-  lines.splice(last + 1, 0, `- [ ] ${t}`)
-  return lines.join('\n')
+  let last = lines.findLastIndex((l) => ITEM.test(l))
+  if (last < 0) {
+    while (!lines[lines.length - 1].trim()) lines.pop()
+    last = lines.length - 1
+  }
+  if (!ITEM.test(lines[last]) || parseLine(lines[last]).text.trim()) lines.splice(++last, 0, '- [ ] ')
+  return { text: lines.join('\n'), at: lines.slice(0, last + 1).join('\n').length }
+}
+
+// Not kapanirken yazilmamis maddeler iz birakmaz.
+export const dropEmptyItems = (text: string) =>
+  text
+    .split('\n')
+    .filter((l) => !ITEM.test(l) || parseLine(l).text.trim())
+    .join('\n')
+
+// Not duzenleyicisi: her madde kendi satiri, aradaki duz satirlar tek yazi alani. start: alanin metindeki yeri.
+export type Block = { kind: 'item' | 'text'; text: string; done: boolean; line: number; start: number }
+
+export function toBlocks(text: string): Block[] {
+  const out: Block[] = []
+  let at = 0
+  text.split('\n').forEach((raw, line) => {
+    const l = parseLine(raw)
+    const last = out.at(-1)
+    if (l.kind === 'item') out.push({ kind: 'item', text: l.text, done: l.done, line, start: at + raw.length - l.text.length })
+    else if (last?.kind === 'text') last.text += `\n${raw}`
+    else out.push({ kind: 'text', text: raw, done: false, line, start: at })
+    at += raw.length + 1
+  })
+  return out
+}
+
+// Metindeki yerin dustugu alan.
+export const blockAt = (blocks: readonly Block[], at: number) => {
+  const i = blocks.findIndex((b) => at <= b.start + b.text.length)
+  return i < 0 ? blocks.length - 1 : i
+}
+
+// Alana yazilan yeni deger. Maddeye yapistirilan cok satirli yazinin her satiri ayri madde olur.
+export function writeBlock(text: string, b: Block, value: string, caret: number): { text: string; at: number } {
+  const lines = (v: string) =>
+    b.kind === 'text'
+      ? v
+      : v
+          .split('\n')
+          .map((l, i) => (i === 0 ? l : `- [ ] ${parseLine(l).text.replace(/^\s*[-*•]\s+/, '').trimStart()}`))
+          .join('\n')
+  return { text: text.slice(0, b.start) + lines(value) + text.slice(b.start + b.text.length), at: b.start + lines(value.slice(0, caret)).length }
+}
+
+// Alanin basinda geri silme: madde duz yaziya doner; duz yazi ustundeki maddeye eklenir. null: yapacak bir sey yok.
+export function eraseBack(text: string, b: Block): { text: string; at: number } | null {
+  const line = text.lastIndexOf('\n', b.start - 1) + 1
+  if (b.kind === 'item') return { text: text.slice(0, line) + text.slice(b.start), at: line }
+  return b.start === 0 ? null : { text: text.slice(0, b.start - 1) + text.slice(b.start), at: b.start - 1 }
 }
 
 // Secili satirlari maddeye cevirir; hepsi zaten maddeyse duz satira dondurur. Yeni secimi de verir.

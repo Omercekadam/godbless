@@ -20,3 +20,6 @@ export function resetText(w: UsageWindow | null, week: boolean, now: number): st
   if (at === null) return ''
   return at <= now ? 'sıfırlandı' : `${(week ? dayHm : hm).format(at)} sıfırlanır`
 }
+
+// Antigravity kendi ekraninda kalani gosterir; karsilastirilabilsin diye kart onu da yazar.
+export const leftText = (w: UsageWindow | null, now: number) => `%${100 - pct(w, now)} kaldı`

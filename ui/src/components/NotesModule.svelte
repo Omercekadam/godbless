@@ -15,6 +15,8 @@
   // Basliksiz notta ilk satir baslik olarak gorunur; tek satirlik nottaki metin yine altta yazar. Ilk satiri madde olan
   // not oldugu gibi gorunur.
   const skipFirst = (n: TaskCard) => !n.title && n.text.trim().includes('\n') && !hasItems(n.text.split('\n')[0])
+  // Basliksiz listenin ilk maddesi zaten altta yazar; baslik diye tekrarlanmaz.
+  const untitledList = (n: TaskCard) => !n.title && hasItems(n.text.trimStart().split('\n')[0])
   const DAY = 86_400_000
   const byClaude = (n: TaskCard) => n.aiAt !== undefined && app.state.now - n.aiAt < DAY
 </script>
@@ -31,7 +33,7 @@
         {@const p = progress(n.text)}
         <div class="cell paper color-{n.color}" class:pinned={n.pinnedAt} animate:flip={{ duration: 220 }}>
           <button type="button" class="open" aria-label="{noteTitle(n)} notunu aç ({COLOR_NAMES[n.color]})" onclick={() => app.notes.open(n.id)}></button>
-          <span class="title">{noteTitle(n)}</span>
+          {#if size === 's' || !untitledList(n)}<span class="title">{noteTitle(n)}</span>{/if}
           {#if size === 's'}
             {#if p}<span class="small num">{p.done}/{p.total}</span>{/if}
           {:else if n.text.trim()}
@@ -194,6 +196,10 @@
     pointer-events: none;
     /* Sigmayan son satir yarim kesilmesin. */
     mask-image: linear-gradient(#000 calc(100% - 12px), transparent);
+  }
+  .body:nth-child(2) {
+    /* Baslik yoksa ilk satir sabitleme dugmesinin altina girmesin. */
+    padding-right: 20px;
   }
   [data-size='l'] .body {
     gap: 4px;

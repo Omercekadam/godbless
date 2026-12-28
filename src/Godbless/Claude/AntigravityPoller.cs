@@ -8,11 +8,10 @@ using Godbless.Core.Logging;
 namespace Godbless.Claude;
 
 // Antigravity kullanimi: calisan Antigravity'nin bu bilgisayardaki servisine sorulur (internete ve Google hesabina
-// dokunulmaz). Yalnizca kullanim kartinda gorunurken, 5 dakikada bir. Kapaliyken son deger durur.
+// dokunulmaz). Yalnizca kullanim kartinda gorunurken: secilince hemen, sonra 2 dakikada bir. Kapaliyken son deger durur.
 internal sealed class AntigravityPoller : IDisposable
 {
-    private static readonly TimeSpan Every = TimeSpan.FromMinutes(5);
-    private static readonly TimeSpan Retry = TimeSpan.FromMinutes(1);
+    private const long EveryMs = 120_000;
     private static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".gemini", "antigravity");
 
     // Vekil sunucu ayari yerel istegi disari tasimasin.
@@ -27,7 +26,7 @@ internal sealed class AntigravityPoller : IDisposable
     private readonly CancellationTokenSource _cts = new();
     private readonly SemaphoreSlim _wake = new(0, 1);
     private volatile bool _active;
-    private DateTimeOffset _next = DateTimeOffset.MinValue;
+    private long _next;
 
     public AntigravityPoller(RollingLog log, Action<AntigravityUsageEvent> publish)
     {
@@ -43,7 +42,9 @@ internal sealed class AntigravityPoller : IDisposable
     {
         var was = _active;
         _active = on;
-        if (on && !was && _wake.CurrentCount == 0) _wake.Release();
+        if (!on || was) return;
+        Volatile.Write(ref _next, 0);
+        if (_wake.CurrentCount == 0) _wake.Release();
     }
 
     public void Dispose()
@@ -58,10 +59,10 @@ internal sealed class AntigravityPoller : IDisposable
         {
             while (!ct.IsCancellationRequested)
             {
-                if (_active && DateTimeOffset.UtcNow >= _next)
+                if (_active && Environment.TickCount64 >= Volatile.Read(ref _next))
                 {
+                    Volatile.Write(ref _next, Environment.TickCount64 + EveryMs);
                     Last = await AskAsync(ct).ConfigureAwait(false);
-                    _next = DateTimeOffset.UtcNow + (Last.Error is null ? Every : Retry);
                     _publish(Last);
                 }
                 // Kart gizliyken uyandirilana kadar hic calismaz.

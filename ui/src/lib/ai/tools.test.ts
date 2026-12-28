@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { addCard, addNote, EMPTY_CARDS, MAX_CARDS, setFlags, trashCard, trashed, type CardsState } from '../cards/cards'
+import { addCard, addNote, EMPTY_CARDS, MAX_CARDS, MAX_NOTE, setFlags, trashCard, trashed, type CardsState } from '../cards/cards'
 import { runTool, versionOf, type AiContext } from './tools'
 
 const T0 = Date.parse('2026-12-28T10:00:00Z')
@@ -73,7 +73,7 @@ describe('ai tools', () => {
     const made = runTool(x, 'note_write', { title: 'Alışveriş', text: '- [ ] Süt' })
     expect(made.cards!.items.at(-1)).toMatchObject({ title: 'Alışveriş', by: 'claude', column: null })
     expect(runTool(x, 'note_write', { text: '  ' }).ok).toBe(false)
-    expect(runTool(x, 'note_write', { text: 'a'.repeat(5001) }).ok).toBe(false)
+    expect(runTool(x, 'note_write', { text: 'a'.repeat(MAX_NOTE + 1) }).ok).toBe(false)
     expect(runTool(x, 'note_write', { title: 'a', color: 'mor' }).ok).toBe(false)
     const gone = runTool(x, 'note_delete', { id: x.cards.items[0].id })
     expect(trashed(gone.cards!)[0]).toMatchObject({ title: 'Film ödevi', deletedBy: 'claude' })

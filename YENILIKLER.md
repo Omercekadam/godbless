@@ -6,7 +6,7 @@ Bu dosya panelde "Yenilikler" ekranında ve GitHub sürüm sayfasında görünü
 
 - **Claude notlarını görebiliyor:** Ayarlar > Claude bölümünden açınca Claude Code notlarını ve görevlerini okur; izin verirsen düzenler, nottan görev çıkarır. Başta kapalıdır.
 - **Görevi Claude'a ver:** Karttaki Claude düğmesiyle işi ona bırak, sonra Claude'a "panelden verdiğim işleri yap" de.
-- **Maddeli notlar:** Notun içindeki satırları işaretlenen maddelere çevir, not duvarında tıklayıp işaretle.
+- **Maddeli notlar:** Notun içindeki satırları işaretlenen maddelere çevir, not duvarında tıklayıp işaretle. Bir not artık 20.000 karaktere kadar uzayabilir.
 - **Çöp kutusu ve eski haller:** Silinen not 30 gün durur. Her notun eski hallerine dönebilirsin.
 - **Antigravity kullanımı:** Kullanım kartında Claude ya da Antigravity'yi seç; büyük boyda ikisi yan yana durur.
 - **Yenilikler ekranı:** Güncellemeden önce ne geleceğini, sonra ne değiştiğini buradan okursun.

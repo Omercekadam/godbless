@@ -17,7 +17,7 @@ while (await stdin.ReadLineAsync() is { } line)
 static async Task<ToolReply> AskPanel(string tool, JsonElement args)
 {
     var request = NotesWire.Request(tool, args);
-    if (Encoding.UTF8.GetByteCount(request) >= NotesWire.MaxRequestBytes) return new(false, "İstek çok büyük. Not metni en fazla 5000 karakter olabilir.");
+    if (Encoding.UTF8.GetByteCount(request) >= NotesWire.MaxRequestBytes) return new(false, "İstek çok büyük. Not metni en fazla 20000 karakter olabilir.");
     try
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));

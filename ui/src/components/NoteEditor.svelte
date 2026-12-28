@@ -1,23 +1,23 @@
 <script lang="ts">
-  import { untrack } from 'svelte'
-  import { autoFocus } from '../lib/actions/autoFocus'
+  import { tick } from 'svelte'
+  import type { Action } from 'svelte/action'
   import { keyboardFocus } from '../lib/actions/keyboard'
   import { COLORS, MAX_NOTE, MAX_TITLE, noteTitle, type CardColor } from '../lib/cards/cards'
-  import { appendItem, enterInItem, hasItems, toggleItem, toItems } from '../lib/cards/checklist'
+  import { addItem, blockAt, enterInItem, eraseBack, hasItems, toBlocks, toggleItem, toItems, writeBlock, type Block } from '../lib/cards/checklist'
   import type { AppState } from '../lib/state/app.svelte'
-  import NoteLines from './NoteLines.svelte'
 
   // Not defteri gorunumu (Faz 4): baslik + icerik, yazdikca kaydedilir. Baslik bossa ilk cumle baslik olur.
-  // Maddeli not once okunur halde acilir (kutular tiklanir); yaziya tiklayinca metin kutusuna gecer.
+  // Maddeler yazarken de kutucukludur: her madde kendi alani, aradaki duz satirlar tek alan. Enter yeni madde acar,
+  // bos maddede Enter listeden cikar, madde basinda geri silme duz yaziya cevirir.
   // Esc ya da disari tiklama kapatir; bos not kapaninca silinir.
   let { app }: { app: AppState } = $props()
 
   const note = $derived(app.state.cards.items.find((c) => c.id === app.state.openNote && c.deletedAt === undefined) ?? null)
   const COLOR_NAMES: Record<CardColor, string> = { plain: 'Düz', accent: 'Mavi', warn: 'Sarı', ok: 'Yeşil' }
 
-  let writing = $state(untrack(() => !note || !hasItems(note.text)))
-  let area = $state<HTMLTextAreaElement>()
-  let item = $state('')
+  const blocks = $derived(toBlocks(note?.text ?? ''))
+  let list = $state<HTMLElement>()
+  let focused = $state(-1)
   let showOld = $state(false)
 
   const old = $derived(note ? app.history.of(note.id) : [])
@@ -27,37 +27,72 @@
   const when = (at: number) => (new Date(at).toDateString() === today ? `Bugün ${hm.format(at)}` : dayHm.format(at))
   const who = (by?: 'claude') => (by ? 'Claude düzenledi' : 'Sen yazdın')
 
-  function put(next: { text: string }, at: number) {
-    if (!note || !area) return
-    app.notes.update(note.id, { text: next.text })
-    area.value = next.text
-    area.setSelectionRange(at, at)
-    area.focus()
+  const field = (i: number) => list?.querySelectorAll('textarea')[i]
+
+  function caret(i: number, at: number) {
+    const el = field(i)
+    el?.focus()
+    el?.setSelectionRange(at, at)
   }
 
-  function makeItems() {
+  // Alan sayisi degisebilir: hedef alan once odaklanir ki silinen alan klavyeyi birakmasin.
+  async function put(next: { text: string; at: number }) {
     if (!note) return
-    if (!writing) {
-      writing = true
-      return
-    }
-    if (!area) return
-    const next = toItems(note.text, area.selectionStart, area.selectionEnd)
-    put(next, next.to)
+    const after = toBlocks(next.text)
+    const i = blockAt(after, next.at)
+    field(i)?.focus()
+    app.notes.update(note.id, { text: next.text })
+    await tick()
+    caret(i, Math.max(0, next.at - after[i].start))
   }
 
-  function onKey(e: KeyboardEvent) {
-    if (e.key !== 'Enter' || e.shiftKey || e.isComposing || !note || !area || area.selectionStart !== area.selectionEnd) return
-    const next = enterInItem(note.text, area.selectionStart)
+  function onInput(b: Block, el: HTMLTextAreaElement) {
+    if (!note) return
+    const next = writeBlock(note.text, b, el.value, el.selectionStart)
+    const after = toBlocks(next.text)
+    if (after.length === blocks.length && after.every((x, i) => x.kind === blocks[i].kind)) app.notes.update(note.id, { text: next.text })
+    else void put(next)
+  }
+
+  function onKey(e: KeyboardEvent, b: Block, i: number) {
+    const el = e.currentTarget as HTMLTextAreaElement
+    if (!note || e.isComposing || el.selectionStart !== el.selectionEnd) return
+    const at = el.selectionStart
+    let next: { text: string; at: number } | null = null
+    if (e.key === 'Enter') next = b.kind === 'item' ? enterInItem(note.text, b.start + at) : null
+    else if (e.key === 'Backspace' && at === 0) next = eraseBack(note.text, b)
+    else if (e.key === 'ArrowUp' && i > 0 && !el.value.slice(0, at).includes('\n') && (at === 0 || oneRow(el))) {
+      e.preventDefault()
+      return caret(i - 1, blocks[i - 1].text.length)
+    } else if (e.key === 'ArrowDown' && i < blocks.length - 1 && !el.value.slice(at).includes('\n') && (at === el.value.length || oneRow(el))) {
+      e.preventDefault()
+      return caret(i + 1, 0)
+    }
     if (!next) return
     e.preventDefault()
-    put(next, next.at)
+    void put(next)
+  }
+  const oneRow = (el: HTMLElement) => el.clientHeight < 40
+
+  // Imlecin oldugu (ya da secili) satirlari maddeye, maddeyi duz yaziya cevirir. Hicbir alan secili degilse yeni madde.
+  function convert() {
+    if (!note) return
+    const [b, el] = [blocks[focused], field(focused)]
+    if (!b || !el) return void put(addItem(note.text))
+    if (b.kind === 'text') {
+      const made = toItems(note.text, b.start + el.selectionStart, b.start + el.selectionEnd)
+      return void put({ text: made.text, at: made.to })
+    }
+    const plain = eraseBack(note.text, b)
+    if (plain) void put({ text: plain.text, at: plain.at + el.selectionStart })
   }
 
-  function addItem() {
-    if (note && item.trim()) app.notes.update(note.id, { text: appendItem(note.text, item) })
-    item = ''
+  // Duz not yazmaya hazir acilir; maddeli notta kutular tiklanacagi icin klavye istenmez.
+  const focusPlain: Action<HTMLTextAreaElement, number> = (node, i) => {
+    if (i === 0 && node.isConnected && !opened && note && !hasItems(note.text)) requestAnimationFrame(() => (node.focus(), node.setSelectionRange(node.value.length, node.value.length)))
+    opened = true
   }
+  let opened = false
 
   function remove() {
     if (!note) return
@@ -77,6 +112,7 @@
         class="title"
         type="text"
         maxlength={MAX_TITLE}
+        spellcheck="false"
         placeholder={noteTitle({ title: '', text: note.text }) === 'Başlıksız not' ? 'Başlık' : noteTitle({ title: '', text: note.text })}
         aria-label="Başlık"
         value={note.title}
@@ -99,37 +135,33 @@
       </p>
     {/if}
 
-    {#if writing}
-      <textarea
-        class="body"
-        maxlength={MAX_NOTE}
-        placeholder="Yaz…"
-        aria-label="Not içeriği"
-        value={note.text}
-        bind:this={area}
-        use:autoFocus
-        use:keyboardFocus={app.keyboard}
-        onkeydown={onKey}
-        onblur={() => (writing = !hasItems(note.text))}
-        oninput={(e) => app.notes.update(note.id, { text: e.currentTarget.value })}
-      ></textarea>
-    {:else}
-      <!-- Klavyeyle ayni is alttaki "Yazıyı düzenle" dugmesindedir. -->
-      <div class="body read" role="presentation" onclick={() => (writing = true)}>
-        <NoteLines text={note.text} ontoggle={(i) => app.notes.update(note.id, { text: toggleItem(note.text, i) })} />
-      </div>
-      <input
-        class="item"
-        type="text"
-        maxlength="280"
-        placeholder="Madde ekle, Enter"
-        aria-label="Madde ekle"
-        bind:value={item}
-        use:keyboardFocus={app.keyboard}
-        onkeydown={(e) => e.key === 'Enter' && addItem()}
-        onblur={addItem}
-      />
-    {/if}
+    <!-- Bos alana tiklamak son satira goturur; klavyeyle Tab ayni isi yapar. -->
+    <div class="body" role="presentation" bind:this={list} onclick={(e) => e.target === e.currentTarget && caret(blocks.length - 1, blocks[blocks.length - 1].text.length)}>
+      {#each blocks as b, i (i)}
+        <div class="row" class:item={b.kind === 'item'} class:done={b.done}>
+          {#if b.kind === 'item'}
+            <button type="button" class="check" role="checkbox" aria-checked={b.done} aria-label={b.text || 'Boş madde'} onclick={() => app.notes.update(note.id, { text: toggleItem(note.text, b.line) })}>
+              {#if b.done}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.4 2.6 2.6L12 5.4" /></svg>{/if}
+            </button>
+          {/if}
+          <textarea
+            rows="1"
+            spellcheck="false"
+            maxlength={MAX_NOTE - note.text.length + b.text.length}
+            placeholder={note.text === '' ? 'Yaz…' : b.kind === 'item' ? 'Madde' : ''}
+            aria-label={b.kind === 'item' ? 'Madde yazısı' : 'Not içeriği'}
+            value={b.text}
+            use:focusPlain={i}
+            use:keyboardFocus={app.keyboard}
+            onfocus={() => (focused = i)}
+            onblur={() => focused === i && (focused = -1)}
+            onkeydown={(e) => onKey(e, b, i)}
+            oninput={(e) => onInput(b, e.currentTarget)}
+          ></textarea>
+        </div>
+      {/each}
+      <button type="button" class="more" onmousedown={(e) => e.preventDefault()} onclick={() => note && put(addItem(note.text))}>+ Madde ekle</button>
+    </div>
 
     {#if showOld}
       <section class="old" aria-label="Eski halleri">
@@ -158,7 +190,7 @@
         ></button>
       {/each}
       <!-- Dugmeye basinca metin kutusu odagi ve secimi kaybetmesin. -->
-      <button type="button" class="pill" onmousedown={(e) => e.preventDefault()} onclick={makeItems}>{writing ? 'Madde yap' : 'Yazıyı düzenle'}</button>
+      <button type="button" class="pill" onmousedown={(e) => e.preventDefault()} onclick={convert}>{blocks[focused]?.kind === 'item' ? 'Düz yazı yap' : 'Madde yap'}</button>
       {#if note.text.length > MAX_NOTE - 500}<span class="num">{note.text.length} / {MAX_NOTE}</span>{/if}
       <span class="spacer"></span>
       {#if old.length > 0}<button type="button" class="pill" aria-expanded={showOld} onclick={() => (showOld = !showOld)}>Eski halleri</button>{/if}
@@ -250,27 +282,53 @@
   .body {
     flex: 1;
     min-height: 0;
-    padding: 0;
-    resize: none;
-    font-size: 16px;
-    line-height: 1.5;
-  }
-  .read {
     display: flex;
     flex-direction: column;
     gap: 6px;
     overflow-y: auto;
     cursor: text;
+    font-size: 16px;
+    line-height: 1.5;
   }
-  .item {
-    padding: 8px 0;
-    border-top: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
+  .row {
+    flex: none;
+    display: flex;
+    gap: 10px;
+  }
+  /* Sondaki duz yazi kalan yeri kaplar: neresine tiklansa yazilir. */
+  .row:nth-last-child(2):not(.item) {
+    flex: 1 0 auto;
+  }
+  .row .check {
+    margin-top: 0.18em;
+  }
+  textarea {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    resize: none;
+    overflow: hidden;
+    line-height: inherit;
+    field-sizing: content;
+  }
+  .done textarea {
+    opacity: 0.62;
+    text-decoration: line-through;
+  }
+  .more {
+    flex: none;
+    align-self: flex-start;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
     font-size: 15px;
+    font-weight: 550;
+    cursor: pointer;
   }
-  .paper .item:focus-visible {
-    outline: none;
-    border-top: 2px solid var(--ink);
-    padding-top: 7px;
+  .more:hover {
+    text-decoration: underline;
   }
   .old {
     display: flex;

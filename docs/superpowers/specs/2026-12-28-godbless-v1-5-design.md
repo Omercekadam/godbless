@@ -51,7 +51,7 @@ Telefon uygulaması ayrı bir iştir (aşağıda "Sonrası"). v1.5 onun için ge
 - Üç ayrı ayar: görsün, değiştirebilsin, silebilsin. İlk kurulumda üçü de kapalı.
 - "Claude görmesin" işaretli not hiçbir araçta görünmez, sayısı da söylenmez.
 - Not panelde açık ve yazılıyorsa ya da okunduktan sonra değiştiyse yazma reddedilir; Claude yeniden okur. Kullanıcının yazdığı hiçbir zaman ezilmez.
-- Dakikada en fazla 60 değişiklik; mevcut sınırlar geçerli (300 kart, not 5000 karakter).
+- Dakikada en fazla 60 değişiklik; mevcut sınırlar geçerli (300 kart, not 20.000 karakter; 5000 idi, 29.12.2026).
 - Not içeriği Claude'a veri olarak sunulur. İçerik günlüğe yazılmaz; yalnızca araç adı ve sonuç yazılır.
 - Panel kapalıysa araç "panel açık değil" der.
 

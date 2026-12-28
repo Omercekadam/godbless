@@ -2,6 +2,7 @@
 // "Bitti" sutunu 7 gunden eski kartlari arsivler (gorunmez olur); arsiv 90 gun sonra silinir.
 
 import { isDayKey, type DayKey } from '../calendar/days'
+import { parseLine } from './checklist'
 
 export type Column = 'today' | 'next' | 'done'
 export type CardColor = 'plain' | 'accent' | 'warn' | 'ok'
@@ -45,7 +46,7 @@ export const MAX_CARDS = 300
 export const MAX_TRASH = 200
 export const TRASH_DAYS = 30
 export const MAX_TEXT = 280
-export const MAX_NOTE = 5000
+export const MAX_NOTE = 20_000
 export const MAX_TITLE = 80
 export const COLUMNS: Column[] = ['today', 'next', 'done']
 export const COLORS: CardColor[] = ['plain', 'accent', 'warn', 'ok']
@@ -138,7 +139,7 @@ export const notesInOrder = (s: CardsState) =>
 // Baslik yoksa metnin ilk cumlesi (en fazla 60 karakter).
 export function noteTitle(c: Pick<TaskCard, 'title' | 'text'>): string {
   if (c.title) return c.title
-  const first = c.text.trim().split(/(?<=[.!?])\s|\n/)[0]?.trim() ?? ''
+  const first = parseLine(c.text.trim().split('\n')[0]).text.split(/(?<=[.!?])\s/)[0].trim()
   return first.length > 60 ? `${first.slice(0, 59)}…` : first || 'Başlıksız not'
 }
 
