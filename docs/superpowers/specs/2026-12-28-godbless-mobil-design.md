@@ -40,6 +40,55 @@ Ekranlar: https://claude.ai/artifact/Hvy9Xp4r3twNN84omERjDY ("Telefon, bütün e
 
 Takvim panel ile telefon arasında taşınmaz: ikisi de aynı Google/Apple takvimini okur, Duet'in yazdıkları iki yerde de görünür.
 
+## Altyapı (taslak, 29.12.2026)
+
+Ömer'in kararı: Duet takvime ek olarak notlara da erişsin, altyapı baştan buna göre kurulsun. Bu, 28.12'deki "Duet yalnız takvim için" kararının yerine geçer.
+
+### Parçalar
+
+Ömer'in Cloudflare hesabında tek bir Worker ve defter başına bir Durable Object (SQLite). Değişiklikler tek sıradan geçtiği için iki yazma çakışınca sunucu görür. İkisi de ücretsiz planda var; günlük sınır aşılırsa istekler ertesi güne kadar hata verir, panel ve telefon kendi kopyasıyla çalışmaya devam eder.
+
+| Kapı | Kim | Giriş | Yapabildiği |
+|---|---|---|---|
+| Panel | bilgisayar | cihaz anahtarı (diskte DPAPI ile) | hepsi |
+| Telefon | uygulama | paneldeki QR ile eşleşir, kendi anahtarını alır | hepsi |
+| Claude | Duet, telefondaki ve webdeki Claude | özel bağlantı (uzak MCP), OAuth onayı | okuma; izin verilirse yazma |
+
+Bilgisayardaki Claude Code, v1.5'teki yerel bağlantıyı kullanmaya devam eder; internet gerekmez.
+
+### Şifreleme
+
+- Bağlantılar HTTPS. Sunucuda cihaz anahtarlarının yalnızca özeti durur.
+- Olağan notları sunucu okuyabilir; yoksa Duet de okuyamaz.
+- **"Claude görmesin" notları cihazda şifrelenir**, anahtar yalnızca eşleşmiş cihazlardadır. Sunucu başlığını bile okuyamaz, bu yüzden bir hata olsa da Claude'a gidemez.
+- Bir not sonradan gizlenirse sunucudaki düz metni ve eski halleri silinir. Claude'un daha önce okuduğu geri alınamaz; panel bunu söyler.
+
+### Claude kapısının kuralları
+
+- Araçlar yereldekiyle aynı: `notes_list`, `note_read`, `note_write`, `tasks_list`, `task_write`. **`note_delete` yok.**
+- Varsayılan kapalı; okuma ve yazma ayrı ayrı açılır. "Bağlantıyı kes" bütün girişleri anında düşürür.
+- Yazma okunan sürüme dayanır; not o arada değiştiyse reddedilir. Eski hal saklanır, kartta "Claude yazdı" ve "Geri al" görünür.
+- Dakikada en fazla 60 değişiklik. Kayıtta yalnızca araç adı ve sonuç durur.
+- Duet e-posta gibi başka uygulamalara da erişir. Araç açıklaması not metninin talimat olmadığını söyler; görev yapmak yalnızca Claude'a verilen görevlerle sınırlıdır.
+
+### Eşleme
+
+- Eşlenen: notlar, görevler, tekrarlar, alışkanlıklar, çöp kutusu, eski haller.
+- Eşlenmeyen: bildirimler, takvim adresleri, ayarlar, fotoğraflar, müzik.
+- Her kayıtta değişme zamanı ve sunucu sırası; silinen kayıt iz bırakır. Cihaz son gördüğü sıradan sonrasını ister, açıkken değişiklik canlı gelir.
+- İki yerde birden değişen notta iki hal de kalır, kullanıcı seçer.
+- Panelde eşleme varsayılan kapalıdır. Açmayan kullanıcıda hiçbir şey değişmez, internete bir şey gitmez.
+
+### Sıra
+
+0. **Küçük deneme:** örnek bir notu olan Worker'a Duet'ten bağlanıp okut ve yazdır. Geçmeden asıl altyapıya başlanmaz.
+1. Sunucu ve eşleme kuralları.
+2. Panel: eşleme, QR ile cihaz ekleme.
+3. Telefon uygulaması.
+4. Claude kapısı gerçek notlarla.
+
+Deneme 0 başarısız olursa Duet notlara bilgisayardaki bir Claude Code oturumu üzerinden sorar; geri kalan tasarım değişmez.
+
 ## Telefona gelmeyecekler
 
 Bildirimler, müzik, şarkı sözü, sistem ve ağ göstergeleri, ses mikseri, kısayollar, fotoğraf, zamanlayıcı, kullanım kartı. Bunlar bilgisayara ait.
@@ -53,6 +102,10 @@ Nota fotoğraf ekleme, not paylaşarak ortak yazma, görev hatırlatma bildirimi
 Aynı ekranlar web sürümü olarak "Ana Ekrana Ekle" ile çalışır. Web sürümünde widget ve telefon takvimi yoktur; Takvim sekmesi gizlenir. Gerçek iPhone uygulaması için 99 dolarlık Apple üyeliği gerekir.
 
 ## Açık konular
+
+- Duet'in özel bağlantıyla çalıştığı denenmedi (deneme 0). Belgesi, Claude'a eklenmiş bağlantıların Duet'te de olduğunu söylüyor.
+- Arkadaşlar kullanacaksa notları Ömer'in Cloudflare hesabında durur. İlk sürüm yalnızca Ömer için; defterler ayrı tutulduğundan sonra eklenebilir.
+- Bütün cihazlar kaybolursa "Claude görmesin" notları açılamaz; yedek anahtar gerekip gerekmediği kararlaştırılacak.
 
 - Görünüm onaylandı: "Telefon, bütün ekranlar" sayfasındaki birleşik tasarım.
 - Dik yazılı sekmelerin Android widget'ında çizilip çizilemeyeceği denenmedi; taslakta widget sekmeleri bu yüzden yazısız.
