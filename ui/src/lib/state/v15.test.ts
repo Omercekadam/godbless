@@ -11,6 +11,7 @@ import Panel from '../../components/Panel.svelte'
 import SettingsView from '../../components/Settings.svelte'
 import UsageModule from '../../components/UsageModule.svelte'
 import type { AntigravityUsage } from '../bridge/types'
+import { BEFORE_NEWS, NEWS, newsBetween } from '../news/news'
 import { createPersist } from '../settings/persist'
 import { createAppState, type AppState } from './app.svelte'
 
@@ -309,23 +310,27 @@ describe('kullanim karti', () => {
 describe('yenilikler', () => {
   const state = (current: string, next: string | null = null, notes: string | null = null) => ({ status: next ? ('ready' as const) : ('idle' as const), current, next, notes })
 
+  // Numara YENILIKLER.md'den: deneme kurulumlari en yeni bolumu baska numarayla derler.
+  const latest = NEWS[0].version
+
   test('shows once after an update and remembers it', async () => {
     const { host, app } = await started({ seenVersion: '' })
-    host.emit('update.state', state('1.5.0'))
-    expect(app.state.news?.items.map((n) => n.version)).toEqual(['1.5.0'])
+    host.emit('update.state', state(latest))
+    expect(app.state.news?.items).toEqual(newsBetween(BEFORE_NEWS, latest))
+    expect(app.state.news?.items[0].version).toBe(latest)
     const view = render(NewsView, { app })
-    expect(view.getByText('Çöp kutusu ve eski haller')).toBeTruthy()
+    expect(view.getByText(NEWS[0].items[0].title)).toBeTruthy()
     await fireEvent.click(view.getByText('Tamam'))
-    expect(app.state.settings.seenVersion).toBe('1.5.0')
-    host.emit('update.state', state('1.5.0'))
+    expect(app.state.settings.seenVersion).toBe(latest)
+    host.emit('update.state', state(latest))
     expect(app.state.news).toBeNull()
   })
 
   test('a fresh install sees nothing', async () => {
     const { host, app } = await started({ seenVersion: '', firstRunDone: false })
-    host.emit('update.state', state('1.5.0'))
+    host.emit('update.state', state(latest))
     expect(app.state.news).toBeNull()
-    expect(app.state.settings.seenVersion).toBe('1.5.0')
+    expect(app.state.settings.seenVersion).toBe(latest)
   })
 
   test('the coming version is read from the package before installing', async () => {
