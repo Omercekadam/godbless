@@ -1,7 +1,7 @@
 # godbless v1.5: Claude bağlantısı, Antigravity kullanımı, yenilikler ekranı, hava simgeleri (tasarım ve plan)
 
 Tarih: 2026-12-28. Durum: onay bekliyor.
-Görünüm: https://claude.ai/artifact/Hvy9Xp4r3twNN84omERjDY ("Panel 1.5" ve "Telefon, liste denemeleri" sayfaları).
+Görünüm: https://claude.ai/artifact/Hvy9Xp4r3twNN84omERjDY ("Panel 1.5" ve "Telefon, bütün ekranlar" sayfaları).
 
 ## Amaç ve neden
 
@@ -15,9 +15,10 @@ Telefon uygulaması ayrı bir iştir (aşağıda "Sonrası"). v1.5 onun için ge
 |---|---|---|
 | 1 | Claude bağlantısı | Notlar ve pano: gör, düzenle, görev çıkar, iş al |
 | 2 | Geri alma ve çöp kutusu | Her değişikliğin eski hali; silinen not 30 gün durur |
-| 3 | Antigravity kullanımı | Kullanım kartında Claude ya da Antigravity seçilir |
+| 3 | Antigravity kullanımı | Kullanım kartında Claude ya da Antigravity seçilir; L boyda ikisi birlikte |
 | 4 | Yenilikler ekranı | Güncelleme öncesi ve sonrası ne değiştiği |
 | 5 | Hava simgeleri | Sisli günlerdeki beyaz kare hatası |
+| 6 | Maddeli notlar | Not içinde işaretlenen satırlar |
 
 ## Hedef olmayanlar
 
@@ -62,15 +63,16 @@ Telefon uygulaması ayrı bir iştir (aşağıda "Sonrası"). v1.5 onun için ge
 - Claude düzenleyince notta "Claude düzenledi" ve "Geri al" görünür; not açılınca ya da 24 saat sonra kaybolur, eski haller durur.
 - Kullanıcının sildikleri de çöpe gider. 30 gün sonra silinir; çöp kutusu ayarlardan açılır.
 - Kart alanları: `updatedAt`, `deletedAt`, `owner`, `hiddenFromAi`. Eski veriler olduğu gibi açılır.
+- Telefon eşitlemesine hazırlık: günlük takip ve tekrar kayıtlarına da `updatedAt` ve `deletedAt` eklenir.
 
 ## 3. Antigravity kullanımı
 
 28.12.2026'da bu bilgisayarda denendi (Antigravity 2.36.0): yerel servis iki grup için (Gemini; Claude ve GPT) 5 saatlik ve haftalık kalan oranı ve sıfırlanma zamanını veriyor.
 
 - Kaynak: `~/.gemini/antigravity/daemon/hub_<port>.json` (en yeni, işlemi yaşayan) ile `127.0.0.1` üzerindeki `RetrieveUserQuotaSummary`. Google hesabının anahtarı kullanılmaz, internete istek çıkmaz. Yerel anahtar yalnızca bellekte tutulur, günlüğe geçmez.
-- "Claude kullanımı" kartının adı "Kullanım" olur; başlığında Claude / Antigravity seçimi durur (Ömer, 28.12.2026), aynı anda tek kaynak görünür ve seçim hatırlanır. S boyda karta dokununca diğerine geçer ve Antigravity'nin en dolu grubu yazar. Antigravity kurulu değilse seçim görünmez.
+- "Claude kullanımı" kartının adı "Kullanım" olur; başlığında Claude / Antigravity seçimi durur (Ömer, 28.12.2026), S ve M boyda tek kaynak görünür, L boyda "İkisi" seçeneği de vardır ve ilk hâli odur (Ömer, 28.12.2026). Seçim hatırlanır. S boyda karta dokununca diğerine geçer ve Antigravity'nin en dolu grubu yazar. Antigravity kurulu değilse seçim görünmez.
 - Kalan oran, Claude'unki gibi "kullanılan" yüzdeye çevrilir.
-- Yalnızca kart görünürken ve yalnızca seçili kaynak, 5 dakikada bir sorulur. Antigravity kapalıysa son değer yaşıyla birlikte durur.
+- Yalnızca kart görünürken ve yalnızca seçili kaynaklar, 5 dakikada bir sorulur. Antigravity kapalıysa son değer yaşıyla birlikte durur.
 - Belgelenmemiş bir yoldur: Antigravity güncellenince bozulabilir. O zaman yalnızca o satırlar "alınamıyor" der.
 
 ## 4. Yenilikler ekranı
@@ -85,10 +87,18 @@ Telefon uygulaması ayrı bir iştir (aşağıda "Sonrası"). v1.5 onun için ge
 
 Sebep: Windows "sis" emojisini (🌫️) dolu beyaz bir kare gibi çiziyor. Yedi durumun hepsi panelin kendi çizdiği simgelerle değişir (açık, parçalı, kapalı, sisli, yağmurlu, karlı, fırtınalı); renkler açık ve koyu temada okunur.
 
+## 6. Maddeli notlar
+
+Paneldeki not bugün düz yazı; telefon taslağındaki işaretlenen maddeler ve "nottan görev çıkar" buna dayanıyor.
+
+- Metin olarak saklanır: `- [ ] Sticker`, `- [x] Kablo`. Böylece eski notlar, Claude ve telefon aynı biçimi okur; ayrı bir veri türü gerekmez.
+- Not duvarında ve açık notta kutu olarak çizilir, tıklayınca işaretlenir. Yazarken metin kutusunda satır biçimi görünür; araç düğmesi seçili satırları maddeye çevirir.
+- Not duvarında "1/5" ilerlemesi yazar.
+
 ## Yapım sırası
 
 1. Hava simgeleri (küçük, bağımsız).
-2. Kart alanları, eski haller, çöp kutusu: kurallar ve testler, sonra not defteri ve ayarlar ekranı.
+2. Kart alanları, maddeli notlar, eski haller, çöp kutusu: kurallar ve testler, sonra not defteri ve ayarlar ekranı.
 3. Claude bağlantısı: boru ve protokol, yardımcı program, altı araç, ayarlar, panodaki etiketler.
 4. Antigravity okuyucu ve kaynak seçimli kullanım kartı.
 5. `YENILIKLER.md`, yenilikler ekranı, `release.ps1` denetimi.
@@ -110,9 +120,9 @@ Sebep: Windows "sis" emojisini (🌫️) dolu beyaz bir kare gibi çiziyor. Yedi
 - Claude masaüstünden başlatılan programlar ayrı bir AppData görüyor. Boru bundan etkilenmiyor (bugünkü "cevap bekliyor" haberi aynı yoldan geliyor); yine de kurulumlu panelde denenecek.
 - Güncelleme paketindeki notların kurulumdan önce okunması ve GitHub sayfasına düşmesi henüz denenmedi (5. adımda doğrulanır).
 
-## Sonrası: telefon uygulaması (v1.5'ten sonra, ayrı belge)
+## Sonrası: telefon uygulaması (v1.5'ten sonra, `2026-12-28-godbless-mobil-design.md`)
 
-- Notlar önde: açılış ekranı notlar, görevler ve takvim ikinci planda. Ömer "Sayfa: tüm notlar" listesini beğendi (28.12.2026); ondan çıkan dört yön çizildi, biri seçilecek: **Açılan liste**, **Renk bantları**, **Büyük yazı**, **Defter**.
+- Tasarımı: `2026-12-28-godbless-mobil-design.md`. Ömer'in beğendiği iki taslak ("Açılan liste" ve "Defter") birleşti; bütün ekranlar çizildi.
 - Widget'lar: sabit not (maddeler işaretlenir), hızlı not, sesle not, sıradaki etkinlik.
 - Panel ile eşitleme: Cloudflare ücretsiz katman, notlar uçtan uca şifreli, eşleştirme paneldeki kare kodla.
 - Expo: Android gerçek uygulama; iPhone için web sürümü, 99 dolarlık Apple üyeliğiyle gerçek uygulama.
