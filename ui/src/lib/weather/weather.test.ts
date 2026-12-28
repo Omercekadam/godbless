@@ -1,5 +1,5 @@
 import { describe as group, expect, test } from 'vitest'
-import { compass, describe, summarize } from './weather'
+import { compass, dayNumber, describe, summarize } from './weather'
 
 // 2026-12-06 pazar.
 const f = {
@@ -26,7 +26,7 @@ group('weather', () => {
   test('five days start tomorrow', () => {
     const { days } = summarize(f, 'x', '2026-12-06T21:15')
     expect(days.map((d) => d.name)).toEqual(['Pzt', 'Sal', 'Çar', 'Per', 'Cum'])
-    expect(days[0]).toEqual({ name: 'Pzt', icon: 'rain', label: 'Yağmurlu', hi: 12, lo: 4, rain: 80, wind: 31 })
+    expect(days[0]).toEqual({ date: '2026-12-07', name: 'Pzt', icon: 'rain', label: 'Yağmurlu', hi: 12, lo: 4, rain: 80, wind: 31 })
     expect(days[4].lo).toBe(-1)
   })
   test('after midnight the stale first day is skipped', () => {
@@ -44,8 +44,15 @@ group('weather', () => {
     )
     expect(w).toMatchObject({ temp: 8, wind: null, humidity: null })
     expect(w.days.map((d) => d.name)).toEqual(['Pzt', 'Çar', 'Per', 'Cum'])
-    expect(w.days[0]).toEqual({ name: 'Pzt', icon: null, label: '', hi: 12, lo: 4, rain: null, wind: null })
+    expect(w.days[0]).toEqual({ date: '2026-12-07', name: 'Pzt', icon: null, label: '', hi: 12, lo: 4, rain: null, wind: null })
     expect(summarize({ ...f, daily: { temperature_2m_max: [11], temperature_2m_min: [3] } }, 'x', '2026-12-06T21:15').days).toEqual([])
+  })
+  test('a clicked day is counted from today over there, even with data from before midnight', () => {
+    const late = new Date('2026-12-06T20:50:00Z')
+    expect(dayNumber('2026-12-07', 'Europe/Istanbul', late)).toBe(2)
+    expect(dayNumber('2026-12-07', 'Europe/Istanbul', new Date('2026-12-06T21:10:00Z'))).toBe(1)
+    expect(dayNumber('2026-12-07', 'Australia/Sydney', late)).toBe(1)
+    expect(dayNumber('2026-12-06', 'Australia/Sydney', late)).toBe(1)
   })
   test('compass names eight directions', () => {
     expect([0, 23, 90, 180, 270, 337, 350].map(compass)).toEqual(['kuzey', 'kuzeydoğu', 'doğu', 'güney', 'batı', 'kuzeybatı', 'kuzey'])

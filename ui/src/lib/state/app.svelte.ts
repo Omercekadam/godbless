@@ -1136,6 +1136,7 @@ export function createAppState(
   }
 
   const keyboard = (want: boolean) => bridge.send('shell.keyboard', { want })
+  const openWeatherDay = (lat: number, lon: number, day: number) => bridge.send('weather.openDay', { lat, lon, day })
   const identify = () => bridge.send('shell.identify', {})
   const startDrag = () => bridge.send('shell.dragStart', {})
   const openNotificationSettings = () => bridge.send('system.openNotificationSettings', {})
@@ -1243,6 +1244,7 @@ export function createAppState(
     finishFirstRun,
     keyboard,
     identify,
+    openWeatherDay,
     startDrag,
     openNotificationSettings,
     updateProfile,

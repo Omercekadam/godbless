@@ -27,7 +27,7 @@ WhatsApp, Discord ve diğer uygulamaların Windows bildirimlerini bir akış ola
 | 🎵 **Medya ve şarkı sözleri** | Çalan parça ve kontroller. Sözler şarkıyla senkron akar ([LRCLIB](https://lrclib.net)). |
 | ✨ **Söz kartında ışık** | Kartın çevresinde albüm kapağı renklerinde, müziğin gerçek vuruşuyla atan bir hale. Sakin bölümde kısık, nakaratta parlak. |
 | 🎚️ **Ses spektrumu** | Çalan müziğin frekansları, albüm kapağı renklerinde ince çubuklar olarak akar. Oyun modunda durur. |
-| 🌤️ **Saat ve hava durumu** | Saat, tarih; sıcaklık, hissedilen, sıradaki yağmur ve 5 günlük tahmin. Tıklayınca rüzgâr, nem ve günlerin yağış ihtimali ([Open-Meteo](https://open-meteo.com), anahtarsız). |
+| 🌤️ **Saat ve hava durumu** | Saat, tarih; sıcaklık, hissedilen, sıradaki yağmur ve 5 günlük tahmin. Tıklayınca rüzgâr, nem ve günlerin yağış ihtimali; bir güne tıklayınca saat saat tahmini tarayıcıda ([Open-Meteo](https://open-meteo.com), anahtarsız). |
 | 🖥️ **Sistem ve ağ** | CPU, GPU (NVIDIA: yük, sıcaklık, VRAM), RAM; modem ve internet ping'i, indirme/yükleme. Eşik aşılınca uyarı. |
 | 🤖 **Claude Code** | Cevap ya da izin bekleyen oturumlar en üstte. İstersen Claude notlarını ve görev panonu okur, düzenler, sana verdiğin işi alır. |
 | 📊 **Kullanım limitleri** | Claude ve Antigravity'nin 5 saatlik ve haftalık doluluğu; büyük boyda yan yana. |
@@ -172,7 +172,7 @@ Claude Code'a giriş yaptıysan modül 5 saatlik ve haftalık limit yüzdesini k
 - **Mesaj içerikleri hiçbir zaman diske veya günlüğe yazılmaz.** Ertelemeler yalnızca sohbet adını saklar.
 - **Söz kartı ışığı ve ses spektrumu** yalnızca çalan müzik uygulamasının sesini bellekte işler; ses kaydedilmez, gönderilmez.
 - **Fotoğraf kartı** seçtiğin görselin küçültülmüş kopyasını saklar; asıl dosyaya dokunmaz, yerini kaydetmez, hiçbir yere göndermez.
-- **Dışarıya giden istekler:** şarkı sözleri için parça adı/sanatçı/albüm/süre ([lrclib.net](https://lrclib.net)), hava durumu için şehir adı ve koordinat ([open-meteo.com](https://open-meteo.com)), ping için modem ve `1.1.1.1`. Takvim bağlarsan yalnızca o adres (google.com, icloud.com ya da Outlook) okunur; adres diske Windows hesabınla şifrelenerek yazılır, etkinlikler diske yazılmaz. Claude kullanım limiti için Anthropic, güncelleme için bu deponun sürümleri (github.com; kişisel bilgi gönderilmez). Arayüzün güvenlik politikası (CSP) başka hiçbir adrese bağlantıya izin vermez.
+- **Dışarıya giden istekler:** şarkı sözleri için parça adı/sanatçı/albüm/süre ([lrclib.net](https://lrclib.net)), hava durumu için şehir adı ve koordinat ([open-meteo.com](https://open-meteo.com); bir güne tıklarsan tarayıcında [meteoblue.com](https://www.meteoblue.com) sayfası açılır), ping için modem ve `1.1.1.1`. Takvim bağlarsan yalnızca o adres (google.com, icloud.com ya da Outlook) okunur; adres diske Windows hesabınla şifrelenerek yazılır, etkinlikler diske yazılmaz. Claude kullanım limiti için Anthropic, güncelleme için bu deponun sürümleri (github.com; kişisel bilgi gönderilmez). Arayüzün güvenlik politikası (CSP) başka hiçbir adrese bağlantıya izin vermez.
 - **Claude Code:** `~/.claude/.credentials.json` içinden yalnızca erişim anahtarı okunur, hiçbir yere yazılmaz ve günlüğe geçmez.
 - **Claude ve notların:** Ayarlar > Claude kapalıyken bağlantı hiç kurulmaz. Açıkken yalnızca aynı Windows kullanıcısının programları, yalnızca notlara ve görevlere ulaşır. Günlüğe yalnızca "not değişti" türünden satır düşer, içerik yazılmaz.
 

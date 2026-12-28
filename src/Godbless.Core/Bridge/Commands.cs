@@ -340,3 +340,9 @@ public sealed record CalendarOpenSiteCommand(string Source) : ICommand
 {
     public bool IsValid() => Source is "google" or "apple";
 }
+
+// Hava kartinda tiklanan gunun sayfasini tarayicida acar (Day: 1 = bugun).
+public sealed record WeatherOpenDayCommand(double Lat, double Lon, int Day) : ICommand
+{
+    public bool IsValid() => Weather.WeatherPage.IsValid(Lat, Lon, Day);
+}

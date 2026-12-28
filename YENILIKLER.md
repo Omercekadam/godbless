@@ -11,6 +11,7 @@ Bu dosya panelde "Yenilikler" ekranında ve GitHub sürüm sayfasında görünü
 - **Antigravity kullanımı:** Kullanım kartında Claude ya da Antigravity'yi seç; büyük boyda ikisi yan yana durur.
 - **Yenilikler ekranı:** Güncellemeden önce ne geleceğini, sonra ne değiştiğini buradan okursun.
 - **Hava simgeleri:** Sisli günlerde görünen beyaz kare düzeldi, bütün simgeler yenilendi.
+- **Günün hava ayrıntısı:** 5 günlük tahminde bir güne tıklayınca o günün saat saat tahmini tarayıcıda açılır.
 
 ## 1.4.7 (22 Aralık 2026)
 

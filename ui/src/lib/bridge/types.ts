@@ -205,6 +205,7 @@ export type CommandMap = {
   'calendar.color': { id: string }
   'calendar.refresh': Record<string, never>
   'calendar.openSite': { source: 'google' | 'apple' }
+  'weather.openDay': { lat: number; lon: number; day: number }
   'ai.listen': { on: boolean }
   'ai.register': { on: boolean }
   'ai.reply': { id: number; ok: boolean; text: string }

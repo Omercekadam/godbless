@@ -18,7 +18,10 @@ export type Weather = {
   days: WeatherDay[]
 }
 
-export type WeatherDay = { name: string; icon: Sky | null; label: string; hi: number; lo: number; rain: number | null; wind: number | null }
+// Yerin koordinati ve saat dilimi: gunun ayrintili sayfasini acmak icin.
+export type Place = { lat: number; lon: number; tz: string }
+
+export type WeatherDay = { date: string; name: string; icon: Sky | null; label: string; hi: number; lo: number; rain: number | null; wind: number | null }
 
 export function describe(code: number): { icon: Sky; label: string } {
   if (code === 0) return { icon: 'clear', label: 'Açık' }
@@ -69,6 +72,7 @@ function nextDays(d: Forecast['daily'], today: string): WeatherDay[] {
       const code = d.weather_code?.[i]
       return [
         {
+          date,
           name: shortDay.format(new Date(`${date}T00:00:00Z`)),
           ...(typeof code === 'number' ? describe(code) : { icon: null, label: '' }),
           hi,
@@ -111,9 +115,16 @@ export function summarize(f: Forecast, place: string, nowLocal: string): Weather
   }
 }
 
-const cache = new Map<string, { lat: number; lon: number; name: string; tz: string }>()
+const cache = new Map<string, Place & { name: string }>()
 
-export async function fetchWeather(city: string, now = new Date()): Promise<Weather | null> {
+const localDate = (tz: string, now: Date) =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+
+// Gunun oradaki tarihe gore sirasi: 1 bugun, 2 yarin (veri gece yarisindan once alinmis olabilir).
+export const dayNumber = (date: string, tz: string, now = new Date()) =>
+  Math.min(14, Math.max(1, Math.round((Date.parse(date) - Date.parse(localDate(tz, now))) / 86_400_000) + 1))
+
+export async function fetchWeather(city: string, now = new Date()): Promise<(Weather & { at: Place }) | null> {
   let geo = cache.get(city)
   if (!geo) {
     const g = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=tr`)
@@ -127,5 +138,5 @@ export async function fetchWeather(city: string, now = new Date()): Promise<Weat
   const local = new Intl.DateTimeFormat('sv-SE', { timeZone: geo.tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
     .format(now)
     .replace(' ', 'T')
-  return summarize(f, geo.name, local)
+  return { ...summarize(f, geo.name, local), at: { lat: geo.lat, lon: geo.lon, tz: geo.tz } }
 }

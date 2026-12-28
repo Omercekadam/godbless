@@ -260,6 +260,10 @@ internal sealed class AppHost : ApplicationContext
         Router.Register<CalendarIdCommand>("calendar.color", c => Done(() => _calendar.NextColor(c.Id)));
         Router.Register<CalendarRefreshCommand>("calendar.refresh", _ => Done(_calendar.Refresh));
         Router.Register<CalendarOpenSiteCommand>("calendar.openSite", c => Done(() => _calendar.OpenSite(c.Source)));
+        Router.Register<WeatherOpenDayCommand>("weather.openDay", c => Done(() =>
+        {
+            if (!Browser.Open(Core.Weather.WeatherPage.Url(c.Lat, c.Lon, c.Day))) Log.Warn("Hava sayfasi tarayicida acilamadi");
+        }));
         _shortcuts = new ShortcutService(Path.Combine(root, "data"), Events, Log, _audio, Shell, _icons);
         UiReady += _shortcuts.SendList;
         Router.Register<ShortcutIdCommand>("shortcuts.run", c => Done(() => _shortcuts.Run(c.Id)));

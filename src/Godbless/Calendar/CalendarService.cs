@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using Godbless.Core.Bridge;
@@ -169,14 +168,7 @@ internal sealed class CalendarService : IDisposable
     public void OpenSite(string source)
     {
         var page = source == "google" ? "https://calendar.google.com/calendar/u/0/r/settings" : "https://www.icloud.com/calendar/";
-        try
-        {
-            Process.Start(new ProcessStartInfo(page) { UseShellExecute = true })?.Dispose();
-        }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
-        {
-            _log.Warn("Takvim sayfasi tarayicida acilamadi");
-        }
+        if (!Browser.Open(page)) _log.Warn("Takvim sayfasi tarayicida acilamadi");
     }
 
     public void Dispose()

@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
-  import { fetchWeather, type Weather } from '../lib/weather/weather'
+  import { dayNumber, fetchWeather } from '../lib/weather/weather'
   import WeatherIcon from './WeatherIcon.svelte'
 
   // Saat (spec 7): dakikada bir guncellenir (durumun "now" degeri dakika sinirina hizali); saniye yok.
@@ -16,13 +16,19 @@
 
   // Hava durumu: sehir ayarliysa 30 dk'da bir Open-Meteo'dan (hata olursa son deger kalir).
   const city = $derived(app.state.settings.weatherCity)
-  let weather = $state<Weather | null>(null)
+  let weather = $state<Awaited<ReturnType<typeof fetchWeather>>>(null)
   // Ayrintilar (ruzgar, nem, gunlerin yagis ve ruzgari; seritte gunlerin kendisi) tiklayinca acilir, kaydedilmez.
   let opened = $state(false)
   const large = $derived(layout === 'full' && size === 'l')
   // L'de ayrintilar hep acik.
   const open = $derived(opened || large)
   const STRONG_WIND = 40
+  // Gunun saat saat tahmini tarayicida acilir; tarih verilmezse bugun.
+  const openDay = (date?: string) => {
+    if (!weather) return
+    const { lat, lon, tz } = weather.at
+    app.openWeatherDay(lat, lon, date ? dayNumber(date, tz) : 1)
+  }
   $effect(() => {
     const c = city
     weather = null
@@ -62,23 +68,26 @@
     {/if}
   </div>
   {#if weather}
-    {#if (weather.wind && (open || weather.wind.kmh >= STRONG_WIND)) || (open && weather.humidity !== null)}
+    {#if open || (weather.wind && weather.wind.kmh >= STRONG_WIND)}
       <p class="extra" class:strong={!!weather.wind && weather.wind.kmh >= STRONG_WIND}>
         {#if weather.wind}<span>Rüzgâr {weather.wind.kmh} km/sa {weather.wind.dir}</span>{/if}
         {#if open && weather.humidity !== null}<span>Nem %{weather.humidity}</span>{/if}
+        {#if open}<button type="button" class="today" title="Tarayıcıda aç" onclick={() => openDay()}>Bugün saat saat</button>{/if}
       </p>
     {/if}
     {#if weather.days.length > 0 && (open || (layout === 'full' && size !== 's'))}
       <ul class="days">
         {#each weather.days as d (d.name)}
-          <li title={d.label}>
-            <span class="sub">{d.name}</span>
-            <span class="icon">{#if d.icon}<WeatherIcon kind={d.icon} />{/if}</span>
-            <span class="num">{d.hi}° <span class="sub">{d.lo}°</span></span>
-            {#if open}
-              {#if d.rain !== null}<span class="rain" title="Yağış ihtimali">%{d.rain}</span>{/if}
-              {#if d.wind !== null}<span class="sub" title="En yüksek rüzgâr">{d.wind} km/sa</span>{/if}
-            {/if}
+          <li>
+            <button type="button" class="day" title="{d.label ? `${d.label} · ` : ''}Saat saat tahmini tarayıcıda aç" aria-label="{d.name}: {d.label} {d.hi}° / {d.lo}°, saat saat tahmini aç" onclick={() => openDay(d.date)}>
+              <span class="sub">{d.name}</span>
+              <span class="icon">{#if d.icon}<WeatherIcon kind={d.icon} />{/if}</span>
+              <span class="num">{d.hi}° <span class="sub">{d.lo}°</span></span>
+              {#if open}
+                {#if d.rain !== null}<span class="rain" title="Yağış ihtimali">%{d.rain}</span>{/if}
+                {#if d.wind !== null}<span class="sub" title="En yüksek rüzgâr">{d.wind} km/sa</span>{/if}
+              {/if}
+            </button>
           </li>
         {/each}
       </ul>
@@ -144,7 +153,29 @@
     list-style: none;
   }
   .days li {
+    min-width: 0;
+  }
+  .today {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-decoration: underline;
+    text-shadow: inherit;
+    cursor: pointer;
+  }
+  .day {
     display: flex;
+    width: 100%;
+    padding: 2px 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    text-shadow: inherit;
+    cursor: pointer;
     flex-direction: column;
     align-items: center;
     gap: 2px;
@@ -190,7 +221,10 @@
   .large .icon {
     font-size: 28px;
   }
-  .large .days li {
+  .day:hover {
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+  .large .day {
     font-size: 15px;
   }
 </style>
