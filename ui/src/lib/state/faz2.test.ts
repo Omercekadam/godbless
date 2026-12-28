@@ -26,7 +26,7 @@ describe('faz 2 state', () => {
   test('asks the core only for monitors of visible modules', async () => {
     const { host, app } = await started()
 
-    expect(host.sent('monitor.set').at(-1)?.data).toEqual({ system: true, top: false, network: true, privacy: true, claude: true, claudeUsage: true })
+    expect(host.sent('monitor.set').at(-1)?.data).toEqual({ system: true, top: false, network: true, privacy: true, claude: true, claudeUsage: true, antigravity: false })
 
     app.toggleModule('network')
     expect(host.sent('monitor.set').at(-1)?.data).toMatchObject({ network: false })

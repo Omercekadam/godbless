@@ -16,7 +16,7 @@ export const MODULE_NAMES: Record<ModuleId, string> = {
   timer: 'Zamanlayıcı',
   cards: 'Görevler',
   notes: 'Notlar',
-  claude: 'Claude kullanımı',
+  claude: 'Kullanım',
   audio: 'Ses',
   shortcuts: 'Kısayollar',
   habits: 'Günlük takip',

@@ -2,6 +2,7 @@
   import type { ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
   import { fetchWeather, type Weather } from '../lib/weather/weather'
+  import WeatherIcon from './WeatherIcon.svelte'
 
   // Saat (spec 7): dakikada bir guncellenir (durumun "now" degeri dakika sinirina hizali); saniye yok.
   let { app, size, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
@@ -52,7 +53,7 @@
         aria-expanded={open}
         onclick={() => (opened = !opened)}
       >
-        <span class="now num"><span aria-hidden="true">{weather.icon}</span> {weather.temp}°</span>
+        <span class="now num"><WeatherIcon kind={weather.icon} /> {weather.temp}°</span>
         {#if showDate}
           <span class="sub">Hissedilen {weather.feels}° · {weather.hi}° / {weather.lo}°</span>
           {#if weather.rain}<span class="rain">Yağmur {weather.rain.hour}'te %{weather.rain.prob}</span>{/if}
@@ -72,7 +73,7 @@
         {#each weather.days as d (d.name)}
           <li title={d.label}>
             <span class="sub">{d.name}</span>
-            <span class="icon" aria-hidden="true">{d.icon}</span>
+            <span class="icon">{#if d.icon}<WeatherIcon kind={d.icon} />{/if}</span>
             <span class="num">{d.hi}° <span class="sub">{d.lo}°</span></span>
             {#if open}
               {#if d.rain !== null}<span class="rain" title="Yağış ihtimali">%{d.rain}</span>{/if}

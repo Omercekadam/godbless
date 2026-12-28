@@ -1,3 +1,4 @@
+import { cleanDeleted, cleanTime, type Deleted } from '../state/marks'
 import { addDays, isDayKey, weekdayIndex, type DayKey } from '../calendar/days'
 
 // Gunluk takip: "zinciri kirma". Her aliskanlik yapildigi gunleri tutar; seri ve grafik bunlardan hesaplanir.
@@ -5,8 +6,8 @@ import { addDays, isDayKey, weekdayIndex, type DayKey } from '../calendar/days'
 export const HABIT_COLORS = ['accent', 'ok', 'warn', 'important'] as const
 export type HabitColor = (typeof HABIT_COLORS)[number]
 
-export type Habit = { id: string; name: string; color: HabitColor; createdAt: number; days: DayKey[] }
-export type HabitsState = { version: 1; items: Habit[] }
+export type Habit = { id: string; name: string; color: HabitColor; createdAt: number; days: DayKey[]; updatedAt?: number }
+export type HabitsState = { version: 1; items: Habit[]; deleted?: Deleted }
 
 export const EMPTY_HABITS: HabitsState = { version: 1, items: [] }
 export const MAX_HABITS = 12
@@ -105,8 +106,9 @@ export function sanitizeHabits(value: unknown): HabitsState {
       color: HABIT_COLORS.includes(raw.color as HabitColor) ? (raw.color as HabitColor) : 'accent',
       createdAt: typeof raw.createdAt === 'number' && Number.isFinite(raw.createdAt) ? raw.createdAt : 0,
       days: Array.isArray(raw.days) ? [...new Set(raw.days.filter(isDayKey))].sort().slice(-MAX_DAYS) : [],
+      ...cleanTime(raw.updatedAt),
     })
     if (items.length >= MAX_HABITS) break
   }
-  return { version: 1, items }
+  return { version: 1, items, ...cleanDeleted(value.deleted) }
 }

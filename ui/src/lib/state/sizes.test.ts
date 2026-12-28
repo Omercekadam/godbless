@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { fakeHost, flush } from '../../test/fakeHost'
 import AudioModule from '../../components/AudioModule.svelte'
 import CalendarModule from '../../components/CalendarModule.svelte'
-import ClaudeUsageModule from '../../components/ClaudeUsageModule.svelte'
+import UsageModule from '../../components/UsageModule.svelte'
 import HabitsModule from '../../components/HabitsModule.svelte'
 import MediaModule from '../../components/MediaModule.svelte'
 import NetworkModule from '../../components/NetworkModule.svelte'
@@ -50,7 +50,7 @@ test('system_network_claude_media_and_audio_are_one_line_when_small', async () =
   const details: [Component<Props>, string][] = [
     [SystemModule, '.spark'],
     [NetworkModule, 'dl'],
-    [ClaudeUsageModule, '[role=meter]'],
+    [UsageModule, '[role=meter]'],
     [MediaModule, '.bar'],
   ]
   for (const [Module, detail] of details) {

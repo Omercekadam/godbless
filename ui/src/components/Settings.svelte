@@ -2,7 +2,7 @@
   import { untrack } from 'svelte'
   import { keyboardFocus } from '../lib/actions/keyboard'
   import { isValidHotkey } from '../lib/settings/hotkey'
-  import type { UpdateState } from '../lib/bridge/types'
+  import type { AiStatus, UpdateState } from '../lib/bridge/types'
   import type { Settings } from '../lib/settings/settings'
   import type { AppState } from '../lib/state/app.svelte'
   import { SKELETONS } from '../lib/theme/skeletons'
@@ -12,6 +12,7 @@
   import ProfileEditor from './ProfileEditor.svelte'
   import ShortcutsEditor from './ShortcutsEditor.svelte'
   import ThemeEditor from './ThemeEditor.svelte'
+  import TrashList from './TrashList.svelte'
 
   // Ayarlar (spec 5–8): profiller, tema, bildirimler, oyun istisnalari, kisayollar, Windows ile baslama, kurulum.
   let { app }: { app: AppState } = $props()
@@ -40,6 +41,14 @@
     ready: 'Kurulmaya hazır',
     failed: 'Denetlenemedi',
     unsupported: '',
+  }
+
+  const AI_TEXT: Record<AiStatus, string> = {
+    off: '',
+    busy: "Claude Code'a tanıtılıyor…",
+    on: 'Hazır. Şu an açık olan Claude oturumları yeniden başlatılınca görür.',
+    noCli: "Bu bilgisayarda Claude Code bulunamadı. Kurduktan sonra bu ayarı kapatıp aç.",
+    failed: "Claude Code'a tanıtılamadı. Kapatıp yeniden aç.",
   }
 
   const s = $derived(app.state.settings)
@@ -218,6 +227,29 @@
   </section>
 
   <section>
+    <h3>Claude</h3>
+    <label class="check">
+      <input type="checkbox" checked={s.aiRead} onchange={(e) => app.setAi({ aiRead: e.currentTarget.checked })} />
+      <span>Notlarımı ve görevlerimi görsün <small class="muted">bu bilgisayardaki Claude Code oturumları</small></span>
+    </label>
+    <label class="check" class:off={!s.aiRead}>
+      <input type="checkbox" disabled={!s.aiRead} checked={s.aiWrite} onchange={(e) => app.setAi({ aiWrite: e.currentTarget.checked })} />
+      <span>Değiştirebilsin <small class="muted">her değişikliği geri alabilirsin</small></span>
+    </label>
+    <label class="check" class:off={!s.aiRead}>
+      <input type="checkbox" disabled={!s.aiRead} checked={s.aiDelete} onchange={(e) => app.setAi({ aiDelete: e.currentTarget.checked })} />
+      <span>Not silebilsin <small class="muted">silinen not 30 gün çöp kutusunda durur</small></span>
+    </label>
+    {#if s.aiRead && AI_TEXT[app.state.aiStatus]}<p class="muted">{AI_TEXT[app.state.aiStatus]}</p>{/if}
+    <p class="muted">Claude'un okuduğu not, o sohbetin parçası olarak Anthropic'e gider. Göndermek istemediğin notu açıp "Claude görmesin"i seç.</p>
+  </section>
+
+  <section>
+    <h3>Notlar</h3>
+    <TrashList {app} />
+  </section>
+
+  <section>
     <h3>Kısayol paneli</h3>
     <ShortcutsEditor {app} />
   </section>
@@ -263,6 +295,7 @@
       <p class="row">
         {#if app.state.update.status === 'ready'}
           <button type="button" class="link" onclick={app.applyUpdate}>{app.state.update.next} sürümünü kur</button>
+          {#if app.state.update.notes}<button type="button" class="link" onclick={app.news.next}>Neler geliyor?</button>{/if}
         {:else}
           <button type="button" class="link" onclick={app.checkUpdate}>Şimdi denetle</button>
         {/if}
@@ -272,6 +305,7 @@
         <span>Otomatik güncelle</span>
       </label>
     {/if}
+    <p class="row"><button type="button" class="link" onclick={app.news.all}>Yenilikler</button></p>
   </section>
 </div>
 
@@ -349,6 +383,13 @@
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+  .off {
+    opacity: 0.55;
+  }
+  small.muted {
+    margin-left: 6px;
+    font-size: 11px;
   }
   .link {
     padding: 0;

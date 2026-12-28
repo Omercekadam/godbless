@@ -21,9 +21,13 @@ function cspPlugin(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [svelte(), svelteTesting(), tailwindcss(), cspPlugin()],
+  // YENILIKLER.md depo kokunden okunur.
+  server: { fs: { allow: ['..'] } },
   build: { outDir: 'dist' },
   test: {
     environment: 'jsdom',
+    // jsdom dosya basina yeniden kurulmaz (35 sn yerine 9 sn); dosyalar yine birbirinden ayridir.
+    pool: 'vmThreads',
     include: ['src/**/*.test.ts'],
     setupFiles: ['src/test/setup.ts'],
   },

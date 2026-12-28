@@ -19,14 +19,14 @@ group('weather', () => {
   test('summary rounds and finds the next likely rain from the current hour', () => {
     const w = summarize(f, 'İstanbul', '2026-12-06T21:15')
     expect(w).toMatchObject({
-      place: 'İstanbul', temp: 8, feels: 5, hi: 11, lo: 4, icon: '☁️', label: 'Kapalı', rain: { hour: '23:00', prob: 70 },
+      place: 'İstanbul', temp: 8, feels: 5, hi: 11, lo: 4, icon: 'cloud', label: 'Kapalı', rain: { hour: '23:00', prob: 70 },
       wind: { kmh: 23, dir: 'kuzeydoğu' }, humidity: 71,
     })
   })
   test('five days start tomorrow', () => {
     const { days } = summarize(f, 'x', '2026-12-06T21:15')
     expect(days.map((d) => d.name)).toEqual(['Pzt', 'Sal', 'Çar', 'Per', 'Cum'])
-    expect(days[0]).toEqual({ name: 'Pzt', icon: '🌧️', label: 'Yağmurlu', hi: 12, lo: 4, rain: 80, wind: 31 })
+    expect(days[0]).toEqual({ name: 'Pzt', icon: 'rain', label: 'Yağmurlu', hi: 12, lo: 4, rain: 80, wind: 31 })
     expect(days[4].lo).toBe(-1)
   })
   test('after midnight the stale first day is skipped', () => {
@@ -44,7 +44,7 @@ group('weather', () => {
     )
     expect(w).toMatchObject({ temp: 8, wind: null, humidity: null })
     expect(w.days.map((d) => d.name)).toEqual(['Pzt', 'Çar', 'Per', 'Cum'])
-    expect(w.days[0]).toEqual({ name: 'Pzt', icon: '', label: '', hi: 12, lo: 4, rain: null, wind: null })
+    expect(w.days[0]).toEqual({ name: 'Pzt', icon: null, label: '', hi: 12, lo: 4, rain: null, wind: null })
     expect(summarize({ ...f, daily: { temperature_2m_max: [11], temperature_2m_min: [3] } }, 'x', '2026-12-06T21:15').days).toEqual([])
   })
   test('compass names eight directions', () => {
@@ -54,7 +54,8 @@ group('weather', () => {
     expect(summarize({ ...f, hourly: { ...f.hourly, precipitation_probability: [0, 10, 49, null] } }, 'x', '2026-12-06T20:00').rain).toBeNull()
   })
   test('codes map to icons', () => {
-    expect(describe(0).icon).toBe('☀️')
+    expect(describe(0).icon).toBe('clear')
+    expect([1, 45, 48, 73, 81, 86].map((c) => describe(c).icon)).toEqual(['partly', 'fog', 'fog', 'snow', 'rain', 'snow'])
     expect(describe(61).label).toBe('Yağmurlu')
     expect(describe(95).label).toBe('Fırtınalı')
   })

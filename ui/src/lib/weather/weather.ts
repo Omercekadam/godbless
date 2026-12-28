@@ -1,12 +1,15 @@
 // Saat kartinda hava durumu: Open-Meteo (anahtarsiz). Yalnizca sehir adi ve koordinat gider; sonuc bellekte.
 
+// Simge adi (components/WeatherIcon.svelte).
+export type Sky = 'clear' | 'partly' | 'cloud' | 'fog' | 'rain' | 'snow' | 'storm'
+
 export type Weather = {
   place: string
   temp: number
   feels: number
   hi: number
   lo: number
-  icon: string
+  icon: Sky
   label: string
   rain: { hour: string; prob: number } | null
   wind: { kmh: number; dir: string } | null
@@ -15,16 +18,16 @@ export type Weather = {
   days: WeatherDay[]
 }
 
-export type WeatherDay = { name: string; icon: string; label: string; hi: number; lo: number; rain: number | null; wind: number | null }
+export type WeatherDay = { name: string; icon: Sky | null; label: string; hi: number; lo: number; rain: number | null; wind: number | null }
 
-export function describe(code: number): { icon: string; label: string } {
-  if (code === 0) return { icon: '☀️', label: 'Açık' }
-  if (code <= 2) return { icon: '⛅', label: 'Parçalı bulutlu' }
-  if (code === 3) return { icon: '☁️', label: 'Kapalı' }
-  if (code <= 48) return { icon: '🌫️', label: 'Sisli' }
-  if (code <= 67 || (code >= 80 && code <= 82)) return { icon: '🌧️', label: 'Yağmurlu' }
-  if (code <= 77 || code === 85 || code === 86) return { icon: '🌨️', label: 'Karlı' }
-  return { icon: '⛈️', label: 'Fırtınalı' }
+export function describe(code: number): { icon: Sky; label: string } {
+  if (code === 0) return { icon: 'clear', label: 'Açık' }
+  if (code <= 2) return { icon: 'partly', label: 'Parçalı bulutlu' }
+  if (code === 3) return { icon: 'cloud', label: 'Kapalı' }
+  if (code <= 48) return { icon: 'fog', label: 'Sisli' }
+  if (code <= 67 || (code >= 80 && code <= 82)) return { icon: 'rain', label: 'Yağmurlu' }
+  if (code <= 77 || code === 85 || code === 86) return { icon: 'snow', label: 'Karlı' }
+  return { icon: 'storm', label: 'Fırtınalı' }
 }
 
 const DIRECTIONS = ['kuzey', 'kuzeydoğu', 'doğu', 'güneydoğu', 'güney', 'güneybatı', 'batı', 'kuzeybatı']
@@ -67,7 +70,7 @@ function nextDays(d: Forecast['daily'], today: string): WeatherDay[] {
       return [
         {
           name: shortDay.format(new Date(`${date}T00:00:00Z`)),
-          ...(typeof code === 'number' ? describe(code) : { icon: '', label: '' }),
+          ...(typeof code === 'number' ? describe(code) : { icon: null, label: '' }),
           hi,
           lo,
           rain: round(d.precipitation_probability_max?.[i]),

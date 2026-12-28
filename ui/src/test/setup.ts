@@ -29,3 +29,6 @@ if (typeof Element !== 'undefined' && !Element.prototype.animate) {
     return animation as unknown as Animation
   }
 }
+
+// jsdom'da animasyon yok; not duvarinin yer degistirme animasyonu (animate:flip) bunu cagirir.
+Element.prototype.getAnimations ??= () => []

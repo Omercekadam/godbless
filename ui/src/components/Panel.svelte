@@ -5,7 +5,6 @@
   import AudioModule from './AudioModule.svelte'
   import CalendarModule from './CalendarModule.svelte'
   import CardsModule from './CardsModule.svelte'
-  import ClaudeUsageModule from './ClaudeUsageModule.svelte'
   import ClockModule from './ClockModule.svelte'
   import HabitsModule from './HabitsModule.svelte'
   import LyricsHalo from './LyricsHalo.svelte'
@@ -21,6 +20,7 @@
   import SpectrumModule from './SpectrumModule.svelte'
   import SystemModule from './SystemModule.svelte'
   import TimerModule from './TimerModule.svelte'
+  import UsageModule from './UsageModule.svelte'
 
   // Panel (spec 5.1, 5.4): seritte moduller alt alta. Tamda sutunlar (genislige gore 1-3): her sutun ekrani yukaridan
   // asagi doldurur, buyuyen moduller (bildirimler, notlar, gorevler, ses, kisayollar) kalan yeri S/M/L oraninda
@@ -40,7 +40,7 @@
     audio: AudioModule,
     shortcuts: ShortcutsModule,
     notes: NotesModule,
-    claude: ClaudeUsageModule,
+    claude: UsageModule,
     lyrics: LyricsModule,
     habits: HabitsModule,
     calendar: CalendarModule,
@@ -92,6 +92,7 @@
     <span class="spacer"></span>
     {#if app.state.update.status === 'ready' && app.state.perfMode === 'normal'}
       <button type="button" class="update" title="{app.state.update.next} kurulacak, panel birkaç saniye kapanır" onclick={app.applyUpdate}>Güncelleme hazır</button>
+      {#if app.state.update.notes}<button type="button" class="coming" onclick={app.news.next}>Neler geliyor?</button>{/if}
     {/if}
     <ProfileSwitcher {app} />
     <!-- Oyun modu elle (otomatik algilama yok): oyun profiline gecer, tekrar basinca geri doner. -->
@@ -219,6 +220,14 @@
   {#if app.state.openNote}
     <NoteEditor {app} />
   {/if}
+  {#if app.state.removed}
+    {@const gone = app.state.removed}
+    <div class="removed" role="status">
+      <span class="what">{gone.label}</span>
+      <span>çöp kutusunda</span>
+      <button type="button" onclick={() => app.trash.restore(gone.id)}>Geri al</button>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -275,6 +284,53 @@
     flex: 1;
   }
   .badge,
+  .removed {
+    position: fixed;
+    z-index: 15;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    max-width: min(480px, calc(100% - 24px));
+    box-sizing: border-box;
+    padding: 9px 14px;
+    border-radius: var(--radius);
+    background: var(--text);
+    color: var(--bg);
+    font-size: 14px;
+  }
+  .removed .what {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .removed span {
+    white-space: nowrap;
+  }
+  .removed button {
+    margin-left: 10px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .coming {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
   .notice {
     color: var(--muted);
     font-size: 11px;

@@ -2,6 +2,7 @@ import { sanitizeFrames, type Frame } from '../photos/frame'
 import { sanitizeOrder } from '../photos/order'
 import { DEFAULT_THRESHOLDS, type Thresholds } from '../notifications/board'
 import { DEFAULT_SYSTEM_THRESHOLDS, type SystemThresholds } from '../system/system'
+import type { UsageSource } from '../usage/usage'
 import { SKELETON_IDS, type SkeletonId } from '../theme/types'
 
 export type Settings = {
@@ -42,6 +43,15 @@ export type Settings = {
   photoOrder: string[]
   // Takvimde resmi tatiller ve ozel gunler.
   specialDays: boolean
+  // Claude Code'un panele erisimi: gorme kapaliysa digerleri de kapalidir.
+  aiRead: boolean
+  aiWrite: boolean
+  aiDelete: boolean
+  // Kullanim karti: secili kaynak ve L boyda ikisini birden gosterme.
+  usageSource: UsageSource
+  usageBoth: boolean
+  // Yenilikler ekrani en son hangi surumde goruldu; bos: hic.
+  seenVersion: string
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -69,6 +79,12 @@ export const DEFAULT_SETTINGS: Settings = {
   photoFrames: {},
   photoOrder: [],
   specialDays: true,
+  aiRead: false,
+  aiWrite: false,
+  aiDelete: false,
+  usageSource: 'claude',
+  usageBoth: true,
+  seenVersion: '',
 }
 
 
@@ -132,5 +148,11 @@ export function withDefaults(loaded: unknown): Settings {
     photoFrames: sanitizeFrames(s.photoFrames),
     photoOrder: sanitizeOrder(s.photoOrder),
     specialDays: flag(s.specialDays, d.specialDays),
+    aiRead: s.aiRead === true,
+    aiWrite: s.aiRead === true && s.aiWrite === true,
+    aiDelete: s.aiRead === true && s.aiDelete === true,
+    usageSource: s.usageSource === 'antigravity' ? 'antigravity' : 'claude',
+    usageBoth: flag(s.usageBoth, d.usageBoth),
+    seenVersion: typeof s.seenVersion === 'string' && /^\d+\.\d+\.\d+$/.test(s.seenVersion) ? s.seenVersion : '',
   }
 }

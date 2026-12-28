@@ -71,7 +71,7 @@
   const hits = $derived(
     searching
       ? searchCalendar(query, today, [
-          ...app.state.cards.items.filter((c) => c.due && !c.archived).map((c) => ({ text: c.text, due: c.due! })),
+          ...app.state.cards.items.filter((c) => c.due && !c.archived && !c.deletedAt).map((c) => ({ text: c.text, due: c.due! })),
           ...app.state.repeats.items.map((r) => ({ text: r.text, due: nextOn(r, tomorrow) })),
           ...(special ? nextSpecials(today) : []),
           ...nextEvents(app.calendar.events(), today),

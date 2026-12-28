@@ -1,16 +1,22 @@
 <script lang="ts">
-  import { noteTitle, notesInOrder, type CardColor } from '../lib/cards/cards'
+  import { noteTitle, notesInOrder, type CardColor, type TaskCard } from '../lib/cards/cards'
+  import { hasItems, progress, toggleItem } from '../lib/cards/checklist'
   import { flip } from 'svelte/animate'
   import type { ModuleSize } from '../lib/profiles/profiles'
   import type { AppState } from '../lib/state/app.svelte'
+  import NoteLines from './NoteLines.svelte'
 
-  // Not duvari (Faz 4): renkli yapiskan kagitlar yan yana dizilir; tiklayinca not defteri gorunumu acilir.
-  // Baslik yoksa metnin ilk cumlesi baslik olur. Seritte gorunmez.
+  // Not duvari (Faz 4): renkli yapiskan kagitlar yan yana dizilir; tiklayinca not defteri gorunumu acilir, maddeler
+  // yerinde isaretlenir. Baslik yoksa metnin ilk cumlesi baslik olur. Seritte gorunmez.
   let { app, size, layout }: { app: AppState; size: ModuleSize; layout: 'strip' | 'full' } = $props()
 
   const notes = $derived(notesInOrder(app.state.cards))
   const COLOR_NAMES: Record<CardColor, string> = { plain: 'düz', accent: 'mavi', warn: 'sarı', ok: 'yeşil' }
-  const body = (title: string, text: string) => (title ? text : text.trim().split('\n').slice(1).join('\n') || text)
+  // Basliksiz notta ilk satir baslik olarak gorunur; tek satirlik nottaki metin yine altta yazar. Ilk satiri madde olan
+  // not oldugu gibi gorunur.
+  const skipFirst = (n: TaskCard) => !n.title && n.text.trim().includes('\n') && !hasItems(n.text.split('\n')[0])
+  const DAY = 86_400_000
+  const byClaude = (n: TaskCard) => n.aiAt !== undefined && app.state.now - n.aiAt < DAY
 </script>
 
 {#if layout === 'full'}
@@ -22,11 +28,27 @@
     </header>
     <div class="wall">
       {#each notes as n (n.id)}
-        <div class="cell" class:pinned={n.pinnedAt} animate:flip={{ duration: 220 }}>
-          <button type="button" class="note color-{n.color}" aria-label="{noteTitle(n)} notunu aç ({COLOR_NAMES[n.color]})" onclick={() => app.notes.open(n.id)}>
-            <span class="title">{noteTitle(n)}</span>
-            {#if n.text.trim()}<span class="body">{body(n.title, n.text)}</span>{/if}
-          </button>
+        {@const p = progress(n.text)}
+        <div class="cell paper color-{n.color}" class:pinned={n.pinnedAt} animate:flip={{ duration: 220 }}>
+          <button type="button" class="open" aria-label="{noteTitle(n)} notunu aç ({COLOR_NAMES[n.color]})" onclick={() => app.notes.open(n.id)}></button>
+          <span class="title">{noteTitle(n)}</span>
+          {#if size === 's'}
+            {#if p}<span class="small num">{p.done}/{p.total}</span>{/if}
+          {:else if n.text.trim()}
+            <div class="body"><NoteLines text={n.text} skipFirst={skipFirst(n)} max={12} ontoggle={(i) => app.notes.update(n.id, { text: toggleItem(n.text, i) })} /></div>
+          {/if}
+          {#if size !== 's' && (p || byClaude(n) || (n.hiddenFromAi && app.state.settings.aiRead))}
+            <div class="foot">
+              {#if byClaude(n)}
+                {@const undo = app.history.canUndoAi(n.id)}
+                <span>{undo ? 'Claude düzenledi' : 'Claude yazdı'}</span>
+                {#if undo}<button type="button" class="undo" onclick={() => app.history.undoAi(n.id)}>Geri al</button>{/if}
+              {:else if n.hiddenFromAi && app.state.settings.aiRead}
+                <span>Claude görmüyor</span>
+              {/if}
+              {#if p}<span class="small num">{p.done}/{p.total}</span>{/if}
+            </div>
+          {/if}
           <button type="button" class="pin" aria-label="{noteTitle(n)} notunu sabitle" aria-pressed={!!n.pinnedAt} title={n.pinnedAt ? 'Sabitlemeyi kaldır' : 'Başa sabitle'} onclick={() => app.notes.pin(n.id, !n.pinnedAt)}>
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1.5h6V3l-1 .8v3.4l2 1.8v1.5H8.7V15L8 16l-.7-1v-4.5H4V9l2-1.8V3.8L5 3z" /></svg>
           </button>
@@ -95,22 +117,42 @@
   }
   .cell {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
     min-width: 0;
     min-height: 0;
+    box-sizing: border-box;
+    padding: 9px 11px;
+    border-radius: calc(var(--radius) * 0.6);
+    overflow: hidden;
+  }
+  /* Butun kagit tiklanir; kutular ve dugmeler onun ustundedir. */
+  .open {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    cursor: pointer;
+  }
+  .cell:hover .open {
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 35%, transparent);
   }
   .pin {
     position: absolute;
-    top: 7px;
+    top: 6px;
     right: 5px;
     display: grid;
     place-items: center;
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
     padding: 0;
     border: 0;
     border-radius: 50%;
     background: transparent;
-    color: var(--muted);
+    color: var(--ink);
     cursor: pointer;
     opacity: 0;
     transition: opacity 0.15s ease;
@@ -122,71 +164,68 @@
     transform: rotate(35deg);
   }
   .pin:hover {
-    background: color-mix(in srgb, var(--text) 14%, transparent);
-    color: var(--text);
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
   }
   .cell:hover .pin,
   .pin:focus-visible,
   .pinned .pin {
     opacity: 1;
   }
-  .pinned .pin {
-    color: var(--accent);
-  }
-  /* Baslik sabitleme dugmesinin altina girmesin. */
-  .cell .title {
-    padding-right: 20px;
-  }
-  .note {
-    width: 100%;
-    height: 100%;
-    box-sizing: border-box;
-    --paper: color-mix(in srgb, var(--text) 7%, var(--card));
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    overflow: hidden;
-    padding: 8px 10px;
-    border: 0;
-    border-top: 3px solid color-mix(in srgb, var(--text) 25%, transparent);
-    border-radius: calc(var(--radius) * 0.6);
-    background: var(--paper);
-    color: var(--text);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-  .note:hover {
-    outline: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
-  }
-  .note.color-accent {
-    --paper: color-mix(in srgb, var(--accent) 14%, var(--card));
-    border-top-color: var(--accent);
-  }
-  .note.color-warn {
-    --paper: color-mix(in srgb, var(--warn) 14%, var(--card));
-    border-top-color: var(--warn);
-  }
-  .note.color-ok {
-    --paper: color-mix(in srgb, var(--ok) 14%, var(--card));
-    border-top-color: var(--ok);
-  }
   .title {
-    font-weight: 600;
+    /* Baslik sabitleme dugmesinin altina girmesin. */
+    padding-right: 20px;
+    font-weight: 650;
     font-size: 14px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  [data-size='l'] .title {
+    font-size: 16px;
+  }
   .body {
-    color: var(--muted);
-    font-size: 13px;
-    white-space: pre-line;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 5;
-    line-clamp: 5;
-    -webkit-box-orient: vertical;
+    font-size: 13px;
+    pointer-events: none;
+  }
+  [data-size='l'] .body {
+    gap: 4px;
+    font-size: 15px;
+  }
+  .body :global(.check) {
+    position: relative;
+    pointer-events: auto;
+  }
+  .foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 550;
+    pointer-events: none;
+  }
+  .foot .small {
+    margin-left: auto;
+  }
+  .small {
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .undo {
+    position: relative;
+    padding: 2px 9px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--ink);
+    color: var(--paper);
+    font: inherit;
+    cursor: pointer;
+    pointer-events: auto;
   }
   .muted {
     grid-column: 1 / -1;

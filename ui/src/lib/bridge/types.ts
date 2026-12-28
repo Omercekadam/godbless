@@ -38,7 +38,7 @@ export type MediaState = {
   isCurrent: boolean
 }
 
-export type StoreKey = 'settings' | 'profiles' | 'rules' | 'snoozes' | 'cards' | 'timer' | 'themes' | 'habits' | 'repeats'
+export type StoreKey = 'settings' | 'profiles' | 'rules' | 'snoozes' | 'cards' | 'timer' | 'themes' | 'habits' | 'repeats' | 'history'
 export type PerfModeName = 'game' | 'normal'
 export type Edge = 'left' | 'right'
 export type Layout = 'strip' | 'full'
@@ -86,11 +86,23 @@ export type ClaudeUsage = {
   error?: 'login' | 'network' | null
 }
 
-// next yalnizca 'ready' iken dolu. 'unsupported': kurulumla yuklenmemis kopya.
+// error: 'closed' (Antigravity kapali; son deger durur), 'format' (cevap taninmadi) ya da null
+export type AntigravityUsage = {
+  installed: boolean
+  groups: { name: string; fiveHour: UsageWindow | null; sevenDay: UsageWindow | null }[]
+  receivedAt: number
+  error: 'closed' | 'format' | null
+}
+
+// Claude baglantisi: 'off' | 'busy' (kaydediliyor) | 'on' | 'noCli' (claude.exe yok) | 'failed'
+export type AiStatus = 'off' | 'busy' | 'on' | 'noCli' | 'failed'
+
+// next ve notes (paketin icindeki yenilikler) yalnizca 'ready' iken dolu. 'unsupported': kurulumla yuklenmemis kopya.
 export type UpdateState = {
   status: 'idle' | 'current' | 'checking' | 'downloading' | 'ready' | 'failed' | 'unsupported'
   current: string
   next: string | null
+  notes?: string | null
 }
 
 export type ClaudeSession = { id: string; project: string; status: 'idle' | 'waiting'; since: number }
@@ -128,6 +140,10 @@ export type EventMap = {
   // Ozel arka plan (CarPlay/Cam temalari): data URL'ler; yoksa null.
   'theme.background': { image: string | null; blurred: string | null; luminance: number }
   'claude.usage': ClaudeUsage
+  'antigravity.usage': AntigravityUsage
+  // Claude'un arac cagrisi; args JSON metnidir. Cevap: ai.reply.
+  'ai.request': { id: number; tool: string; args: string }
+  'ai.status': { status: AiStatus }
   'app.icon': { aumid: string; dataUrl: string }
   'update.state': UpdateState
   'media.spectrum': { bars: number[] }
@@ -156,7 +172,7 @@ export type CommandMap = {
   'tray.setProfiles': { items: { id: string; name: string }[]; activeId: string }
   'tray.setHidden': { on: boolean }
   'system.openNotificationSettings': Record<string, never>
-  'monitor.set': { system: boolean; top: boolean; network: boolean; privacy: boolean; claude: boolean; claudeUsage: boolean }
+  'monitor.set': { system: boolean; top: boolean; network: boolean; privacy: boolean; claude: boolean; claudeUsage: boolean; antigravity: boolean }
   'audio.subscribe': { on: boolean }
   'lyrics.subscribe': { on: boolean }
   'beat.subscribe': { on: boolean }
@@ -189,6 +205,9 @@ export type CommandMap = {
   'calendar.color': { id: string }
   'calendar.refresh': Record<string, never>
   'calendar.openSite': { source: 'google' | 'apple' }
+  'ai.listen': { on: boolean }
+  'ai.register': { on: boolean }
+  'ai.reply': { id: number; ok: boolean; text: string }
   'update.check': Record<string, never>
   'update.apply': Record<string, never>
   'update.setAuto': { on: boolean }

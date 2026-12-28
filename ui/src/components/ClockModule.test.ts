@@ -6,9 +6,9 @@ import { fakeHost, flush } from '../test/fakeHost'
 import type { Weather } from '../lib/weather/weather'
 import ClockModule from './ClockModule.svelte'
 
-const day = (name: string) => ({ name, icon: '☀️', label: 'Açık', hi: 12, lo: 4, rain: 80, wind: 31 })
+const day = (name: string) => ({ name, icon: 'clear' as const, label: 'Açık', hi: 12, lo: 4, rain: 80, wind: 31 })
 const base: Weather = {
-  place: 'İstanbul', temp: 8, feels: 5, hi: 11, lo: 4, icon: '☁️', label: 'Kapalı', rain: null,
+  place: 'İstanbul', temp: 8, feels: 5, hi: 11, lo: 4, icon: 'cloud' as const, label: 'Kapalı', rain: null,
   wind: { kmh: 23, dir: 'kuzeydoğu' }, humidity: 71, days: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum'].map(day),
 }
 const source = vi.hoisted(() => ({ weather: null as unknown }))

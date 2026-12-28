@@ -1,8 +1,16 @@
 import { rememberLyrics, type LyricsData } from '../media/lyrics'
 import type { Bridge } from '../bridge/client'
-import type { AudioState, AudioTarget, BeatSourceStatus, ClaudeSession, ClaudeUsage, EventMap, ShortcutAction, MediaState, NetworkStats, PerfModeName, RawNotification, Screen, SystemStats, UpdateState } from '../bridge/types'
+import type { AiStatus, AntigravityUsage, AudioState, AudioTarget, BeatSourceStatus, ClaudeSession, ClaudeUsage, EventMap, ShortcutAction, MediaState, NetworkStats, PerfModeName, RawNotification, Screen, SystemStats, UpdateState } from '../bridge/types'
 import { dayKey, type DayKey } from '../calendar/days'
-import { addDated, addCard, addNote, rollDue, setDue, archiveOld, deleteCard, dropEmptyNote, pinNote, updateNote, moveCard, sanitizeCards, updateCard, EMPTY_CARDS, type CardColor, type CardsState, type Column } from '../cards/cards'
+import {
+  addDated, addCard, addNote, rollDue, setDue, archiveOld, deleteCard, dropEmptyNote, isBlank, noteTitle, pinNote, updateNote, moveCard, restoreCard, sanitizeCards,
+  setFlags, stampChanged, trashCard, trashed, updateCard, EMPTY_CARDS, type CardColor, type CardsState, type Column, type TaskCard,
+} from '../cards/cards'
+import { EMPTY_HISTORY, lastOwn, pruneHistory, remember, sanitizeHistory, versionsOf, type HistoryState, type Version } from '../cards/history'
+import { runTool, type AiResult } from '../ai/tools'
+import { BEFORE_NEWS, NEWS, newsBetween, parseNews, type News } from '../news/news'
+import { shownSources } from '../usage/usage'
+import { mark } from './marks'
 import { addRepeat, EMPTY_REPEATS, removeRepeat, rollRepeats, sanitizeRepeats, type Every, type RepeatsState } from '../calendar/repeats'
 import type { AddError, CalendarEvent, CalendarFeed } from '../calendar/events'
 import type { Frame } from '../photos/frame'
@@ -110,6 +118,10 @@ export function createAppState(
     claude: [] as ClaudeSession[],
     claudeDismissed: [] as string[],
     cards: EMPTY_CARDS as CardsState,
+    oldTexts: EMPTY_HISTORY as HistoryState,
+    // Az once cope giden kart: birkac saniye "Geri al" gorunur.
+    removed: null as { id: string; label: string } | null,
+    aiStatus: 'off' as AiStatus,
     timer: timers_.IDLE_TIMER as timers_.TimerState,
     timerNow: clock(),
     themes: EMPTY_THEMES as ThemesState,
@@ -121,6 +133,7 @@ export function createAppState(
     // --- Faz 4 ---
     icons: {} as Record<string, string>,
     claudeUsage: null as ClaudeUsage | null,
+    antigravity: null as AntigravityUsage | null,
     background: null as EventMap['theme.background'] | null,
     openNote: null as string | null,
     habits: EMPTY_HABITS as HabitsState,
@@ -134,6 +147,7 @@ export function createAppState(
     photoThumbs: {} as Record<string, string>,
     photos: { ids: [] as string[], shown: null as { id: string; url: string } | null, framing: [] as string[] },
     update: { status: 'idle', current: '', next: null } as UpdateState,
+    news: null as { title: string; items: News[] } | null,
     // Sarki sozleri: baslik + sanatci anahtariyla, yalnizca bellekte.
     lyrics: {} as Record<string, LyricsData>,
     // Soz karti isigi: seq her vurusta artar (hale yalnizca degisimde atar).
@@ -157,6 +171,7 @@ export function createAppState(
   const saveReminders = () => persist.save('snoozes', state.reminders)
   const saveSettings = () => persist.save('settings', state.settings)
   const saveCards = () => persist.save('cards', state.cards)
+  const saveHistory = () => persist.save('history', state.oldTexts)
   const saveTimer = () => persist.save('timer', state.timer)
   const saveHabits = () => persist.save('habits', state.habits)
   const saveRepeats = () => persist.save('repeats', state.repeats)
@@ -202,13 +217,16 @@ export function createAppState(
       state.cpuHigh ||
       (sys !== null && ramPct(sys.ramUsedMb, sys.ramTotalMb) >= thresholds.ramPct) ||
       (sys?.gpu?.tempC != null && sys.gpu.tempC >= thresholds.gpuTempC)
+    const large = profile.layout === 'full' && profile.modules.some((m) => m.id === 'claude' && m.size === 'l')
+    const usage = shownSources(state.settings, state.antigravity?.installed ?? false, large)
     const want = {
       system: has('system'),
       top: has('system') && profile.layout === 'full' && over,
       network: has('network'),
       privacy: true,
       claude: has('notifications'),
-      claudeUsage: has('claude'),
+      claudeUsage: has('claude') && usage.includes('claude'),
+      antigravity: has('claude') && usage.includes('antigravity'),
     }
     // Ses paneli ayri bir izleyici (Faz 3): yalnizca modul gorunurken calisir.
     if (has('audio') !== lastAudio) {
@@ -409,17 +427,19 @@ export function createAppState(
     scheduleReminders()
   }
 
+  let prunedOn: DayKey = ''
   // Gun degisimi: bitenler arsive, gunu gelen gorevler ve tekrarlar Bugun'e.
   function rollCalendar(now: number) {
     const today = dayKey(now)
     const { repeats, cards } = rollRepeats(state.repeats, rollDue(archiveOld(state.cards, now), today), today, now)
-    if (cards !== state.cards) {
-      state.cards = cards
-      saveCards()
-    }
+    setCards(cards)
     if (repeats !== state.repeats) {
-      state.repeats = repeats
+      state.repeats = mark(state.repeats, repeats, now)
       saveRepeats()
+    }
+    if (today !== prunedOn) {
+      prunedOn = today
+      setHistory(pruneHistory(state.oldTexts, state.cards, now))
     }
   }
 
@@ -549,6 +569,13 @@ export function createAppState(
       bridge.on('shortcuts.list', (d) => (state.shortcuts = d.items)),
       bridge.on('shortcuts.startApps', (d) => (state.startApps = d.items)),
       bridge.on('claude.usage', (d) => (state.claudeUsage = d)),
+      bridge.on('antigravity.usage', (d) => {
+        const found = d.installed !== (state.antigravity?.installed ?? false)
+        state.antigravity = d
+        if (found) whenLoaded(sendMonitors)
+      }),
+      bridge.on('ai.request', (d) => whenLoaded(() => onAiRequest(d))),
+      bridge.on('ai.status', (d) => (state.aiStatus = d.status)),
       bridge.on('theme.background', (d) => {
         state.background = d.image ? d : null
         applyTheme()
@@ -570,7 +597,10 @@ export function createAppState(
       bridge.on('photos.thumb', ({ id, dataUrl }) => {
         if (thumbsWanted.includes(id)) state.photoThumbs[id] = dataUrl
       }),
-      bridge.on('update.state', (d) => (state.update = d)),
+      bridge.on('update.state', (d) => {
+        state.update = d
+        whenLoaded(showNewsOnce)
+      }),
       bridge.on('app.icon', (d) => (state.icons = { ...state.icons, [d.aumid]: d.dataUrl })),
     )
   }
@@ -579,7 +609,7 @@ export function createAppState(
   async function start() {
     subscribe()
     bridge.send('ui.ready', {})
-    const [settings, profiles, rules, snoozes, cards, timer, themes, habits, repeats] = await Promise.all([
+    const [settings, profiles, rules, snoozes, cards, timer, themes, habits, repeats, history] = await Promise.all([
       persist.load<unknown>('settings'),
       persist.load<ProfilesState>('profiles'),
       persist.load<Rules>('rules'),
@@ -589,6 +619,7 @@ export function createAppState(
       persist.load<unknown>('themes'),
       persist.load<unknown>('habits'),
       persist.load<unknown>('repeats'),
+      persist.load<unknown>('history'),
     ])
     await screensReady
 
@@ -598,12 +629,13 @@ export function createAppState(
     state.rules = isRules(rules.value) ? rules.value : DEFAULT_RULES
     state.reminders = sanitizeReminders(snoozes.value) ?? EMPTY_REMINDERS
     state.cards = sanitizeCards(cards.value)
+    state.oldTexts = sanitizeHistory(history.value)
     state.repeats = sanitizeRepeats(repeats.value)
     rollCalendar(clock())
     state.habits = sanitizeHabits(habits.value)
     state.timer = timers_.sanitizeTimer(timer.value)
     state.themes = sanitizeThemes(themes.value)
-    state.restoredFromBackup = [settings, profiles, rules, snoozes, cards, timer, themes, habits, repeats].some((r) => r.restoredFromBackup)
+    state.restoredFromBackup = [settings, profiles, rules, snoozes, cards, timer, themes, habits, repeats, history].some((r) => r.restoredFromBackup)
     if (!cleanProfiles) saveProfiles()
     // Faz 1'den kalan profillere yeni moduller bir kez eklenir.
     if (state.settings.modulesVersion < 7) {
@@ -624,6 +656,7 @@ export function createAppState(
     if (state.settings.firstRunDone) bridge.send('autostart.set', { enabled: state.settings.autostart })
     bridge.send('tray.setHidden', { on: state.hidden })
     bridge.send('update.setAuto', { on: state.settings.autoUpdate })
+    if (state.settings.aiRead) bridge.send('ai.listen', { on: true })
 
     loaded = true
     for (const fn of queue.splice(0)) fn()
@@ -644,6 +677,7 @@ export function createAppState(
     if (reminderTimer) clearTimeout(reminderTimer)
     if (timerInterval) clearInterval(timerInterval)
     if (glassTimer) clearTimeout(glassTimer)
+    if (removedTimer) clearTimeout(removedTimer)
   }
 
   // --- eylemler ---
@@ -694,14 +728,142 @@ export function createAppState(
   // --- kartlar ---
   function setCards(next: CardsState) {
     if (next === state.cards) return
-    state.cards = next
+    state.cards = stampChanged(state.cards, next, clock())
     saveCards()
   }
+  function setHistory(next: HistoryState) {
+    if (next === state.oldTexts) return
+    state.oldTexts = next
+    saveHistory()
+  }
+  const findCard = (id: string) => state.cards.items.find((c) => c.id === id)
+  const keepOld = (c: TaskCard) => setHistory(remember(state.oldTexts, c, clock()))
+
+  // Kullanicinin pes pese yazmasi tek hal sayilir; ara 5 dakikayi asinca yeni hal baslar.
+  const SESSION = 5 * 60_000
+  // Son tustan bu kadar sonrasina dek "kullanici yaziyor" sayilir; Claude o nota dokunamaz.
+  const TYPING = 60_000
+  let lastEdit: { id: string; at: number } | null = null
+  function editText(id: string, patch: { title?: string; text?: string }, apply: (s: CardsState) => CardsState) {
+    const c = findCard(id)
+    if (!c || ((patch.title ?? c.title) === c.title && (patch.text ?? c.text) === c.text)) return apply(state.cards)
+    const now = clock()
+    if (lastEdit?.id !== id || now - lastEdit.at > SESSION) keepOld(c)
+    lastEdit = { id, at: now }
+    return setFlags(apply(state.cards), id, { by: undefined })
+  }
+
+  // Silinen kart cop kutusuna gider; birkac saniye "Geri al" gorunur.
+  let removedTimer: ReturnType<typeof setTimeout> | null = null
+  function trash(id: string) {
+    const c = findCard(id)
+    if (!c) return
+    setCards(trashCard(state.cards, id, clock()))
+    state.removed = { id, label: c.column === null ? noteTitle(c) : c.text }
+    if (removedTimer) clearTimeout(removedTimer)
+    removedTimer = setTimeout(() => (state.removed = null), 8000)
+  }
+  const trashApi = {
+    items: () => trashed(state.cards),
+    restore: (id: string) => {
+      setCards(restoreCard(state.cards, id))
+      if (state.removed?.id === id) state.removed = null
+    },
+    purge: (id: string) => setCards(deleteCard(state.cards, id)),
+    empty: () => setCards({ ...state.cards, items: state.cards.items.filter((c) => c.deletedAt === undefined) }),
+  }
+
+  // Eski bir hale doner; simdiki hal de saklanir.
+  function restoreVersion(id: string, v: Version) {
+    const c = findCard(id)
+    if (!c) return
+    keepOld(c)
+    lastEdit = null
+    const s = c.column === null ? updateNote(state.cards, id, { title: v.title, text: v.text }) : updateCard(state.cards, id, { text: v.text })
+    setCards(setFlags(s, id, { by: v.by, aiAt: undefined }))
+  }
+  const historyApi = {
+    of: (id: string) => versionsOf(state.oldTexts, id),
+    restore: restoreVersion,
+    canUndoAi: (id: string) => lastOwn(state.oldTexts, id) !== null,
+    undoAi: (id: string) => {
+      const v = lastOwn(state.oldTexts, id)
+      if (v) restoreVersion(id, v)
+    },
+  }
+
+  // --- Claude baglantisi: istek cekirdekten gelir, kurallari lib/ai/tools uygular ---
+  const AI_PER_MINUTE = 60
+  let aiChanges: number[] = []
+  function onAiRequest(d: EventMap['ai.request']) {
+    const now = clock()
+    let args: unknown = null
+    try {
+      args = JSON.parse(d.args)
+    } catch {
+      // runTool reddeder
+    }
+    const { aiRead, aiWrite, aiDelete } = state.settings
+    let r: AiResult = runTool(
+      {
+        cards: state.cards,
+        allow: { read: aiRead, write: aiWrite, remove: aiDelete },
+        today: dayKey(now),
+        now,
+        typing: (id) => state.openNote === id && lastEdit?.id === id && now - lastEdit.at < TYPING,
+      },
+      d.tool,
+      args,
+    )
+    if (r.cards) {
+      aiChanges = aiChanges.filter((t) => now - t < 60_000)
+      if (aiChanges.length >= AI_PER_MINUTE) r = { ok: false, text: 'Dakikada en fazla 60 değişiklik yapılabilir. Biraz bekle.' }
+      else {
+        aiChanges.push(now)
+        if (r.keep) {
+          keepOld(r.keep)
+          lastEdit = null
+        }
+        setCards(r.cards!)
+      }
+    }
+    bridge.send('ai.reply', { id: d.id, ok: r.ok, text: r.text })
+  }
+  // Gorme izni kapaninca digerleri de kapanir ve Claude Code kaydi silinir.
+  function setAi(patch: Partial<Pick<Settings, 'aiRead' | 'aiWrite' | 'aiDelete'>>) {
+    const before = state.settings.aiRead
+    updateSettings(patch.aiRead === false ? { aiRead: false, aiWrite: false, aiDelete: false } : patch)
+    if (state.settings.aiRead === before) return
+    bridge.send('ai.listen', { on: state.settings.aiRead })
+    bridge.send('ai.register', { on: state.settings.aiRead })
+  }
+
+  // --- yenilikler ---
+  // Guncellemeden sonraki ilk acilista bir kez; atlanan surumlerin hepsi. Ilk kurulumda gosterilmez.
+  function showNewsOnce() {
+    const { current } = state.update
+    const { seenVersion, firstRunDone } = state.settings
+    if (!current || current === seenVersion) return
+    const items = firstRunDone ? newsBetween(seenVersion || BEFORE_NEWS, current) : []
+    if (items.length > 0) state.news = { title: 'Yenilikler', items }
+    else updateSettings({ seenVersion: current })
+  }
+  const newsApi = {
+    all: () => (state.news = { title: 'Yenilikler', items: NEWS }),
+    next: () => (state.news = { title: 'Neler geliyor?', items: parseNews(state.update.notes ?? '') }),
+    close: () => {
+      state.news = null
+      if (state.update.current && state.update.current !== state.settings.seenVersion) updateSettings({ seenVersion: state.update.current })
+    },
+  }
+
   const cardsApi = {
     add: (text: string, column: Column | null, color?: CardColor) => setCards(addCard(state.cards, text, column, clock(), color)),
-    update: (id: string, patch: { text?: string; color?: CardColor }) => setCards(updateCard(state.cards, id, patch)),
+    update: (id: string, patch: { text?: string; color?: CardColor }) => setCards(editText(id, patch, (s) => updateCard(s, id, patch))),
+    // Claude'a verilen isler onun gorev listesinde gorunur.
+    assign: (id: string, on: boolean) => setCards(setFlags(state.cards, id, { owner: on ? 'claude' : undefined })),
     move: (id: string, column: Column | null) => setCards(moveCard(state.cards, id, column, clock())),
-    remove: (id: string) => setCards(deleteCard(state.cards, id)),
+    remove: trash,
     addDated: (text: string, due: DayKey) => setCards(addDated(state.cards, text, due, dayKey(clock()), clock())),
     setDue: (id: string, due: DayKey | null) => setCards(setDue(state.cards, id, due, dayKey(clock()))),
   }
@@ -710,12 +872,12 @@ export function createAppState(
   const repeatsApi = {
     add: (text: string, every: Every, start: DayKey) => {
       const now = clock()
-      state.repeats = addRepeat(state.repeats, text, every, start, dayKey(now), now)
+      state.repeats = mark(state.repeats, addRepeat(state.repeats, text, every, start, dayKey(now), now), now)
       saveRepeats()
       rollCalendar(now) // bugune eklenen hemen gorev olur
     },
     remove: (id: string) => {
-      state.repeats = removeRepeat(state.repeats, id)
+      state.repeats = mark(state.repeats, removeRepeat(state.repeats, id), clock())
       saveRepeats()
     },
   }
@@ -798,7 +960,7 @@ export function createAppState(
   // --- gunluk takip ---
   function setHabits(next: HabitsState) {
     if (next === state.habits) return
-    state.habits = next
+    state.habits = mark(state.habits, next, clock())
     saveHabits()
   }
   const habitsApi = {
@@ -872,12 +1034,23 @@ export function createAppState(
       if (state.cards !== before) state.openNote = state.cards.items.at(-1)!.id
     },
     add: (title: string, body: string) => setCards(addNote(state.cards, title, body, clock())),
-    update: (id: string, patch: { title?: string; text?: string; color?: CardColor }) => setCards(updateNote(state.cards, id, patch)),
+    update: (id: string, patch: { title?: string; text?: string; color?: CardColor }) => setCards(editText(id, patch, (s) => updateNote(s, id, patch))),
+    hide: (id: string, on: boolean) => setCards(setFlags(state.cards, id, { hiddenFromAi: on || undefined })),
     pin: (id: string, on: boolean) => setCards(pinNote(state.cards, id, on ? clock() : null)),
     open: (id: string) => (state.openNote = id),
+    // Ici silinip kapatilan not son dolu haliyle cope gider; hic yazilmamis not iz birakmaz.
     close: () => {
-      if (state.openNote) setCards(dropEmptyNote(state.cards, state.openNote))
+      const id = state.openNote
       state.openNote = null
+      lastEdit = null
+      const c = id ? findCard(id) : undefined
+      if (!id || !c || c.deletedAt !== undefined) return
+      const old = historyApi.of(id)[0]
+      if (isBlank(c) && old) {
+        setCards(updateNote(state.cards, id, { title: old.title, text: old.text }))
+        trash(id)
+      } else if (isBlank(c)) setCards(dropEmptyNote(state.cards, id))
+      else if (c.aiAt !== undefined) setCards(setFlags(state.cards, id, { aiAt: undefined }))
     },
   }
 
@@ -911,7 +1084,7 @@ export function createAppState(
   function updateSettings(patch: Partial<Settings>) {
     state.settings = { ...state.settings, ...patch }
     saveSettings()
-    if ('lyricsGlow' in patch) sendMonitors()
+    if ('lyricsGlow' in patch || 'usageSource' in patch || 'usageBoth' in patch) sendMonitors()
   }
 
   function updateProfiles(next: ProfilesState) {
@@ -1093,6 +1266,10 @@ export function createAppState(
     audio: audioApi,
     shortcuts: shortcutsApi,
     notes: notesApi,
+    trash: trashApi,
+    history: historyApi,
+    news: newsApi,
+    setAi,
     toggleLayout,
     placeModule,
     openTaskManager,

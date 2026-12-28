@@ -1,4 +1,5 @@
 import { addDated, MAX_TEXT, type CardsState } from '../cards/cards'
+import { cleanDeleted, cleanTime, type Deleted } from '../state/marks'
 import { addDays, isDayKey, weekdayIndex, type DayKey } from './days'
 
 // Tekrarlanan gorevler ("ayin 18'i kira", "31 Temmuz dogum gunu"). Gunu gelince gorev olarak Bugun'e duser
@@ -9,8 +10,8 @@ export type Every = (typeof EVERY)[number]
 export const EVERY_NAMES: Record<Every, string> = { week: 'Her hafta', month: 'Her ay', year: 'Her yıl' }
 
 // last: islenen son gun (gorevi olusturulmus ya da atlanmis); bir gun iki kez dusmez.
-export type Repeat = { id: string; text: string; every: Every; start: DayKey; last: DayKey }
-export type RepeatsState = { version: 1; items: Repeat[] }
+export type Repeat = { id: string; text: string; every: Every; start: DayKey; last: DayKey; updatedAt?: number }
+export type RepeatsState = { version: 1; items: Repeat[]; deleted?: Deleted }
 
 export const EMPTY_REPEATS: RepeatsState = { version: 1, items: [] }
 export const MAX_REPEATS = 60
@@ -58,7 +59,7 @@ export function rollRepeats(s: RepeatsState, cards: CardsState, today: DayKey, n
     let due: DayKey | null = null
     for (let d = nextOn(r, addDays(r.last, 1)); d <= today; d = nextOn(r, addDays(d, 1))) due = d
     if (due === null) return r
-    if (!next.items.some((c) => c.repeatId === r.id && c.column !== null && c.column !== 'done')) {
+    if (!next.items.some((c) => c.repeatId === r.id && c.deletedAt === undefined && c.column !== null && c.column !== 'done')) {
       const added = addDated(next, r.text, due, today, now, r.id)
       if (added === next) return r // pano dolu: sonra yeniden denenir
       next = added
@@ -81,8 +82,8 @@ export function sanitizeRepeats(value: unknown): RepeatsState {
     const ok = (d: unknown): d is DayKey => isDayKey(d) && d >= '2000-01-01'
     if (!text || !EVERY.includes(r.every as Every) || !ok(r.start) || !ok(r.last)) continue
     seen.add(r.id)
-    items.push({ id: r.id.slice(0, 32), text, every: r.every as Every, start: r.start, last: r.last })
+    items.push({ id: r.id.slice(0, 32), text, every: r.every as Every, start: r.start, last: r.last, ...cleanTime(r.updatedAt) })
     if (items.length >= MAX_REPEATS) break
   }
-  return { version: 1, items }
+  return { version: 1, items, ...cleanDeleted((value as { deleted?: unknown }).deleted) }
 }

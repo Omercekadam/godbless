@@ -46,6 +46,9 @@
     app.cards.update(c.id, { color: COLORS[(COLORS.indexOf(c.color) + 1) % COLORS.length] })
   }
 
+  const DAY = 86_400_000
+  const edited = (c: TaskCard) => c.aiAt !== undefined && app.state.now - c.aiAt < DAY && app.history.canUndoAi(c.id)
+
   function onKey(e: KeyboardEvent, submit: () => void, cancel: () => void) {
     if (e.key === 'Enter') {
       e.preventDefault()
@@ -116,6 +119,12 @@
               <span class="text">
                 {c.text}
                 {#if c.due}<span class="due" class:late={c.due < today && c.column !== 'done'}>{c.due === today ? 'bugün' : shortDay(c.due)}</span>{/if}
+                {#if c.owner || edited(c)}
+                  <span class="claude">
+                    {#if c.owner}{c.column === 'done' ? 'Claude yaptı' : "Claude'da"}{:else}Claude düzenledi{/if}
+                    {#if edited(c)}<button type="button" onclick={() => app.history.undoAi(c.id)}>Geri al</button>{/if}
+                  </span>
+                {/if}
               </span>
               <span class="tools">
                 <button type="button" title="Renk: {COLOR_NAMES[c.color]}" aria-label="Rengi değiştir" onclick={() => cycleColor(c)}>●</button>
@@ -129,6 +138,9 @@
                     onchange={(e) => app.cards.setDue(c.id, e.currentTarget.value || null)}
                   />
                 </label>
+                {#if app.state.settings.aiRead && c.column !== 'done'}
+                  <button type="button" class="give" title={c.owner ? "Claude'dan geri al" : "Claude'a ver"} aria-label="Claude'a ver" aria-pressed={!!c.owner} onclick={() => app.cards.assign(c.id, !c.owner)}>Claude</button>
+                {/if}
                 {#if c.column !== 'done'}
                   <button type="button" title="Bitti" aria-label="Bitti olarak işaretle" onclick={() => app.cards.move(c.id, 'done')}>✓</button>
                 {/if}
@@ -245,6 +257,34 @@
     color: var(--muted);
     font: inherit;
     cursor: pointer;
+  }
+  .claude {
+    display: block;
+    color: var(--accent);
+    font-size: 0.86em;
+    font-weight: 550;
+  }
+  .claude button {
+    margin-left: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  /* Bitti: ustu cizili yalnizca gorevin metnidir. */
+  .card.done .claude {
+    display: inline-block;
+    width: 100%;
+    text-decoration: none;
+  }
+  .tools .give {
+    font-size: 11px;
+  }
+  .tools .give[aria-pressed='true'] {
+    color: var(--accent);
   }
   .due {
     margin-left: 4px;

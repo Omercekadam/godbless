@@ -60,3 +60,55 @@ html.has-bg body {
   transition: none !important;
   animation: none !important;
 }
+
+/* Not kagitlari (duvar ve acik not): kagit kendi rengini tasir, yazi hep koyu. Telefon uygulamasiyla ayni dort renk. */
+.paper {
+  --paper: #efeee9;
+  --ink: #22241f;
+  background: var(--paper);
+  color: var(--ink);
+  text-shadow: none;
+}
+.paper.color-accent {
+  --paper: #aecdf5;
+  --ink: #12263d;
+}
+.paper.color-warn {
+  --paper: #f6d35b;
+  --ink: #33280a;
+}
+.paper.color-ok {
+  --paper: #b5dcae;
+  --ink: #16301a;
+}
+.paper .check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 0.3em;
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  cursor: pointer;
+}
+.paper .check[aria-checked='true'] {
+  background: var(--ink);
+}
+.paper .check svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.paper button:focus-visible,
+.paper input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
