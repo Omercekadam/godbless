@@ -158,6 +158,8 @@
   .module {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* Sutunlar en uzun listeye kadar uzar; yoksa kaydirinca bos sutuna kart birakilamaz. */
+    grid-template-rows: minmax(max-content, 1fr);
     height: 100%;
     box-sizing: border-box;
     gap: 8px;

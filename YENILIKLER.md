@@ -2,6 +2,10 @@
 
 Bu dosya panelde "Yenilikler" ekranında ve GitHub sürüm sayfasında görünür. Biçim: `## sürüm (tarih)` ve altında `- **Başlık:** açıklama`.
 
+## 1.5.1 (29 Aralık 2026)
+
+- **Görev sürükleme:** Uzun listede aşağı kaydırmışken de görevi başka sütuna sürükleyebilirsin.
+
 ## 1.5.0 (29 Aralık 2026)
 
 - **Claude notlarını görebiliyor:** Ayarlar > Claude bölümünden açınca Claude Code notlarını ve görevlerini okur; izin verirsen düzenler, nottan görev çıkarır. Başta kapalıdır.
