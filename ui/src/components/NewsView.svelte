@@ -1,13 +1,11 @@
 <script lang="ts">
   import { autoFocus } from '../lib/actions/autoFocus'
-  import { NEWS } from '../lib/news/news'
   import type { AppState } from '../lib/state/app.svelte'
 
-  // Yenilikler: guncellemeden sonraki ilk acilista bir kez, ayarlardan her zaman; "Neler geliyor?" kurmadan once.
+  // Yenilikler: tek kaydirmali sayfa, en yeni surum ustte. Guncellemeden sonraki ilk acilista bir kez, ayarlardan her zaman; "Neler geliyor?" kurmadan once.
   let { app }: { app: AppState } = $props()
 
   const news = $derived(app.state.news)
-  const older = $derived(news !== null && news.title === 'Yenilikler' && news.items.length < NEWS.length)
 </script>
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && app.news.close()} />
@@ -32,7 +30,6 @@
     </div>
     <footer>
       <button type="button" class="main" use:autoFocus onclick={app.news.close}>Tamam</button>
-      {#if older}<button type="button" class="link" onclick={app.news.all}>Önceki sürümler</button>{/if}
     </footer>
   </div>
 {/if}
@@ -54,7 +51,7 @@
     flex-direction: column;
     gap: 14px;
     width: min(560px, calc(100% - 24px));
-    max-height: calc(100% - 48px);
+    height: min(720px, calc(100% - 48px));
     box-sizing: border-box;
     padding: 20px 22px;
     border: 1px solid var(--accent);
@@ -71,9 +68,13 @@
     display: flex;
     justify-content: space-between;
     gap: 8px;
-    margin: 0 0 8px;
-    font-size: 14px;
-    font-weight: 600;
+    margin: 0 0 4px;
+    position: sticky;
+    top: 0;
+    padding: 2px 0 6px;
+    background: var(--bg);
+    font-size: 16px;
+    font-weight: 650;
   }
   .date {
     margin: 0;
@@ -81,10 +82,12 @@
     font-weight: 400;
   }
   .list {
+    flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 26px;
     min-height: 0;
+    padding-right: 10px;
     overflow-y: auto;
   }
   ul {
@@ -106,8 +109,6 @@
   }
   footer {
     display: flex;
-    align-items: center;
-    gap: 18px;
   }
   .main {
     padding: 8px 18px;
@@ -118,17 +119,6 @@
     font: inherit;
     font-size: 14px;
     font-weight: 600;
-    cursor: pointer;
-  }
-  .link {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--text);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 550;
-    text-decoration: underline;
     cursor: pointer;
   }
 </style>

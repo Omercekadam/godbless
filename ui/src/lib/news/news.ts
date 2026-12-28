@@ -32,6 +32,10 @@ export function parseNews(markdown: string): News[] {
 
 export const NEWS = parseNews(source)
 
+// Gelecek surumun altina panelin bildigi eski surumler.
+export const withOlder = (coming: News[], all: readonly News[] = NEWS) =>
+  coming.length === 0 ? [] : [...coming, ...all.filter((n) => compareVersions(n.version, coming[coming.length - 1].version) < 0)]
+
 // from surumunden sonra, to surumune kadar (dahil) olanlar; yeniden eskiye.
 export const newsBetween = (from: string, to: string, all: readonly News[] = NEWS) =>
   all.filter((n) => compareVersions(n.version, from) > 0 && compareVersions(n.version, to) <= 0)

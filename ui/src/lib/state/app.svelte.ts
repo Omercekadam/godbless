@@ -9,7 +9,7 @@ import {
 import { dropEmptyItems } from '../cards/checklist'
 import { EMPTY_HISTORY, lastOwn, pruneHistory, remember, sanitizeHistory, versionsOf, type HistoryState, type Version } from '../cards/history'
 import { runTool, type AiResult } from '../ai/tools'
-import { BEFORE_NEWS, NEWS, newsBetween, parseNews, type News } from '../news/news'
+import { BEFORE_NEWS, NEWS, newsBetween, parseNews, withOlder, type News } from '../news/news'
 import { shownSources } from '../usage/usage'
 import { mark } from './marks'
 import { addRepeat, EMPTY_REPEATS, removeRepeat, rollRepeats, sanitizeRepeats, type Every, type RepeatsState } from '../calendar/repeats'
@@ -840,18 +840,17 @@ export function createAppState(
   }
 
   // --- yenilikler ---
-  // Guncellemeden sonraki ilk acilista bir kez; atlanan surumlerin hepsi. Ilk kurulumda gosterilmez.
+  // Guncellemeden sonraki ilk acilista bir kez. Ilk kurulumda gosterilmez. Sayfa hep butun surumlerdir, en yenisi ustte.
   function showNewsOnce() {
     const { current } = state.update
     const { seenVersion, firstRunDone } = state.settings
     if (!current || current === seenVersion) return
-    const items = firstRunDone ? newsBetween(seenVersion || BEFORE_NEWS, current) : []
-    if (items.length > 0) state.news = { title: 'Yenilikler', items }
+    if (firstRunDone && newsBetween(seenVersion || BEFORE_NEWS, current).length > 0) newsApi.all()
     else updateSettings({ seenVersion: current })
   }
   const newsApi = {
     all: () => (state.news = { title: 'Yenilikler', items: NEWS }),
-    next: () => (state.news = { title: 'Neler geliyor?', items: parseNews(state.update.notes ?? '') }),
+    next: () => (state.news = { title: 'Neler geliyor?', items: withOlder(parseNews(state.update.notes ?? '')) }),
     close: () => {
       state.news = null
       if (state.update.current && state.update.current !== state.settings.seenVersion) updateSettings({ seenVersion: state.update.current })

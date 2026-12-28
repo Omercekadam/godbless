@@ -11,7 +11,7 @@ import Panel from '../../components/Panel.svelte'
 import SettingsView from '../../components/Settings.svelte'
 import UsageModule from '../../components/UsageModule.svelte'
 import type { AntigravityUsage } from '../bridge/types'
-import { BEFORE_NEWS, NEWS, newsBetween } from '../news/news'
+import { NEWS } from '../news/news'
 import { createPersist } from '../settings/persist'
 import { createAppState, type AppState } from './app.svelte'
 
@@ -347,10 +347,13 @@ describe('yenilikler', () => {
   test('shows once after an update and remembers it', async () => {
     const { host, app } = await started({ seenVersion: '' })
     host.emit('update.state', state(latest))
-    expect(app.state.news?.items).toEqual(newsBetween(BEFORE_NEWS, latest))
+    expect(app.state.news?.items).toEqual(NEWS)
     expect(app.state.news?.items[0].version).toBe(latest)
     const view = render(NewsView, { app })
     expect(view.getByText(NEWS[0].items[0].title)).toBeTruthy()
+    const shown = view.getAllByRole('heading', { level: 3 }).map((h) => /\d+\.\d+\.\d+/.exec(h.textContent)?.[0])
+    expect(shown).toEqual(NEWS.map((n) => n.version))
+    expect(shown.at(-1)).toBe('1.0.0')
     await fireEvent.click(view.getByText('Tamam'))
     expect(app.state.settings.seenVersion).toBe(latest)
     host.emit('update.state', state(latest))
@@ -370,7 +373,7 @@ describe('yenilikler', () => {
     host.emit('update.state', state('1.5.0', '1.6.0', '## 1.6.0 (1 Şubat 2027)\n- **Telefon:** geldi'))
     flushSync()
     await fireEvent.click(view.getByText('Neler geliyor?'))
-    expect(app.state.news).toEqual({ title: 'Neler geliyor?', items: [{ version: '1.6.0', date: '1 Şubat 2027', items: [{ title: 'Telefon', text: 'geldi' }] }] })
+    expect(app.state.news).toEqual({ title: 'Neler geliyor?', items: [{ version: '1.6.0', date: '1 Şubat 2027', items: [{ title: 'Telefon', text: 'geldi' }] }, ...NEWS] })
   })
 })
 
