@@ -139,7 +139,7 @@
         {#each old as v (v.until)}
           <div class="version" title={v.text.slice(0, 400)}>
             <span class="num">{when(v.at)}</span>
-            <span class="peek">{who(v.by)}: {noteTitle(v)}</span>
+            <span class="peek">{who(v.by)}: {v.text.replace(/\s+/g, ' ').trim().slice(0, 90) || noteTitle(v)}</span>
             <button type="button" class="link" onclick={() => app.history.restore(note.id, v)}>Bu hâle dön</button>
           </div>
         {/each}

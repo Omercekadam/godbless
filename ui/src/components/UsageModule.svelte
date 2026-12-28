@@ -63,7 +63,7 @@
 </script>
 
 {#snippet value(w: UsageWindow | null)}
-  <span class="num value" class:warn={pct(w, now) >= WARN}>%{pct(w, now)}{#if pct(w, now) >= WARN}<span> ▲</span>{/if}</span>
+  <span class="num value" class:warn={pct(w, now) >= WARN}>%{pct(w, now)}{#if pct(w, now) >= WARN}<span class="up">▲</span>{/if}</span>
 {/snippet}
 
 {#snippet bar(g: Group, label: string, w: UsageWindow | null)}
@@ -78,7 +78,7 @@
       {#if busiest}
         <span class="label">{busiest.name}</span>
         {#each windows(busiest) as r (r.label)}
-          {#if r.w}<span class="num" class:warn={pct(r.w, now) >= WARN}>{r.short} %{pct(r.w, now)}{#if pct(r.w, now) >= WARN}<span> ▲</span>{/if}</span>{#if layout === 'full'}<span class="muted">{resetText(r.w, r.week, now)}</span>{/if}{/if}
+          {#if r.w}<span class="num" class:warn={pct(r.w, now) >= WARN}>{r.short} %{pct(r.w, now)}{#if pct(r.w, now) >= WARN}<span class="up">▲</span>{/if}</span>{#if layout === 'full'}<span class="muted">{resetText(r.w, r.week, now)}</span>{/if}{/if}
         {/each}
       {:else}
         <span class="muted">{messages[0]}</span>
@@ -222,6 +222,9 @@
     text-align: right;
     font-family: var(--font-num);
     font-weight: var(--weight-num);
+  }
+  .up {
+    margin-left: 4px;
   }
   .num.warn {
     color: var(--warn);

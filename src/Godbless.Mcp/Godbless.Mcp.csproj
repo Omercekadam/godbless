@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Claude Code'un baslattigi yardimci program: stdio'dan MCP konusur, istegi panele boruyla iletir.
+       Pencere acmasin diye WinExe; standart giris ve cikis yine calisir. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>godbless-mcp</AssemblyName>
+    <RootNamespace>Godbless.Mcp</RootNamespace>
+    <SelfContained>false</SelfContained>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Godbless.Core\Notes\*.cs" Link="Notes\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

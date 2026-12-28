@@ -101,6 +101,15 @@ public sealed record AppIconEvent(string Aumid, string DataUrl);
 // Error: "login" (giris yok/suresi dolmus; Claude Code acilinca kendisi yeniler), "network", ya da null.
 public sealed record ClaudeUsageEvent(UsageWindow? FiveHour, UsageWindow? SevenDay, long ReceivedAt, string? Error = null);
 
+// Error: "closed" (Antigravity kapali; son degerler durur), "format" (cevap taninmadi) ya da null.
+public sealed record AntigravityUsageEvent(bool Installed, IReadOnlyList<AntigravityGroup> Groups, long ReceivedAt, string? Error);
+
+// Claude'un arac cagrisi; Args JSON metnidir. Arayuz "ai.reply" ile cevaplar.
+public sealed record AiRequestEvent(int Id, string Tool, string Args);
+
+// "off" | "busy" | "on" | "noCli" | "failed"
+public sealed record AiStatusEvent(string Status);
+
 // Muzik uygulamasinin sesinden vurus (0..1 guc) ve 3 sn'lik yumusatilmis seviye (0..1). Ses verisi gonderilmez.
 public sealed record MediaBeatEvent(double Strength);
 
@@ -109,8 +118,8 @@ public sealed record MediaLevelEvent(double Level);
 // "listening" | "unavailable" | "off"
 public sealed record MediaBeatSourceEvent(string Status);
 
-// Status: "idle" (henuz denetlenmedi) | "current" | "checking" | "downloading" | "ready" | "failed" | "unsupported". Next yalnizca "ready" iken dolu.
-public sealed record UpdateStateEvent(string Status, string Current, string? Next);
+// Status: "idle" (henuz denetlenmedi) | "current" | "checking" | "downloading" | "ready" | "failed" | "unsupported". Next ve Notes (paketin icindeki yenilikler) yalnizca "ready" iken dolu.
+public sealed record UpdateStateEvent(string Status, string Current, string? Next, string? Notes = null);
 
 // 40 frekans cubugu (0-100), saniyede ~30. Ses verisi gonderilmez.
 public sealed record MediaSpectrumEvent(int[] Bars);

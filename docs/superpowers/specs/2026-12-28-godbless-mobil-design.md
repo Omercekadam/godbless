@@ -1,6 +1,6 @@
 # godbless telefon uygulaması (tasarım taslağı)
 
-Tarih: 2026-12-28. Durum: görünüm ve kapsam onay bekliyor; yapımı v1.5'ten sonra.
+Tarih: 2026-12-28. Durum: görünüm onaylandı (2026-12-28: Defter ile Açılan liste birleşimi); yapımı v1.5'ten sonra.
 Ekranlar: https://claude.ai/artifact/Hvy9Xp4r3twNN84omERjDY ("Telefon, bütün ekranlar").
 
 ## Amaç
@@ -54,6 +54,6 @@ Aynı ekranlar web sürümü olarak "Ana Ekrana Ekle" ile çalışır. Web sür�
 
 ## Açık konular
 
-- Ömer görünümü onaylayacak ya da "başka ilk ekranlar" sayfasındaki altı alternatiften (A-F) birine kayacak.
+- Görünüm onaylandı: "Telefon, bütün ekranlar" sayfasındaki birleşik tasarım.
 - Dik yazılı sekmelerin Android widget'ında çizilip çizilemeyeceği denenmedi; taslakta widget sekmeleri bu yüzden yazısız.
 - Telefonun yazıya çevirmesinin Türkçe'de internetsiz çalışıp çalışmadığı denenmedi.

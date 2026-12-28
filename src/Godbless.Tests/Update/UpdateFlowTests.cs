@@ -12,9 +12,9 @@ public sealed class UpdateFlowTests
         public bool Supported { get; set; } = true;
         public string Current => "1.1.0";
         public int Fetches;
-        public Func<Action, Task<string?>> Fetch = _ => Task.FromResult<string?>(null);
+        public Func<Action, Task<UpdateFound?>> Fetch = _ => Task.FromResult<UpdateFound?>(null);
 
-        public Task<string?> FetchAsync(Action downloading)
+        public Task<UpdateFound?> FetchAsync(Action downloading)
         {
             Fetches++;
             return Fetch(downloading);
@@ -56,7 +56,7 @@ public sealed class UpdateFlowTests
     [Fact]
     public async Task Parallel_checks_fetch_once()
     {
-        var gate = new TaskCompletionSource<string?>();
+        var gate = new TaskCompletionSource<UpdateFound?>();
         _feed.Fetch = _ => gate.Task;
         var flow = Create();
         var first = flow.CheckAsync(T0);
@@ -74,28 +74,28 @@ public sealed class UpdateFlowTests
         _feed.Fetch = downloading =>
         {
             downloading();
-            return Task.FromResult<string?>("1.2.0");
+            return Task.FromResult<UpdateFound?>(new("1.2.0", "## 1.2.0\n- yeni"));
         };
         var flow = Create();
         Assert.False(flow.CanApply);
         await flow.CheckAsync(T0);
         Assert.Equal(["checking", "downloading", "ready"], _sent.Select(e => e.Status));
-        Assert.Equal(new UpdateStateEvent("ready", "1.1.0", "1.2.0"), _sent[^1]);
+        Assert.Equal(new UpdateStateEvent("ready", "1.1.0", "1.2.0", "## 1.2.0\n- yeni"), _sent[^1]);
         Assert.True(flow.CanApply);
     }
 
     [Fact]
     public async Task Failure_is_failed_and_logged_once_until_success()
     {
-        _feed.Fetch = _ => Task.FromException<string?>(new HttpRequestException("gizli ayrinti"));
+        _feed.Fetch = _ => Task.FromException<UpdateFound?>(new HttpRequestException("gizli ayrinti"));
         var flow = Create();
         await flow.CheckAsync(T0);
         await flow.CheckAsync(T0);
         Assert.Equal("failed", flow.Status);
         Assert.Equal("Guncelleme denetlenemedi (HttpRequestException)", Assert.Single(_warnings));
-        _feed.Fetch = _ => Task.FromResult<string?>(null);
+        _feed.Fetch = _ => Task.FromResult<UpdateFound?>(null);
         await flow.CheckAsync(T0);
-        _feed.Fetch = _ => Task.FromException<string?>(new HttpRequestException());
+        _feed.Fetch = _ => Task.FromException<UpdateFound?>(new HttpRequestException());
         await flow.CheckAsync(T0);
         Assert.Equal(2, _warnings.Count);
     }
@@ -116,7 +116,7 @@ public sealed class UpdateFlowTests
     [Fact]
     public async Task Ready_stops_further_checks()
     {
-        _feed.Fetch = _ => Task.FromResult<string?>("1.2.0");
+        _feed.Fetch = _ => Task.FromResult<UpdateFound?>(new("1.2.0", "## 1.2.0\n- yeni"));
         var flow = Create();
         await flow.CheckAsync(T0);
         await flow.CheckAsync(T0);

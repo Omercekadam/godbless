@@ -22,8 +22,10 @@ Step 'Arayuz testleri' { npm --prefix ui run test }
 Step 'Arayuz derlemesi' { npm --prefix ui run build }
 Step 'C# testleri' { dotnet test godbless.sln --nologo }
 Step 'Yayin (Release, win-x64)' { dotnet publish src/Godbless -c Release -r win-x64 --self-contained false -o $Output --nologo }
+# Claude Code'un baslattigi yardimci program; panel bunu sabit bir klasore kopyalar.
+Step 'Claude yardimci programi' { dotnet publish src/Godbless.Mcp -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o "$Output\claude" --nologo }
 
-foreach ($f in "$Output\godbless.exe", "$Output\wwwroot\index.html") {
+foreach ($f in "$Output\godbless.exe", "$Output\wwwroot\index.html", "$Output\claude\godbless-mcp.exe") {
     if (-not (Test-Path -LiteralPath $f)) {
         Write-Host "BASARISIZ: $f yok" -ForegroundColor Red
         exit 1

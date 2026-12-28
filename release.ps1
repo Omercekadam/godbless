@@ -13,6 +13,10 @@ $out = 'releases\yayin'
 $version = ([xml](Get-Content -LiteralPath 'src\Godbless\Godbless.csproj' -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 if ($version -notmatch '^\d+\.\d+\.\d+$') { Write-Host "BASARISIZ: surum okunamadi ($version)" -ForegroundColor Red; exit 1 }
 
+# Panelde "Neler geliyor?" ve GitHub surum sayfasi bu bolumu gosterir; yazilmadan surum cikmaz.
+$news = [regex]::Match([IO.File]::ReadAllText("$PSScriptRoot\YENILIKLER.md"), "(?ms)^## $([regex]::Escape($version))\b.*?(?=^## |\z)").Value.Trim()
+if ($news -notmatch '(?m)^- ') { Write-Host "BASARISIZ: YENILIKLER.md icinde $version bolumu yok" -ForegroundColor Red; exit 1 }
+
 function Step([string]$name, [scriptblock]$run) {
     Write-Host ""
     Write-Host "==> $name" -ForegroundColor Cyan
@@ -40,10 +44,12 @@ Write-Host "==> Onceki surum" -ForegroundColor Cyan
 dotnet vpk download github --repoUrl $repo -o $out
 if ($LASTEXITCODE -ne 0) { Write-Host 'Onceki paket alinamadi; fark paketi uretilmeyecek.' -ForegroundColor Yellow }
 
+$notes = 'releases\yenilikler.md'
+[IO.File]::WriteAllText("$PSScriptRoot\$notes", $news)
 Step "Paket $version" {
     dotnet vpk pack --runtime win-x64 --packId GodblessPanel --packTitle godbless --packAuthors Omercekadam --packVersion $version `
         --packDir $app --mainExe godbless.exe --icon src\Godbless\Assets\godbless.ico `
-        --framework 'net10.0-x64-desktop,webview2' --aumid godbless.panel --noPortable -o $out
+        --framework 'net10.0-x64-desktop,webview2' --aumid godbless.panel --noPortable --releaseNotes $notes -o $out
 }
 
 if ($Publish) {

@@ -139,6 +139,23 @@ export function mockTransport(): Transport {
           ],
         })
         emit('claude.sessions', { items: [{ id: 'ornek', project: 'godbless', status: 'idle', since: now - 7 * 60_000 }] })
+        const hours = (h: number) => Math.round(now / 1000) + h * 3600
+        emit('claude.usage', { fiveHour: { usedPercentage: 34, resetsAt: hours(2.2) }, sevenDay: { usedPercentage: 52, resetsAt: hours(70) }, receivedAt: now })
+        // ?antigravity: ikinci kullanim kaynagi; ?guncelleme: hazir bekleyen surum.
+        emit('antigravity.usage', {
+          installed: query.has('antigravity'),
+          groups: query.has('antigravity')
+            ? [
+                { name: 'Gemini', fiveHour: { usedPercentage: 23, resetsAt: hours(3.7) }, sevenDay: { usedPercentage: 21, resetsAt: hours(28) } },
+                { name: 'Claude ve GPT', fiveHour: { usedPercentage: 84, resetsAt: hours(1.1) }, sevenDay: { usedPercentage: 41, resetsAt: hours(90) } },
+              ]
+            : [],
+          receivedAt: now,
+          error: null,
+        })
+        emit('ai.status', { status: 'on' })
+        if (query.has('guncelleme'))
+          emit('update.state', { status: 'ready', current: '1.5.0', next: '1.6.0', notes: '## 1.6.0 (1 Şubat 2027)\n\n- **Telefon uygulaması:** Örnek açıklama.' })
         let cpu = 18
         const tick = () => {
           cpu = Math.max(3, Math.min(97, cpu + (Math.random() - 0.5) * 12))
@@ -155,7 +172,7 @@ export function mockTransport(): Transport {
         tick()
         setInterval(tick, 1000)
       } else if (type === 'store.load' && data.key === 'settings' && preview) {
-        emit('store.data', { key: 'settings', json: JSON.stringify({ firstRunDone: true, skeleton: preview, glassClarity: Number(query.get('cam') ?? 0), weatherCity: query.get('sehir') ?? '' }), restoredFromBackup: false })
+        emit('store.data', { key: 'settings', json: JSON.stringify({ firstRunDone: true, skeleton: preview, glassClarity: Number(query.get('cam') ?? 0), weatherCity: query.get('sehir') ?? '', aiRead: query.has('claude'), aiWrite: query.has('claude'), seenVersion: '1.5.0' }), restoredFromBackup: false })
       } else if (type === 'calendar.add') {
         const ok = /\.ics$|webcal:/.test((data as { url: string }).url)
         if (ok) feeds = [...feeds, { id: `${feeds.length}`.repeat(12), source: 'google', name: 'Google Takvim', color: feeds.length % 6, status: 'ok', updatedAt: Date.now() }]
@@ -191,7 +208,12 @@ export function mockTransport(): Transport {
                   { id: 'k1', text: 'Sunumu bitir', column: 'today', due: day(0) },
                   { id: 'k2', text: 'Fatura öde', column: 'next', due: day(3) },
                   { id: 'k3', text: 'Kargoyu al', column: 'done', due: day(-2), doneAt: now },
-                  { id: 'k4', text: 'Yedek al', column: 'today', due: day(-1) },
+                  { id: 'k4', text: 'Yedek al', column: 'today', due: day(-1), owner: 'claude' },
+                  { id: 'n1', title: 'Stand listesi', color: 'warn', pinnedAt: 1, by: 'claude', aiAt: now, text: 'Cumaya kadar:\n- [x] Uzatma kablosu\n- [ ] Sticker baskısı\n- [ ] Masa örtüsü\n- [ ] İsim kartları' },
+                  { id: 'n2', title: 'Film listesi', color: 'accent', text: '- [x] Örnek film bir\n- [ ] Örnek film iki\n- [ ] Örnek film üç' },
+                  { id: 'n3', title: '', color: 'plain', text: 'Toplantıda konuşulacaklar\nBütçe, tarih ve yer. Salonun boş günlerini sormayı unutma.' },
+                  { id: 'n4', title: 'Hediye fikirleri', color: 'ok', hiddenFromAi: true, text: 'Kulaklık ya da kitap' },
+                  { id: 'c1', title: 'Eski not', color: 'plain', text: 'Çöpteki örnek not', deletedAt: now - 4 * 86_400_000 },
                 ],
               }
         emit('store.data', { key: data.key, json: JSON.stringify(sample), restoredFromBackup: false })

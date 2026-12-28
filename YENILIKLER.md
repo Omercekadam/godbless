@@ -12,15 +12,15 @@ Bu dosya panelde "Yenilikler" ekranında ve GitHub sürüm sayfasında görünü
 - **Yenilikler ekranı:** Güncellemeden önce ne geleceğini, sonra ne değiştiğini buradan okursun.
 - **Hava simgeleri:** Sisli günlerde görünen beyaz kare düzeldi, bütün simgeler yenilendi.
 
-## 1.4.7 (24 Aralık 2026)
+## 1.4.7 (22 Aralık 2026)
 
 - **Daha az işlemci:** Müzik çalarken panel belirgin biçimde daha az işlemci kullanır.
 
-## 1.4.5 (22 Aralık 2026)
+## 1.4.5 (20 Aralık 2026)
 
 - **Fotoğrafları düzenle:** Önizleme, sıra ve geçiş süresi tek pencerede; geçişler daha yumuşak.
 - **Sabit notlar:** Sabitlediğin not hep en başta durur.
 
-## 1.4.0 (20 Aralık 2026)
+## 1.4.0 (16 Aralık 2026)
 
 - **Google ve Apple takvimi:** Takvim adresini bağla, etkinliklerin panelde görünsün.

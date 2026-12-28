@@ -65,7 +65,7 @@ public sealed record StoreLoadCommand(string Key) : ICommand
 
 public sealed record StoreSaveCommand(string Key, string Json) : ICommand
 {
-    public const int MaxBytes = 1_048_576;
+    public const int MaxBytes = JsonStore.MaxFileBytes;
 
     public bool IsValid() => JsonStore.AllowedKeys.Contains(Key) && Encoding.UTF8.GetByteCount(Json) <= MaxBytes;
 }
@@ -111,9 +111,25 @@ public sealed record OpenNotificationSettingsCommand() : ICommand
 }
 
 // Hangi izleyicilerin calisacagi: arayuz yalnizca gorunen modullerin verisini ister (performans butcesi, spec 3.3).
-public sealed record MonitorSetCommand(bool System, bool Top, bool Network, bool Privacy, bool Claude, bool ClaudeUsage) : ICommand
+public sealed record MonitorSetCommand(bool System, bool Top, bool Network, bool Privacy, bool Claude, bool ClaudeUsage, bool Antigravity) : ICommand
 {
     public bool IsValid() => true;
+}
+
+// Claude baglantisi (v1.5): boru acik mi, Claude Code'a kayit ve bir arac cagrisinin cevabi.
+public sealed record AiListenCommand(bool On) : ICommand
+{
+    public bool IsValid() => true;
+}
+
+public sealed record AiRegisterCommand(bool On) : ICommand
+{
+    public bool IsValid() => true;
+}
+
+public sealed record AiReplyCommand(int Id, bool Ok, string Text) : ICommand
+{
+    public bool IsValid() => Id > 0;
 }
 
 // Sarki sozleri modulu gorunurken cekirdek calan parcanin sozlerini arar (LRCLIB).

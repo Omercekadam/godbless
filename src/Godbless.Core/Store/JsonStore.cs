@@ -9,9 +9,12 @@ public sealed record StoreReadResult(string? Json, bool RestoredFromBackup);
 // Yazma atomiktir (gecici dosya + yer degistirme) ve her yazmada bir onceki surum .bak olarak kalir.
 // Kopru uzerinden yalnizca AllowedKeys yazilabilir; cekirdege ozel dosyalar (kisayollar) ayri bir ornekle, kendi anahtar
 // listesiyle tutulur ki arayuz onlara yazamasin (spec 9: kisayollar yalnizca kimlikle calisir).
-public sealed class JsonStore(string rootDirectory, int maxBytes = 1_048_576, IReadOnlyList<string>? keys = null)
+public sealed class JsonStore(string rootDirectory, int maxBytes = JsonStore.MaxFileBytes, IReadOnlyList<string>? keys = null)
 {
-    public static IReadOnlyList<string> AllowedKeys { get; } = ["settings", "profiles", "rules", "snoozes", "cards", "timer", "themes", "habits", "repeats"];
+    // 300 uzun not ve cop kutusu sigsin.
+    public const int MaxFileBytes = 4 * 1_048_576;
+
+    public static IReadOnlyList<string> AllowedKeys { get; } = ["settings", "profiles", "rules", "snoozes", "cards", "timer", "themes", "habits", "repeats", "history"];
 
     private readonly IReadOnlyList<string> _keys = keys ?? AllowedKeys;
 

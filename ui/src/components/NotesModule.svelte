@@ -102,7 +102,7 @@
   .wall {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    grid-auto-rows: 120px;
+    grid-auto-rows: 134px;
     gap: 8px;
     min-height: 0;
     overflow-y: auto;
@@ -192,6 +192,8 @@
     overflow: hidden;
     font-size: 13px;
     pointer-events: none;
+    /* Sigmayan son satir yarim kesilmesin. */
+    mask-image: linear-gradient(#000 calc(100% - 12px), transparent);
   }
   [data-size='l'] .body {
     gap: 4px;

@@ -29,10 +29,11 @@ WhatsApp, Discord ve diğer uygulamaların Windows bildirimlerini bir akış ola
 | 🎚️ **Ses spektrumu** | Çalan müziğin frekansları, albüm kapağı renklerinde ince çubuklar olarak akar. Oyun modunda durur. |
 | 🌤️ **Saat ve hava durumu** | Saat, tarih; sıcaklık, hissedilen, sıradaki yağmur ve 5 günlük tahmin. Tıklayınca rüzgâr, nem ve günlerin yağış ihtimali ([Open-Meteo](https://open-meteo.com), anahtarsız). |
 | 🖥️ **Sistem ve ağ** | CPU, GPU (NVIDIA: yük, sıcaklık, VRAM), RAM; modem ve internet ping'i, indirme/yükleme. Eşik aşılınca uyarı. |
-| 🤖 **Claude Code** | Cevap ya da izin bekleyen oturumlar en üstte; 5 saatlik ve haftalık kullanım limitin. |
+| 🤖 **Claude Code** | Cevap ya da izin bekleyen oturumlar en üstte. İstersen Claude notlarını ve görev panonu okur, düzenler, sana verdiğin işi alır. |
+| 📊 **Kullanım limitleri** | Claude ve Antigravity'nin 5 saatlik ve haftalık doluluğu; büyük boyda yan yana. |
 | 🔊 **Ses** | Çıkış cihazı değiştirme, çıkış/mikrofon sesi ve uygulama bazında ses. |
 | ⚡ **Kısayollar** | Uygulama, klasör, site, betik, hazır eylemler (kilitle, ekranı kapat, mikrofonu kapat) ve tek tıkla açılan gruplar. |
-| 📝 **Notlar, görevler, zamanlayıcı** | Renkli not duvarı (önemli notu başa sabitle), Bugün/Sırada/Bitti panosu (görevlere tarih verilebilir), pomodoro. |
+| 📝 **Notlar, görevler, zamanlayıcı** | Renkli not duvarı (önemli notu başa sabitle, satırları işaretlenen maddelere çevir, eski hallerine dön), 30 günlük çöp kutusu, Bugün/Sırada/Bitti panosu (görevlere tarih verilebilir), pomodoro. |
 | 🔥 **Günlük takip** | Her gün işaretlediğin alışkanlıklar ve zincirin uzunluğu; tıklayınca GitHub tarzı 26 haftalık grafik. |
 | 📅 **Takvim** | Ay görünümü; tarihli görevler gününde nokta olarak görünür, günü gelen "Sırada" görevi "Bugün"e geçer. Her hafta / ay / yıl tekrarlanan görevler (kira, doğum günü), resmî tatiller ve özel günler (yılbaşı, bayramlar, kandiller, anneler günü), gün araması. Google ve Apple takvimini bağlayınca derslerin ve etkinliklerin saatleriyle görünür. |
 | 🖼️ **Fotoğraf** | Seçtiğin fotoğraflar sırayla geçer (1/5/15/60 dk ya da sabit); kartta hangi kısmın görüneceğini sen seçersin. Kalem düğmesi önizlemeli düzenlemeyi açar: ekle, kaldır, sürükleyerek sırala. |
@@ -49,7 +50,7 @@ Windows 10 2004 (19041) veya üstü gerekir; Windows 11 önerilir. Panel kullan�
 
 ### Güncelleme
 
-Panel açılışta ve 6 saatte bir yeni sürüme bakar, varsa arka planda indirir ve üst çubukta **"Güncelleme hazır"** düğmesini gösterir. Basınca birkaç saniye kapanıp yeni sürümle açılır. Basmazsan güncelleme panelin bir sonraki açılışında kurulur; açık panel kendiliğinden kapanmaz. Ayarların, notların ve temaların korunur. Oyun modunda denetim yapılmaz.
+Panel açılışta ve 6 saatte bir yeni sürüme bakar, varsa arka planda indirir ve üst çubukta **"Güncelleme hazır"** düğmesini gösterir. Basınca birkaç saniye kapanıp yeni sürümle açılır. Basmazsan güncelleme panelin bir sonraki açılışında kurulur; açık panel kendiliğinden kapanmaz. Kurmadan önce **"Neler geliyor?"** ile değişiklikleri okuyabilirsin; güncellemeden sonra bir kez özet çıkar, eskiler Ayarlar > Sürüm > Yenilikler'dedir. Ayarların, notların ve temaların korunur. Oyun modunda denetim yapılmaz.
 
 Kapatmak ya da elle denetlemek için: Ayarlar → Sürüm.
 
@@ -148,6 +149,20 @@ godbless.exe notify --title "Derleme" --text "bitti" --app "build"
 
 Çıkış kodu: `0` gönderildi, `1` panel açık değil, `2` hatalı argüman. Dakikada en fazla 30 kart.
 
+### Claude notlarını düzenlesin
+
+Ayarlar > Claude bölümünde **Notlarımı ve görevlerimi görsün**'ü aç; panel kendini Claude Code'a tanıtır (`claude mcp add`, yalnızca bu bilgisayarda). Açık Claude oturumlarını yeniden başlat, sonra "notlarımdan stand listesini oku, eksikleri panoya yaz" gibi iste.
+
+- **Üç ayrı izin:** görsün, değiştirebilsin, silebilsin. Üçü de başta kapalıdır.
+- **Görevi Claude'a ver:** karttaki **Claude** düğmesine bas, sonra Claude'a "panelden verdiğim işleri yap" de. Panel Claude'u kendiliğinden başlatmaz.
+- **Geri al:** Claude'un değiştirdiği notun ve görevin üstünde "Geri al" çıkar (bir gün ya da notu açıp kapatana kadar). Notun **Eski halleri**'nden 30 gün geriye dönebilirsin. Sen bir nota yazarken Claude onu değiştiremez.
+- **Claude görmesin:** notu açıp bunu seçersen o not Claude'a hiçbir yoldan verilmez.
+- Claude'un okuduğu not, o sohbetin parçası olarak Anthropic'e gider.
+
+### Antigravity kullanım limiti
+
+Antigravity kuruluysa kullanım kartında **Claude / Antigravity** seçimi çıkar. Veri, açık olan Antigravity'nin bu bilgisayardaki kendi servisinden gelir; internete ya da Google hesabına bağlanılmaz. Antigravity kapalıyken son değer ve ne kadar eski olduğu görünür.
+
 ### Claude Code kullanım limiti
 
 Claude Code'a giriş yaptıysan modül 5 saatlik ve haftalık limit yüzdesini kendiliğinden gösterir. Claude Code statusLine'ına `godbless.exe usage` eklersen veri anlık gelir. Ayrıntı: [docs/faz-4-kararlar.md](docs/faz-4-kararlar.md).
@@ -159,6 +174,7 @@ Claude Code'a giriş yaptıysan modül 5 saatlik ve haftalık limit yüzdesini k
 - **Fotoğraf kartı** seçtiğin görselin küçültülmüş kopyasını saklar; asıl dosyaya dokunmaz, yerini kaydetmez, hiçbir yere göndermez.
 - **Dışarıya giden istekler:** şarkı sözleri için parça adı/sanatçı/albüm/süre ([lrclib.net](https://lrclib.net)), hava durumu için şehir adı ve koordinat ([open-meteo.com](https://open-meteo.com)), ping için modem ve `1.1.1.1`. Takvim bağlarsan yalnızca o adres (google.com, icloud.com ya da Outlook) okunur; adres diske Windows hesabınla şifrelenerek yazılır, etkinlikler diske yazılmaz. Claude kullanım limiti için Anthropic, güncelleme için bu deponun sürümleri (github.com; kişisel bilgi gönderilmez). Arayüzün güvenlik politikası (CSP) başka hiçbir adrese bağlantıya izin vermez.
 - **Claude Code:** `~/.claude/.credentials.json` içinden yalnızca erişim anahtarı okunur, hiçbir yere yazılmaz ve günlüğe geçmez.
+- **Claude ve notların:** Ayarlar > Claude kapalıyken bağlantı hiç kurulmaz. Açıkken yalnızca aynı Windows kullanıcısının programları, yalnızca notlara ve görevlere ulaşır. Günlüğe yalnızca "not değişti" türünden satır düşer, içerik yazılmaz.
 
 | Ne | Nerede |
 |---|---|
@@ -215,6 +231,7 @@ dotnet test godbless.sln
 |---|---|
 | `src/Godbless` | Windows uygulaması: WinForms + WebView2 kabuğu, bildirim/medya/ses/sistem izleyicileri, tepsi, kısayollar |
 | `src/Godbless.Core` | Platformdan bağımsız mantık: köprü komutları, kurallar, vuruş dedektörü, LRC ayrıştırma |
+| `src/Godbless.Mcp` | Claude Code'un başlattığı küçük yardımcı program; istekleri panele iletir |
 | `src/Godbless.Tests` | C# testleri (xUnit) |
 | `ui` | Svelte 5 + TypeScript arayüz |
 | `docs` | Tasarım belgeleri, faz kararları, ölçümler |
@@ -228,7 +245,7 @@ Arayüz ile çekirdek yalnızca tanımlı bir mesaj köprüsüyle konuşur. Hiç
 - GPU bilgisi yalnızca NVIDIA'da; CPU sıcaklığı bilinçli olarak yok (çekirdek sürücüsü gerekir).
 - Varsayılan ses cihazını değiştirmek belgelenmemiş bir Windows arabirimiyle yapılır; bir Windows güncellemesi bozabilir.
 - Şarkı sözleri topluluk veritabanından gelir; az bilinen parçalarda olmayabilir. Tarayıcıdaki videolarda başlık ve sanatçı çoğunlukla eşleşmez.
-- Claude Code oturum dosyaları ve kullanım adresi belgelenmemiştir; değişirse ilgili modül sessizce boş kalır ya da "alınamıyor" yazar.
+- Claude Code oturum dosyaları, kullanım adresi ve Antigravity'nin yerel servisi belgelenmemiştir; değişirse ilgili modül sessizce boş kalır ya da "alınamıyor" yazar.
 
 ## Lisans
 

@@ -2,6 +2,9 @@ using Godbless.Core.Bridge;
 
 namespace Godbless.Core.Update;
 
+// Notes: paketin icindeki yenilikler metni (YENILIKLER.md'nin o surume ait bolumu); eski paketlerde yoktur.
+public sealed record UpdateFound(string Version, string? Notes);
+
 // Guncellemenin geldigi yer. Supported false: kurulumla yuklenmemis kopya (gelistirme, zip).
 public interface IUpdateFeed
 {
@@ -9,8 +12,8 @@ public interface IUpdateFeed
 
     string Current { get; }
 
-    // Yeni surum varsa indirir ve surumunu dondurur; yoksa null. Indirme baslarken downloading cagrilir.
-    Task<string?> FetchAsync(Action downloading);
+    // Yeni surum varsa indirir ve dondurur; yoksa null. Indirme baslarken downloading cagrilir.
+    Task<UpdateFound?> FetchAsync(Action downloading);
 }
 
 // Guncelleme denetiminin durumu ve zamani. Uygulamayi kapatmaz: hazir surumu yalnizca bildirir, kurmaya
@@ -23,7 +26,8 @@ public sealed class UpdateFlow(IUpdateFeed feed, Action<UpdateStateEvent> send, 
     private DateTimeOffset _next = start + FirstCheck;
     private bool _busy;
     private bool _failureLogged;
-    private string? _found;
+    private const int MaxNotes = 20_000;
+    private UpdateFound? _found;
 
     // Arayuz ayari bildirene kadar kapali.
     public bool Auto { get; set; }
@@ -60,7 +64,8 @@ public sealed class UpdateFlow(IUpdateFeed feed, Action<UpdateStateEvent> send, 
         }
     }
 
-    public void Resend() => send(new UpdateStateEvent(Status, feed.Current, CanApply ? _found : null));
+    public void Resend() => send(new UpdateStateEvent(Status, feed.Current, CanApply ? _found!.Version : null,
+        CanApply && _found!.Notes is { Length: > 0 and <= MaxNotes } notes ? notes : null));
 
     private void Set(string status)
     {

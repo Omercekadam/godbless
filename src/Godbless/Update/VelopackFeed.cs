@@ -20,13 +20,13 @@ internal sealed class VelopackFeed : IUpdateFeed
     public string Current { get; } = typeof(VelopackFeed).Assembly.GetName().Version?.ToString(3) ?? "";
 
     // Agdan indirme ve fark paketini birlestirme arayuz is parcaciginda yapilmaz; bildirim ona geri doner.
-    public async Task<string?> FetchAsync(Action downloading)
+    public async Task<UpdateFound?> FetchAsync(Action downloading)
     {
         var info = await Task.Run(_manager.CheckForUpdatesAsync);
         if (info is null) return null;
         downloading();
         await Task.Run(() => _manager.DownloadUpdatesAsync(info));
-        return info.TargetFullRelease.Version.ToString();
+        return new UpdateFound(info.TargetFullRelease.Version.ToString(), info.TargetFullRelease.NotesMarkdown);
     }
 
     // Onceki calismada inmis guncelleme varsa kurup yeniden baslatir; bu surec o anda kapanir.

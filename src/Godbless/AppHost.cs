@@ -195,6 +195,7 @@ internal sealed class AppHost : ApplicationContext
         {
             _monitors.Set(c);
             _usagePoller?.SetActive(c.ClaudeUsage);
+            _antigravity?.SetActive(c.Antigravity);
             return Task.CompletedTask;
         });
         _notify = new NotifyServer(Events, Log);
@@ -219,6 +220,18 @@ internal sealed class AppHost : ApplicationContext
         {
             if (_usage is { } u) Events.Send("claude.usage", u);
         };
+        _antigravity = new Claude.AntigravityPoller(Log, e => Events.Send("antigravity.usage", e));
+        UiReady += () => Events.Send("antigravity.usage", _antigravity.Last);
+        // v1.5: Claude'un paneldeki notlara ve panoya erisimi (Ayarlar > Claude; ilk kurulumda kapali).
+        _notesPipe = new Notes.NotesPipe(Events, Log);
+        _connector = new Notes.ClaudeConnector(Log, s => Events.Send("ai.status", new AiStatusEvent(s)));
+        Router.Register<AiListenCommand>("ai.listen", c => Done(() =>
+        {
+            _notesPipe.Listen(c.On);
+            if (c.On) _connector.Refresh();
+        }));
+        Router.Register<AiRegisterCommand>("ai.register", c => Done(() => _connector.Register(c.On)));
+        Router.Register<AiReplyCommand>("ai.reply", c => Done(() => _notesPipe.OnReply(c.Id, c.Ok, c.Text)));
         _icons = new AppIconService(KnownAumids, Events, Log);
         Router.Register<AppIconCommand>("app.icon", c => Done(() => _icons.Request(c.Aumid)));
 
@@ -424,6 +437,9 @@ internal sealed class AppHost : ApplicationContext
     private ClaudeUsageEvent? _usage;
     private long? _usageFromStatusLineMs;
     private readonly Claude.ClaudeUsagePoller? _usagePoller;
+    private readonly Claude.AntigravityPoller? _antigravity;
+    private readonly Notes.NotesPipe _notesPipe;
+    private readonly Notes.ClaudeConnector _connector;
 
     private static Task Done(Action action)
     {
@@ -521,6 +537,9 @@ internal sealed class AppHost : ApplicationContext
         _monitors.Dispose();
         _notify.Dispose();
         _usagePoller?.Dispose();
+        _antigravity?.Dispose();
+        _notesPipe.Dispose();
+        _connector.Dispose();
         _audio.Dispose();
         Notifications.Dispose();
         Placement.Dispose();

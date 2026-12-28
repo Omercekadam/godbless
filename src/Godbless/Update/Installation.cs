@@ -45,6 +45,7 @@ internal static class Installation
     public static void CleanUp()
     {
         AutoStart.RemoveIfOwn();
+        Notes.ClaudeConnector.Forget();
         try
         {
             Directory.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "godbless", "WebView2"), recursive: true);

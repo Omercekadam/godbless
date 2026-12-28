@@ -1,6 +1,6 @@
 # godbless v1.5: Claude bağlantısı, Antigravity kullanımı, yenilikler ekranı, hava simgeleri (tasarım ve plan)
 
-Tarih: 2026-12-28. Durum: onay bekliyor.
+Tarih: 2026-12-28. Durum: onaylandı (2026-12-28), `surum-1.5` dalında yapıldı.
 Görünüm: https://claude.ai/artifact/Hvy9Xp4r3twNN84omERjDY ("Panel 1.5" ve "Telefon, bütün ekranlar" sayfaları).
 
 ## Amaç ve neden
