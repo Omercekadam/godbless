@@ -1,7 +1,7 @@
 # godbless v1.5: Claude bağlantısı, Antigravity kullanımı, yenilikler ekranı, hava simgeleri (tasarım ve plan)
 
 Tarih: 2026-12-28. Durum: onay bekliyor.
-Görünüm: https://claude.ai/artifact/Hvy9Xp4r3twNN84omERjDY ("Panel 1.5" ve "Telefon, notlar önde" sayfaları).
+Görünüm: https://claude.ai/artifact/Hvy9Xp4r3twNN84omERjDY ("Panel 1.5" ve "Telefon, liste denemeleri" sayfaları).
 
 ## Amaç ve neden
 
@@ -15,7 +15,7 @@ Telefon uygulaması ayrı bir iştir (aşağıda "Sonrası"). v1.5 onun için ge
 |---|---|---|
 | 1 | Claude bağlantısı | Notlar ve pano: gör, düzenle, görev çıkar, iş al |
 | 2 | Geri alma ve çöp kutusu | Her değişikliğin eski hali; silinen not 30 gün durur |
-| 3 | Antigravity kullanımı | 5 saatlik ve haftalık sınır, Claude'unkinin yanında |
+| 3 | Antigravity kullanımı | Kullanım kartında Claude ya da Antigravity seçilir |
 | 4 | Yenilikler ekranı | Güncelleme öncesi ve sonrası ne değiştiği |
 | 5 | Hava simgeleri | Sisli günlerdeki beyaz kare hatası |
 
@@ -68,8 +68,9 @@ Telefon uygulaması ayrı bir iştir (aşağıda "Sonrası"). v1.5 onun için ge
 28.12.2026'da bu bilgisayarda denendi (Antigravity 2.36.0): yerel servis iki grup için (Gemini; Claude ve GPT) 5 saatlik ve haftalık kalan oranı ve sıfırlanma zamanını veriyor.
 
 - Kaynak: `~/.gemini/antigravity/daemon/hub_<port>.json` (en yeni, işlemi yaşayan) ile `127.0.0.1` üzerindeki `RetrieveUserQuotaSummary`. Google hesabının anahtarı kullanılmaz, internete istek çıkmaz. Yerel anahtar yalnızca bellekte tutulur, günlüğe geçmez.
-- "Claude" kartının adı "Yapay zekâ kullanımı" olur; Claude ve Antigravity ayrı ayrı gizlenebilir. Kalan oran, Claude'unki gibi "kullanılan" yüzdeye çevrilir.
-- Yalnızca kart görünürken, 5 dakikada bir sorulur. Antigravity kapalıysa son değer yaşıyla birlikte durur.
+- "Claude kullanımı" kartının adı "Kullanım" olur; başlığında Claude / Antigravity seçimi durur (Ömer, 28.12.2026), aynı anda tek kaynak görünür ve seçim hatırlanır. S boyda karta dokununca diğerine geçer ve Antigravity'nin en dolu grubu yazar. Antigravity kurulu değilse seçim görünmez.
+- Kalan oran, Claude'unki gibi "kullanılan" yüzdeye çevrilir.
+- Yalnızca kart görünürken ve yalnızca seçili kaynak, 5 dakikada bir sorulur. Antigravity kapalıysa son değer yaşıyla birlikte durur.
 - Belgelenmemiş bir yoldur: Antigravity güncellenince bozulabilir. O zaman yalnızca o satırlar "alınamıyor" der.
 
 ## 4. Yenilikler ekranı
@@ -89,7 +90,7 @@ Sebep: Windows "sis" emojisini (🌫️) dolu beyaz bir kare gibi çiziyor. Yedi
 1. Hava simgeleri (küçük, bağımsız).
 2. Kart alanları, eski haller, çöp kutusu: kurallar ve testler, sonra not defteri ve ayarlar ekranı.
 3. Claude bağlantısı: boru ve protokol, yardımcı program, altı araç, ayarlar, panodaki etiketler.
-4. Antigravity okuyucu ve ortak kullanım kartı.
+4. Antigravity okuyucu ve kaynak seçimli kullanım kartı.
 5. `YENILIKLER.md`, yenilikler ekranı, `release.ps1` denetimi.
 6. README, tüm testler, deneme kurulumu 1.4.90, gerçek Claude oturumuyla deneme, sonra 1.5.0.
 
@@ -111,7 +112,7 @@ Sebep: Windows "sis" emojisini (🌫️) dolu beyaz bir kare gibi çiziyor. Yedi
 
 ## Sonrası: telefon uygulaması (v1.5'ten sonra, ayrı belge)
 
-- Notlar önde: açılış ekranı notlar, görevler ve takvim ikinci planda. Görünüm yönü seçilecek: **Duvar** (paneldeki renkli kâğıtlar) ya da **Sayfa** (açılınca sabit not tam ekran).
+- Notlar önde: açılış ekranı notlar, görevler ve takvim ikinci planda. Ömer "Sayfa: tüm notlar" listesini beğendi (28.12.2026); ondan çıkan dört yön çizildi, biri seçilecek: **Açılan liste**, **Renk bantları**, **Büyük yazı**, **Defter**.
 - Widget'lar: sabit not (maddeler işaretlenir), hızlı not, sesle not, sıradaki etkinlik.
 - Panel ile eşitleme: Cloudflare ücretsiz katman, notlar uçtan uca şifreli, eşleştirme paneldeki kare kodla.
 - Expo: Android gerçek uygulama; iPhone için web sürümü, 99 dolarlık Apple üyeliğiyle gerçek uygulama.
